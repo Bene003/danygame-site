@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import contenu as C  # noqa: E402
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION = "20261204c"         # change à chaque mise en ligne qui touche assets/ (cache long)
+VERSION = "20261204d"         # change à chaque mise en ligne qui touche assets/ (cache long)
 E = html.escape
 PAR_SLUG = {p["slug"]: p for p in C.PRODUITS}
 MAIL = f'<a href="mailto:{C.COURRIEL}">{C.COURRIEL}</a>'
