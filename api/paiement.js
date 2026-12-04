@@ -84,7 +84,8 @@ module.exports = async (req, res) => {
       if (!cles || !/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(id)) return res.status(400).json({ erreur: "session" });
       const s = await stripe("checkout/sessions/" + encodeURIComponent(id), null, "GET");
       if (!s.metadata || s.metadata.boutique !== CONFIG.BOUTIQUE) return res.status(404).json({ erreur: "introuvable" });
-      return res.json({ statut: s.status, numero: "DG-" + s.id.slice(-8).toUpperCase() });
+      const nb = String(s.metadata.panier || "").split(".").reduce((t, x) => t + (parseInt(x.split("-").pop(), 10) || 0), 0);
+      return res.json({ statut: s.status, numero: "DG-" + s.id.slice(-8).toUpperCase(), nb, valeur: (s.amount_subtotal || 0) / 100 });
     }
     if (req.method === "GET") return res.json({ ouvert, cle: ouvert ? process.env.STRIPE_PUBLISHABLE_KEY : null });
     if (req.method !== "POST") return res.status(405).json({ erreur: "méthode" });

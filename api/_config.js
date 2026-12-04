@@ -21,5 +21,9 @@ module.exports = {
   // À CONFIRMER : le stock vient d'outils/contenu.py (Poulet BBQ en rupture le 04/12). Pas de compteur de stock en ligne.
   STOCK_SUIVI: false,
 
+  // À CONFIRMER : Chit Chats (étiquettes, numéro de suivi). Tant que c'est false, la page /suivi/ montre seulement
+  // « en préparation » et aucun courriel de suivi ne part. Passer à true seulement avec les poids confirmés.
+  CHITCHATS_ACTIF: false,
+
   MAX_PAR_JEU: 10,
 };

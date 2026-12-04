@@ -37,8 +37,10 @@
     f.addEventListener("submit", function (e) {
       e.preventDefault();
       var p = lire(), id = f.dataset.produit;
-      p[id] = Math.min(10, (parseInt(p[id], 10) || 0) + borne(champ.value));
+      var ajout = borne(champ.value);
+      p[id] = Math.min(10, (parseInt(p[id], 10) || 0) + ajout);
       garder(p);
+      if (window.dgSuivi) window.dgSuivi("panier", { id: id, nb: ajout });
       var msg = f.nextElementSibling;
       if (msg && msg.classList.contains("ajoute")) { msg.hidden = false; msg.firstChild.textContent = "Ajouté au panier (" + p[id] + ") · "; }
     });

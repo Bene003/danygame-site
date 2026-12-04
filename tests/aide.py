@@ -17,6 +17,10 @@ PRELUDE = r"""
 var __mods = %(mods)s, __cache = {}, APPELS = [];
 var process = { env: %(env)s };
 var console = { log: function(){}, error: function(){} };
+function URLSearchParams(init) {           // jsc n'en a pas : le minimum (objet ou liste de paires → a=b&c=d)
+  var paires = Array.isArray(init) ? init : Object.keys(init || {}).map(function (k) { return [k, init[k]]; });
+  this.toString = function () { return paires.map(function (p) { return encodeURIComponent(p[0]) + "=" + encodeURIComponent(p[1]); }).join("&"); };
+}
 var fetch = function (url, o) { APPELS.push(String(url)); return Promise.resolve({ ok: true, status: 200,
   headers: { get: function () { return null; } }, json: function () { return Promise.resolve({}); }, text: function () { return Promise.resolve(""); } }); };
 function require(n) {
@@ -35,10 +39,12 @@ function faux_res() { var r = { statut: 200, entetes: {}, corps: null };
 """
 
 
-def js(code, env=None):
-    """Exécute `code` (qui finit par une expression à imprimer avec print(JSON.stringify(...))) et rend la sortie JSON."""
+def js(code, env=None, remplacer=None, fetch=None):
+    """Exécute `code` (qui finit par une expression à imprimer avec print(JSON.stringify(...))) et rend la sortie JSON.
+    remplacer : {"_config.js": "<source>"} pour essayer une autre configuration ; fetch : un faux fetch (code JS)."""
     mods = {p.name: p.read_text(encoding="utf-8") for p in (RACINE / "api").glob("*.js")}
-    src = PRELUDE % {"mods": json.dumps(mods), "env": json.dumps(env or {})} + code
+    mods.update(remplacer or {})
+    src = PRELUDE % {"mods": json.dumps(mods), "env": json.dumps(env or {})} + (("fetch = " + fetch + ";\n") if fetch else "") + code
     r = subprocess.run([JSC, "-e", src], capture_output=True, text=True, timeout=60)
     if r.returncode != 0 or not r.stdout.strip():
         raise AssertionError(r.stdout + r.stderr)

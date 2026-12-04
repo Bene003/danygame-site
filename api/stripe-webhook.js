@@ -9,6 +9,7 @@
 // Pop’nDance), BREVO_API_KEY, BREVO_EXPEDITEUR, COURRIEL_BOUTIQUE, NUMERO_TPS, NUMERO_TVQ.
 const crypto = require("crypto");
 const { construire } = require("./_recu.js");
+const courriels = require("./_courriels.js");
 const boutique = require("./_recu_boutique.js");
 const { fetchReessai } = require("./_reessai.js");
 const CONFIG = require("./_config.js");
@@ -80,6 +81,7 @@ function commande(s) {
   if (!taxes.length && td.amount_tax > 0) taxes = [{ nom: null, montant: td.amount_tax }];
   return {
     numero: "DG-" + String(s.id || "").slice(-8).toUpperCase(),
+    session: s.id || "",
     date: s.created || Math.floor(Date.now() / 1000),
     prenom: String(det.name || nom || "").trim().split(/\s+/)[0] || "",
     courriel: det.email,
@@ -103,6 +105,22 @@ async function brevo(message) {
   }, { essais: 4, limite: 8000 });
   if (!r.ok) throw new Error("Brevo " + r.status + " " + (await r.text()).slice(0, 200));
   return r.json();
+}
+
+// « Votre jeu est en route » au client, une seule fois (metadata.suivi_envoye). PRÊT MAIS INACTIF : appelé seulement
+// quand CHITCHATS_ACTIF=true et qu'un numéro de suivi existe (lot Chit Chats, À CONFIRMER). Renvoie ce qui s'est passé.
+async function envoyerSuivi({ c, numero, fait, noter }) {
+  if (CONFIG.CHITCHATS_ACTIF !== true) return "inactif";
+  if ((fait || {}).suivi_envoye) return "déjà envoyé";
+  if (!c.courriel || !numero) return "pas de numéro";
+  const lien = `${SITE}/suivi/?s=${encodeURIComponent(c.session)}`;
+  const m = courriels.suivi({ prenom: c.prenom, commande: c.numero, numero, lien, site: SITE });
+  await brevo({ sender: { name: "Dany Game Collection", email: String(process.env.BREVO_EXPEDITEUR || "").trim() },
+    to: [{ email: c.courriel, name: c.nom || undefined }],
+    replyTo: { email: boutique.BOUTIQUE() || String(process.env.BREVO_EXPEDITEUR || "").trim(), name: "Dany Game Collection" },
+    subject: m.sujet, htmlContent: m.html, textContent: m.texte, tags: ["dg-suivi"] });
+  await noter("suivi_envoye", Math.floor(Date.now() / 1000));
+  return "envoyé";
 }
 
 module.exports = async (req, res) => {
@@ -169,3 +187,4 @@ module.exports.config = { api: { bodyParser: false } };
 module.exports.signatureValide = signatureValide;
 module.exports.pourNous = pourNous;
 module.exports.commande = commande;
+module.exports.envoyerSuivi = envoyerSuivi;

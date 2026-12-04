@@ -54,7 +54,8 @@ function construire({ commande: c, site, entreprise }) {
   <tr><td style="height:12px"></td></tr>
   <tr><td style="background:#1c1b1a;border:1px solid #3a362e;border-radius:22px;padding:22px 26px">
     <div style="font-size:19px;font-weight:800;color:#fff8e7;margin-bottom:8px">Et maintenant?</div>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${etapes}</table></td></tr>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${etapes}</table>
+    ${c.session ? `<div style="margin-top:14px"><a href="${S}/suivi/?s=${encodeURIComponent(c.session)}" style="display:inline-block;background:#eea81f;color:#1a1408;font-weight:800;font-size:15px;text-decoration:none;border-radius:999px;padding:11px 22px">📦 Suivre ma commande</a></div>` : ""}</td></tr>
   <tr><td style="padding:20px 10px 4px;text-align:center;font-size:14px;color:#b9b0a0;line-height:1.6">
     Une question? Répondez simplement à ce courriel.<br>
     <a href="${S}/politique-de-retour/" style="color:#f6c25a;font-weight:700">Politique de retour</a> ·
@@ -69,7 +70,7 @@ function construire({ commande: c, site, entreprise }) {
     `Sous-total : ${argent(c.sous_total)}`, `Livraison : ${c.livraison ? argent(c.livraison) : "incluse"}`,
     ...(c.taxes || []).map((x) => `${x.nom || "Taxes"} : ${argent(x.montant)}`), `Total payé : ${argent(c.total)}`, "",
     ...(c.adresse && c.adresse.length ? ["Livré à :", ...c.adresse, ""] : []),
-    "Et maintenant?", ...ETAPES.map((e, i) => `${i + 1}. ${e}`), "",
+    "Et maintenant?", ...ETAPES.map((e, i) => `${i + 1}. ${e}`), ...(c.session ? [`Suivre ma commande : ${S}/suivi/?s=${encodeURIComponent(c.session)}`] : []), "",
     "Une question? Répondez simplement à ce courriel.", `Politique de retour : ${S}/politique-de-retour/`, "",
     `Dany Game Collection · ${entreprise.nom}`, entreprise.adresse, ...(numeros.length ? [`Numéros de taxes : ${numeros.join(" · ")}`] : [])].join("\n");
   return { sujet, html, texte };

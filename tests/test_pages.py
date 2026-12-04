@@ -77,9 +77,11 @@ class TestPages(unittest.TestCase):
 
     def test_confidentialite_a_jour(self):
         h = page("/politique-de-confidentialite/")
-        for x in ("Google Analytics", "WooCommerce", "PayPal"):
+        for x in ("<b>Google Analytics", "WooCommerce", "PayPal"):     # plus parmi les fournisseurs
             self.assertNotIn(x, h)
+        self.assertIn("ni aucun outil de mesure d’audience d’un tiers (comme Google Analytics)", h)
         self.assertIn("Aucun témoin (cookie)", h)
+        self.assertIn("nous comptons les visites de façon anonyme", h)      # les statistiques maison sont déclarées
         self.assertIn("<b>Stripe :</b>", h)
         c = page("/condition-dutilisation/")
         self.assertNotIn("WooCommerce", c)

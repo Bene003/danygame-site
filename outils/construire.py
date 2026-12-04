@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import contenu as C  # noqa: E402
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION = "20261204"          # change à chaque mise en ligne qui touche assets/ (cache long)
+VERSION = "20261204b"         # change à chaque mise en ligne qui touche assets/ (cache long)
 E = html.escape
 PAR_SLUG = {p["slug"]: p for p in C.PRODUITS}
 MAIL = f'<a href="mailto:{C.COURRIEL}">{C.COURRIEL}</a>'
@@ -100,7 +100,7 @@ def page(chemin, titre, desc, corps, actif=None, jsonld=None, extra_tete="", scr
     canon = C.SITE + chemin
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
     robots = "" if index else '<meta name="robots" content="noindex">'
-    js = "".join(f'<script src="/assets/{s}?v={VERSION}" defer></script>' for s in ("site.js",) + tuple(scripts))
+    js = "".join(f'<script src="/assets/{s}?v={VERSION}" defer></script>' for s in ("suivi.js", "site.js") + tuple(scripts))
     t = titre + (" – Dany Game Collection" if titre != "Dany Game Collection" else "")
     return f"""<!doctype html>
 <html lang="fr-CA">
@@ -310,6 +310,21 @@ def panier_et_merci():
     ecrire("merci/index.html", page("/merci/", "Merci", "Merci pour votre commande.", corps, index=False, scripts=("merci.js",)))
 
 
+def suivi_commande():
+    corps = """<section class="w etroit titre-page"><h1>Suivre ma commande</h1>
+<p>Entrez votre numéro de commande (dans votre reçu, il commence par DG-) et le courriel utilisé pour l’achat.</p></section>
+<section class="w etroit suivi" data-suivi>
+  <form class="form" data-suivi-form>
+    <label>Numéro de commande<input name="commande" placeholder="DG-1A2B3C4D" autocomplete="off" required maxlength="20"></label>
+    <label>Courriel<input name="courriel" type="email" autocomplete="email" required maxlength="200"></label>
+    <button class="btn" type="submit">Voir ma commande</button>
+  </form>
+  <p class="etat" role="status"></p>
+  <div class="s-res" hidden></div>
+</section>"""
+    ecrire("suivi/index.html", page("/suivi/", "Suivre ma commande", "Suivez votre commande Dany Game Collection.", corps, index=False, scripts=("commande.js",)))
+
+
 def erreur404():
     corps = """<section class="w etroit titre-page"><h1>Oups, cette page n’existe pas</h1>
 <p>Elle a peut-être changé d’adresse. Nos jeux sont toujours là :</p><p><a class="btn" href="/shop/">Voir la boutique</a></p></section>"""
@@ -336,5 +351,5 @@ def plan_du_site():
 
 if __name__ == "__main__":
     accueil(); boutique(); [produit(p) for p in C.PRODUITS]; [videos(k, v) for k, v in C.VIDEOS.items()]
-    faq(); contact(); magasins(); legal(); panier_et_merci(); erreur404(); catalogue_js(); plan_du_site()
+    faq(); contact(); magasins(); legal(); panier_et_merci(); suivi_commande(); erreur404(); catalogue_js(); plan_du_site()
     print("ok")

@@ -78,6 +78,8 @@
     var etat = liste.querySelector(".etat"), art = propre().art;
     b.disabled = true; etat.textContent = "Ouverture du paiement sécurisé…";
     var articles = Object.keys(art).map(function (k) { return { id: k, qte: art[k] }; });
+    if (window.dgSuivi) window.dgSuivi("paiement", { nb: articles.reduce(function (s, a) { return s + a.qte; }, 0),
+      montant: articles.reduce(function (s, a) { return s + CAT[a.id].prix * a.qte; }, 0) / 100 });
     fetch("/api/paiement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ articles: articles }) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, statut: r.status, d: d }; }); })
       .then(function (x) {

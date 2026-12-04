@@ -15,6 +15,7 @@ print(JSON.stringify([w.pourNous({metadata:{boutique:"danygame"}}), w.pourNous({
 
     def test_ignore_avant_tout_appel(self):
         t = lire("api/stripe-webhook.js")
+        t = t[t.index("module.exports = async (req, res) =>"):]          # le gestionnaire du webhook
         i = t.index('if (!pourNous(objet)) return res.json({ ok: true, ignore: "autre boutique" });')
         self.assertLess(t.index("signatureValide(brut"), i)
         self.assertLess(i, t.index('await stripe("checkout/sessions/'))

@@ -257,3 +257,16 @@ p { margin: 0 0 1em; }
   .p-art > :last-child { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* suivi de commande */
+.suivi { padding-bottom: 56px; }
+.s-res { background: var(--fond2); border: 1px solid var(--ligne); border-radius: 18px; padding: 20px; margin-top: 18px; }
+.s-res .tete-c { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; color: var(--doux); font-size: 14px; }
+.s-res .tete-c b { color: var(--creme); font-size: 17px; }
+.s-barre { display: flex; gap: 6px; list-style: none; padding: 0; margin: 18px 0 12px; }
+.s-barre li { flex: 1; text-align: center; font-size: 13px; font-weight: 700; color: var(--doux); padding-top: 12px; border-top: 5px solid var(--ligne); }
+.s-barre li.ok { color: var(--creme); border-top-color: #6fbf73; }
+.s-barre li.ici { color: var(--or); border-top-color: var(--or); }
+.s-scans { list-style: none; padding: 0 0 0 14px; margin: 12px 0 0; border-left: 3px solid var(--ligne); font-size: 14px; }
+.s-scans li { margin-bottom: 10px; }
+.s-scans small { display: block; color: var(--doux); }
