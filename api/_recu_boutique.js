@@ -1,6 +1,6 @@
 // Le « reçu boutique » de Dany Game Collection : à CHAQUE paiement, une copie du reçu part à la boîte de la boutique
 // (variable Vercel COURRIEL_BOUTIQUE), avec les infos utiles pour expédier. Repris de Pop’nDance.
-// Fonction pure : recuBoutique({ commande, recu, paiement, recuStripe, quand, horsQuebec }) → { sujet, html, texte }.
+// Fonction pure : recuBoutique({ commande, recu, paiement, recuStripe, quand }) → { sujet, html, texte }.
 // Données personnelles (nom, adresse, courriel du client) : seulement dans ce courriel interne, jamais dans les journaux.
 
 const BOUTIQUE = () => String(process.env.COURRIEL_BOUTIQUE || "").trim();
@@ -18,7 +18,7 @@ function quandTexte(secondes) {
   }
 }
 
-function recuBoutique({ commande: c, recu, paiement, recuStripe, quand, horsQuebec }) {
+function recuBoutique({ commande: c, recu, paiement, recuStripe, quand }) {
   const taxes = (c.taxes || []).reduce((s, t) => s + (t.montant || 0), 0);
   const lienStripe = paiement ? "https://dashboard.stripe.com/payments/" + encodeURIComponent(paiement) : "";
   const lignes = [
@@ -32,7 +32,6 @@ function recuBoutique({ commande: c, recu, paiement, recuStripe, quand, horsQueb
     ["Client", [c.nom, c.courriel].filter(Boolean).join(" · ")],
     ["Livrer à", (c.adresse || []).join(", ")],
   ];
-  if (horsQuebec) lignes.push(["⚠️ Attention", "adresse de livraison HORS Québec : vérifier avant d'expédier"]);
   const liens = [lienStripe && ["Voir le paiement dans Stripe", lienStripe], recuStripe && ["Reçu Stripe", recuStripe]].filter(Boolean);
   const texte = [`Reçu boutique · commande ${c.numero}`, "", ...lignes.map((l) => `${l[0]} : ${l[1]}`), "",
     ...liens.map((l) => `${l[0]} : ${l[1]}`), "", "— Copie du reçu envoyé au client —", "", (recu && recu.texte) || ""].join("\n");

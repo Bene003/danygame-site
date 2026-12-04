@@ -10,11 +10,9 @@ module.exports = {
   // À CONFIRMER : ouvrir la vente seulement après les réponses de l'utilisateur ET le paiement d'essai remboursé.
   VENTE_OUVERTE: false,
 
-  // Livraison (décidé le 04/12) : 3,99 $, gratuite dès 30 $ d'achat (sous-total avant taxes) — réglée dans
-  // outils/contenu.py (LIVRAISON), recopiée dans api/_livraison.js. Zone « QC » ou « CA » : À CONFIRMER.
-  // Stripe Checkout ne filtre que par pays : en zone « QC », une adresse hors Québec est signalée dans le reçu boutique.
-  LIVRAISON: Object.assign({ pays: ["CA"], provinces: require("./_livraison.js").LIVRAISON.zone === "QC" ? ["QC"] : null },
-    require("./_livraison.js")),
+  // Livraison (décidé le 04/12) : partout au Canada, 3,99 $, gratuite dès 30 $ d'achat (sous-total avant taxes) —
+  // réglée dans outils/contenu.py (LIVRAISON), recopiée dans api/_livraison.js.
+  LIVRAISON: Object.assign({ pays: ["CA"] }, require("./_livraison.js")),
 
   // À CONFIRMER : poids d'une boîte de jeu emballée, en grammes, pour l'étiquette Chit Chats.
   // Tant que c'est null, aucune étiquette n'est créée automatiquement (le reçu boutique part quand même).

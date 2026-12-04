@@ -183,6 +183,7 @@ ICONES = {
     "eclair": '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
     "etoile": '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
     "cadenas": '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    "cadeau": '<rect x="3" y="9" width="18" height="12" rx="1.5"/><path d="M3 13h18M12 9v12M12 9c-1.5-3-6-3-6-.5S10 9 12 9c2 0 6 .5 6-1.5S13.5 6 12 9z"/>',
     "de": '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/>',
 }
 
@@ -424,7 +425,7 @@ def catalogue_js():
            f"window.DG_CATALOGUE = {json.dumps(cat, ensure_ascii=False)};\n"
            f"window.DG_LIVRAISON = {json.dumps(C.LIVRAISON)};\n")
     ecrire("api/_livraison.js", "// GÉNÉRÉ par outils/construire.py depuis outils/contenu.py (LIVRAISON) — ne pas modifier à la main.\n"
-           "// prix et gratuit_des en cents (sous-total avant taxes) ; zone « QC » (Québec seulement) ou « CA » (tout le Canada).\n"
+           "// prix et gratuit_des en cents (sous-total avant taxes). Livraison partout au Canada.\n"
            f"const LIVRAISON = {json.dumps(C.LIVRAISON)};\n"
            "// Les frais pour un sous-total donné (cents) : gratuits dès le seuil, sinon le prix.\n"
            "const frais = (sousTotal) => (sousTotal >= LIVRAISON.gratuit_des ? 0 : LIVRAISON.prix);\n"

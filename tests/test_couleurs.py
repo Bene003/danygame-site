@@ -26,13 +26,13 @@ class TestAccueil(unittest.TestCase):
     def test_banderole(self):
         self.assertNotIn('class="atouts', self.h)
         self.assertIn('<div class="banderole" data-banderole>', self.h)
-        for t in ("Livraison gratuite dès 30 $ d’achat", "Livraison rapide", "Produits de qualité", "Paiements sécurisés", "Jeux pour toute la famille"):
+        for t in ("Livraison partout au Canada", "Gratuite dès 30 $ d’achat", "Livraison rapide", "Produits de qualité", "Paiements sécurisés", "Jeux pour toute la famille"):
             self.assertEqual(self.h.count(t), 2, t)                    # la liste et sa copie (défilement continu)
         self.assertIn('<ul aria-hidden="true">', self.h)
         b = self.h[self.h.index('<div class="banderole"'):self.h.index("</div>", self.h.index('<div class="banderole"'))]
         self.assertNotIn("Fièrement", b)                        # doublon de l'autocollant : retiré (04/12 soir)
         self.assertNotIn("--b:", b)                             # plus de pastilles de couleurs vives
-        self.assertEqual(b.count("<svg"), 10)                   # 5 icônes fines (+ la copie)
+        self.assertEqual(b.count("<svg"), 12)                   # 6 icônes fines (+ la copie)
         css = lire("assets/site.css")
         self.assertIn("font-variant: small-caps", css)
         self.assertIn("animation: defile 60s linear infinite", css)                  # lent, partout (« fait la tournée »)

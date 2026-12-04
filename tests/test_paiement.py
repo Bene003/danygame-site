@@ -29,7 +29,7 @@ class TestLivraison(unittest.TestCase):
         self.assertEqual(r[:4], [399, 0, 0, 399])                       # 29,99 $ → 3,99 $ ; 30,00 $ → 0 ; 37,90 $ → 0
         self.assertEqual(r[4]["prix"], 399)
         self.assertEqual(r[4]["gratuit_des"], 3000)
-        self.assertIn(r[4]["zone"], ("QC", "CA"))
+        self.assertNotIn("zone", r[4])                                   # partout au Canada : plus de réglage Québec
 
     def test_stripe(self):
         un = js('print(JSON.stringify(require("./paiement.js").parametres([{id:"dragonsdeal",qte:1}], "https://x", true)))')
@@ -44,9 +44,13 @@ class TestLivraison(unittest.TestCase):
         from aide import RACINE
         for f in list(RACINE.glob("*/index.html")) + list(RACINE.glob("produit/*/index.html")) + [RACINE / "index.html"]:
             h = f.read_text(encoding="utf-8")
-            for vieux in ("Livraison gratuite pour le Québec", "Livraison gratuite au Québec", "livraison est incluse", "Incluse<"):
+            for vieux in ("Livraison gratuite pour le Québec", "Livraison gratuite au Québec", "livraison est incluse", "Incluse<",
+                          "uniquement au Québec", "exclusivement sur la province"):
                 self.assertNotIn(vieux, h, f"{f.relative_to(RACINE)} : {vieux}")
-        self.assertIn("Livraison 3,99 $ · gratuite dès 30 $ d’achat", lire("produit/dragonsdeal/index.html"))
+        self.assertIn("Livraison partout au Canada · 3,99 $, gratuite dès 30 $ d’achat", lire("produit/dragonsdeal/index.html"))
+        self.assertIn("Nous livrons partout au Canada", lire("faq/index.html"))
+        self.assertIn("Livraison partout au Canada", lire("index.html"))
+        self.assertNotIn("horsQuebec", lire("api/stripe-webhook.js") + lire("api/_recu_boutique.js"))
         self.assertIn("gratuite dès 30 $ d’achat</b> (avant taxes)", lire("faq/index.html"))
         p = lire("assets/panier.js")
         self.assertIn("var port = total >= LIV.gratuit_des ? 0 : LIV.prix", p)

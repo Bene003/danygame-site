@@ -63,11 +63,11 @@ print(JSON.stringify({{ c: c, sujet: recu.sujet, html: recu.html, texte: recu.te
     def test_recu_boutique(self):
         r = js(f"""var w = require("./stripe-webhook.js"), R = require("./_recu.js"), B = require("./_recu_boutique.js");
 var c = w.commande({SESSION}); var recu = R.construire({{ commande: c, site: "https://x", entreprise: {{ nom: "R", adresse: "T" }} }});
-var b = B.recuBoutique({{ commande: c, recu: recu, paiement: "pi_1", recuStripe: "https://pay.stripe.com/r", quand: 1796400000, horsQuebec: true }});
+var b = B.recuBoutique({{ commande: c, recu: recu, paiement: "pi_1", recuStripe: "https://pay.stripe.com/r", quand: 1796400000 }});
 print(JSON.stringify({{ dest: B.BOUTIQUE(), sujet: b.sujet, html: b.html, texte: b.texte }}))""", env={"COURRIEL_BOUTIQUE": "boutique@example.com"})
         self.assertEqual(r["dest"], "boutique@example.com")
         self.assertEqual(r["sujet"], "🧾 Reçu boutique · commande DG-12345678 · 43,58 $")
-        self.assertIn("HORS Québec", r["texte"])
+        self.assertNotIn("HORS Québec", r["texte"])                  # livraison partout au Canada (04/12)
         self.assertIn("https://dashboard.stripe.com/payments/pi_1", r["html"])
         self.assertIn("client@example.com", r["texte"])          # seulement dans ce courriel interne
 
