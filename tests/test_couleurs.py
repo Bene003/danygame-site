@@ -35,8 +35,12 @@ class TestAccueil(unittest.TestCase):
         self.assertEqual(b.count("<svg"), 10)                   # 5 icônes fines (+ la copie)
         css = lire("assets/site.css")
         self.assertIn("font-variant: small-caps", css)
-        self.assertIn("animation: defile 90s linear infinite", css)                  # très lent
-        self.assertIn(".banderole.fixe ul { animation: none; }", css)               # fixe si tout tient
+        self.assertIn("animation: defile 60s linear infinite", css)                  # lent, partout (« fait la tournée »)
+        self.assertNotIn(".banderole.fixe", css)
+        self.assertNotIn("fixe", lire("assets/site.js"))
+        # juste en dessous de la section « Nos jeux »
+        self.assertLess(self.h.index('id="t-jeux"'), self.h.index('<div class="banderole"'))
+        self.assertLess(self.h.index('<div class="banderole"'), self.h.index('<section class="qui">'))
         self.assertRegex(css, r"@media \(prefers-reduced-motion: reduce\) \{\s*\.banderole \{[^}]*\}\s*\.banderole ul \{ animation: none;")
 
     def test_couleurs_par_jeu(self):
@@ -44,6 +48,52 @@ class TestAccueil(unittest.TestCase):
             self.assertRegex(self.h, rf'data-jeu="{slug}" style="--c:{c};')
         self.assertIn('class="clair jeux-fond"', self.h)
         self.assertIn('class="achat-fond"', self.h)
+
+
+class TestFicheBlanche(unittest.TestCase):
+    def test_fond_blanc_et_couleur_du_jeu(self):
+        for slug, c in (("dragonsdeal", "#e8521f"), ("runner-100", "#2f6fd6")):
+            h = lire(f"produit/{slug}/index.html")
+            self.assertIn(f'<div class="blanc fiche-page" style="--c:{c};', h)
+            self.assertLess(h.index('class="blanc fiche-page"'), h.index('class="w desc"'))
+            self.assertLess(h.index('class="w desc"'), h.index("D’autres jeux"))
+        css = lire("assets/site.css")
+        self.assertIn(".fiche-page .fiche-fond { background: #fff;", css)
+        self.assertIn("border-top: 4px solid var(--c)", css)
+
+
+class TestVideoFiche(unittest.TestCase):
+    def setUp(self):
+        import sys
+        sys.path.insert(0, str(RACINE / "outils"))
+        import construire
+        self.c = construire
+
+    def test_rien_sans_video(self):
+        for slug in ("dragonsdeal", "runner-100", "poulet-bbq", "miss-cucaracha"):
+            self.assertNotIn("video-jeu", lire(f"produit/{slug}/index.html"))
+        self.assertEqual(self.c.bloc_video({"nom": "X", "slug": "x", "video": None}), "")
+
+    def test_fichier_heberge(self):
+        h = self.c.bloc_video({"nom": "Dragons Deal", "slug": "dragonsdeal", "video": {"fichier": "hero"}})
+        self.assertIn('data-v720="/media/hero-720.mp4"', h)
+        self.assertIn('data-vgrand="/media/hero-1280.mp4"', h)           # la plus grande qui existe
+        self.assertIn('<img src="/media/hero-poster.webp"', h)
+        self.assertNotIn("<video", h)                                   # rien ne se charge avant le clic
+
+    def test_fichier_manquant_bloque_la_construction(self):
+        with self.assertRaises(SystemExit):
+            self.c.bloc_video({"nom": "X", "slug": "x", "video": {"fichier": "jeu-absent"}})
+
+    def test_youtube(self):
+        h = self.c.bloc_video({"nom": "Poulet BBQ", "slug": "poulet-bbq", "video": {"youtube": "Fwuvk_Sjp-k"}})
+        self.assertIn('data-yt="Fwuvk_Sjp-k"', h)
+        self.assertNotIn("<iframe", h)
+
+    def test_lecture_au_clic(self):
+        js_site = lire("assets/site.js")
+        self.assertIn('document.querySelectorAll(".vj[data-v720]")', js_site)
+        self.assertIn("b.dataset.vgrand : b.dataset.v720", js_site)
 
 
 class TestPeluches(unittest.TestCase):

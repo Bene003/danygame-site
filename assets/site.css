@@ -275,17 +275,14 @@ p { margin: 0 0 1em; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* banderole : sobre et élégante (fond sombre uni, filets dorés, petites capitales espacées, icônes fines dorées).
-   Fixe et centrée quand tout tient sur une ligne ; sinon défilement très lent (assets/site.js ajoute .fixe). */
+   Sous « Nos jeux » ; elle « fait la tournée » partout, lentement (immobile si l'appareil préfère moins d'animations). */
 .banderole { display: flex; overflow: hidden; background: #16161a; border-block: 1px solid rgba(238,168,31,.55); padding: 15px 0; }
-.banderole ul { display: flex; flex: none; align-items: center; list-style: none; margin: 0; padding: 0; animation: defile 90s linear infinite; }
+.banderole ul { display: flex; flex: none; align-items: center; list-style: none; margin: 0; padding: 0; animation: defile 60s linear infinite; will-change: transform; }
 .banderole li { display: inline-flex; align-items: center; gap: 10px; flex: none; padding: 0 20px; color: #e9dfcb;
   font-variant: small-caps; text-transform: lowercase; letter-spacing: .12em; font-size: 15.5px; font-weight: 600; white-space: nowrap; }
 .banderole li + li::before { content: "✦"; color: var(--or); font-size: 9px; margin: 0 20px 0 -20px; opacity: .8; }
 .banderole ul + ul li:first-child::before { content: "✦"; color: var(--or); font-size: 9px; margin: 0 20px 0 -20px; opacity: .8; }
 .banderole svg { width: 19px; height: 19px; color: var(--or); flex: none; }
-.banderole.fixe { justify-content: center; }
-.banderole.fixe ul { animation: none; }
-.banderole.fixe ul[aria-hidden] { display: none; }
 @keyframes defile { to { transform: translateX(-100%); } }
 @media (prefers-reduced-motion: reduce) {
   .banderole { justify-content: center; }
@@ -403,3 +400,36 @@ p { margin: 0 0 1em; }
 .blanc .liste .jeux-l { color: #9a6a00; }
 .blanc .liste a { color: #b8471a; }
 .blanc .liste .dist { color: #9a6a00; }
+
+/* fiches produits en blanc (04/12 soir) : texte foncé, accents dorés, couleur du jeu en halo léger et filet */
+.fiche-page .fiche-fond { background: #fff; background: radial-gradient(ellipse at 22% 0%, color-mix(in srgb, var(--c) 16%, #fff) 0%, #fff 58%); }
+.fiche-page .fiche { padding-top: 44px; }
+.fiche-page h1, .fiche-page h2 { color: var(--encre); }
+.fiche-page .intro { color: var(--encre2); }
+.fiche-page .galerie .g { background: radial-gradient(circle at 50% 40%, #fff, color-mix(in srgb, var(--c) 9%, #faf7f1)); border: 1px solid #ece5d8; border-top: 4px solid var(--c); }
+.fiche-page .vig { background: #fff; border-color: #e6e0d4; }
+.fiche-page .vig.on { border-color: var(--c); }
+.fiche-page .livr { color: #9a6a00; }
+.fiche-page .livr img { filter: none; }
+.fiche-page .px.grand { color: var(--a); }
+.fiche-page .age { color: var(--encre2); }
+.fiche-page .qte { background: #fff; border-color: #ddd4c4; }
+.fiche-page .qte button, .fiche-page .qte input { color: var(--encre); }
+.fiche-page .ajoute { color: #9a6a00; }
+.fiche-page .rupture-f { background: #fdecea; border-color: #f2b8ae; color: #9b2c1e; }
+.fiche-page .desc { color: var(--encre); padding-bottom: 40px; border-top: 3px solid color-mix(in srgb, var(--c) 55%, #fff); padding-top: 28px; }
+.fiche-page .desc h3 { color: #9a6a00; }
+.fiche-page .desc a { color: #b8471a; }
+.fiche-page .doc { background: #faf7f1; border-color: #e6e0d4; color: var(--encre); }
+.fiche-page .doc:hover { border-color: var(--or); }
+
+/* emplacement vidéo de la fiche (lecture au clic) */
+.video-jeu { margin: 30px 0 10px; }
+.vj-boite { margin: 0; }
+.vj { position: relative; display: block; width: 100%; aspect-ratio: 16/9; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: #000; cursor: pointer;
+  box-shadow: 0 10px 28px rgba(35,28,20,.18); }
+.vj img { width: 100%; height: 100%; object-fit: cover; }
+.vj .lire { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--or);
+  box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.vj .lire::after { content: ""; position: absolute; left: 30px; top: 23px; border-style: solid; border-width: 15px 0 15px 24px; border-color: transparent transparent transparent #1a1408; }
+.vj-boite video { width: 100%; border-radius: 16px; background: #000; display: block; }

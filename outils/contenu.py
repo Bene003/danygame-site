@@ -9,10 +9,13 @@ SOCIAUX = [
     ("TikTok", "https://www.tiktok.com/@danygamecollection4"),
 ]
 
+# « video » : la vidéo de présentation de la fiche (fournie par l'utilisateur pour 2 jeux). None = rien n'est affiché.
+#   {"fichier": "jeu-<slug>"}  → media/jeu-<slug>-720.mp4 (+ -1080.mp4) et -poster.webp, faits par outils/video_jeu.py
+#   {"youtube": "<id de 11 caractères>"} → lecteur YouTube chargé seulement au clic
 # Ordre d'affichage = celui de l'accueil actuel. prix en cents (18,95 $ CA). stock : Store API du 04/12.
 PRODUITS = [
     {
-        "slug": "dragonsdeal", "couleur": ("#e8521f", "#fde6d8", "#c2261b"), "nom": "Dragons Deal", "court": "DragonsDeal", "prix": 1895, "stock": True, "age": "10 à 99 ans",
+        "slug": "dragonsdeal", "video": None, "couleur": ("#e8521f", "#fde6d8", "#c2261b"), "nom": "Dragons Deal", "court": "DragonsDeal", "prix": 1895, "stock": True, "age": "10 à 99 ans",
         "img": "dragons-2026-logo-qc", "galerie": ["dragons-2026-logo-qc", "dragons-couche", "dragons-1"],
         "accroche": "Un jeu de conquête rapide et stratégique où vous devrez allier flair, audace et gestion des risques pour bâtir votre empire, voler vos adversaires et devenir, le premier, le Maître des Dragons du Deal.",
         "intro": "Devenez le plus riche magnat de Dragons Deal, un jeu de conquête où stratégie et chance dictent votre ascension. Entre prises de risques audacieuses pour enchaîner les acquisitions et défense acharnée de vos secteurs face aux rivaux, soyez le premier à amasser 2 000 000 $ pour dominer la table !",
@@ -36,7 +39,7 @@ PRODUITS = [
         "videos_page": "videohowtoplay3",
     },
     {
-        "slug": "runner-100", "couleur": ("#2f6fd6", "#e1ebfb", "#d8312b"), "nom": "RUNNER 100", "court": "RUNNER 100", "prix": 1895, "stock": True, "age": "10 à 99 ans",
+        "slug": "runner-100", "video": None, "couleur": ("#2f6fd6", "#e1ebfb", "#d8312b"), "nom": "RUNNER 100", "court": "RUNNER 100", "prix": 1895, "stock": True, "age": "10 à 99 ans",
         "img": "runner-2026-logo-qc", "galerie": ["runner-2026-logo-qc", "runner-c", "runner-1"],
         "accroche": "Un duel mathématique intense où vous devrez maîtriser la tension des dés, braver les risques du hasard et pivoter stratégiquement grâce aux cartes Défi pour être le premier à atteindre les 100 points.",
         "intro": "",
@@ -62,7 +65,7 @@ PRODUITS = [
         "videos_page": "videohowtoplay2",
     },
     {
-        "slug": "poulet-bbq", "couleur": ("#f08a1c", "#fdebd4", "#b8471a"), "nom": "Poulet BBQ", "court": "Poulet BBQ", "prix": 1895, "stock": False, "age": "7 à 99 ans",
+        "slug": "poulet-bbq", "video": None, "couleur": ("#f08a1c", "#fdebd4", "#b8471a"), "nom": "Poulet BBQ", "court": "Poulet BBQ", "prix": 1895, "stock": False, "age": "7 à 99 ans",
         "img": "poulet-2026-logo-qc", "galerie": ["poulet-2026-logo-qc", "poulet-couche", "poulet-back"],
         "accroche": "Un jeu haletant où mémoire, timing et audace sont indispensables pour relever les défis, flipper le poulet au bon moment et accumuler cinq jetons pour devenir Maître du Grill.",
         "intro": "",
@@ -84,7 +87,7 @@ PRODUITS = [
         "videos_page": "videohowtoplay4",
     },
     {
-        "slug": "miss-cucaracha", "couleur": ("#f2b705", "#fdf3cc", "#8a5a00"), "nom": "Miss Cucaracha", "court": "Miss Cucaracha", "prix": 1895, "stock": True, "age": "5 à 99 ans",
+        "slug": "miss-cucaracha", "video": None, "couleur": ("#f2b705", "#fdf3cc", "#8a5a00"), "nom": "Miss Cucaracha", "court": "Miss Cucaracha", "prix": 1895, "stock": True, "age": "5 à 99 ans",
         "img": "cucaracha-2026-logo-qc", "galerie": ["cucaracha-2026-logo-qc", "cucaracha-couche", "cucaracha-back"],
         "accroche": "Un jeu familial dynamique et plein d’humour où vous devrez exploiter les pouvoirs uniques de neuf animaux, user de ruse et d’audace stratégique pour accumuler 1000 points et triompher.",
         "intro": "",

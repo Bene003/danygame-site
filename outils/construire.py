@@ -193,7 +193,7 @@ def banderole():
                f'stroke-linecap="round" stroke-linejoin="round">{ICONES[i]}</svg>')
         return f"<li>{svg}{E(t)}</li>"
     items = "".join(item(i, t) for i, t in C.BANDEROLE)
-    # la liste est doublée pour un défilement sans à-coup (très lent, seulement si elle ne tient pas sur une ligne)
+    # la liste est doublée pour un défilement continu sans à-coup (lent, partout ; immobile si moins d'animations)
     return f'<div class="banderole" data-banderole><ul>{items}</ul><ul aria-hidden="true">{items}</ul></div>'
 
 
@@ -228,9 +228,9 @@ def accueil():
   <video class="heros-v" muted loop playsinline preload="none" poster="/media/hero-poster.webp" data-src720="/media/hero-720.mp4" data-src1280="/media/hero-1280.mp4" aria-hidden="true"></video>
   <div class="heros-t w"><h1>{E(a['titre'])}</h1><p>{E(a['texte'])}</p><a class="btn" href="/shop/">Voir plus</a></div>
 </section>
-{banderole()}
 <section class="clair jeux-fond"><div class="w jeux" aria-labelledby="t-jeux"><h2 id="t-jeux">Nos jeux</h2>
   <div class="grille-sticker">{STICKER}<div class="grille">{jeux}</div></div></div></section>
+{banderole()}
 <section class="qui"><div class="w deux">
   <div><h2>Qui sommes-nous?</h2>{qui}</div>
   <div class="banniere">{img('banniere-jeux-logo-qc', 'Les quatre jeux de Dany Game Collection', "(max-width: 700px) 92vw, 520px")}</div>
@@ -254,6 +254,25 @@ def boutique():
     ecrire("shop/index.html", page("/shop/", "Boutique", "Voici les meilleurs jeux de société pour la famille : Dragons Deal, RUNNER 100, Poulet BBQ et Miss Cucaracha.", corps))
 
 
+def bloc_video(p):
+    """L'emplacement vidéo de la fiche : rien si p["video"] est vide ; sinon lecture au clic, avec image d'aperçu."""
+    v = p.get("video")
+    if not v:
+        return ""
+    titre = f"Découvrez {p['nom']} en vidéo"
+    if v.get("youtube"):
+        return f'<section class="video-jeu"><h2>{E(titre)}</h2>{yt(titre, v["youtube"])}</section>'
+    base = v["fichier"]
+    sources = {q: f"/media/{base}-{q}.mp4" for q in ("720", "1080", "1280") if os.path.exists(os.path.join(RACINE, "media", f"{base}-{q}.mp4"))}
+    poster = f"/media/{base}-poster.webp"
+    if "720" not in sources or not os.path.exists(os.path.join(RACINE, poster.lstrip("/"))):
+        raise SystemExit(f"vidéo incomplète pour {p['slug']} : il faut media/{base}-720.mp4 et media/{base}-poster.webp (outils/video_jeu.py)")
+    grand = sources.get("1080") or sources.get("1280") or sources["720"]
+    return (f'<section class="video-jeu"><h2>{E(titre)}</h2><figure class="vj-boite">'
+            f'<button class="vj" type="button" data-v720="{sources["720"]}" data-vgrand="{grand}" aria-label="Lire la vidéo : {E(p["nom"])}">'
+            f'<img src="{poster}" alt="" loading="lazy" width="1280" height="720"><span class="lire" aria-hidden="true"></span></button></figure></section>')
+
+
 def produit(p):
     gal = "".join(f'<button type="button" class="vig{" on" if i == 0 else ""}" data-i="{i}" aria-label="Image {i + 1}">{img(n, "", "80px")}</button>' for i, n in enumerate(p["galerie"]))
     grandes = "".join(f'<div class="g{" on" if i == 0 else ""}">{img(n, p["nom"] + ("" if i == 0 else f" – image {i + 1}"), "(max-width: 900px) 92vw, 540px", charge="eager" if i == 0 else "lazy")}</div>' for i, n in enumerate(p["galerie"]))
@@ -269,7 +288,7 @@ def produit(p):
     intro = f'<p class="intro">{E(p["intro"])}</p>' if p["intro"] else ""
     v = C.VIDEOS[p["videos_page"]]
     videos = f'<p><a class="btn ghost" href="/{p["videos_page"]}/">▶ Comment jouer à {E(v["jeu"])}</a></p>' if v["sections"] else ""
-    corps = f"""<div class="fiche-fond" {teinte(p)}><div class="w fiche">
+    corps = f"""<div class="blanc fiche-page" {teinte(p)}><div class="fiche-fond"><div class="w fiche">
   <div class="galerie" data-galerie>{grandes}<div class="vigs">{gal}</div></div>
   <div class="infos">
     <h1>{E(p['nom'])}</h1>{intro}
@@ -282,10 +301,11 @@ def produit(p):
 <section class="w desc">
   <div class="logo-jeu">{img(p['logo_jeu'], '', "(max-width: 700px) 60vw, 320px")}</div>
   {bloc(p['description'])}
+  {bloc_video(p)}
   <h2>Contenu de jeu</h2><figure>{img(p['contenu_img'], 'Contenu de la boîte de ' + p['nom'], "(max-width: 900px) 92vw, 860px")}</figure>
   <h2>{'Table de pointage et Règlements' if len(p['documents']) > 1 else 'Règlements'}</h2><p class="docs">{docs}</p>
   {videos}
-</section>
+</section></div>
 <section class="clair jeux-fond"><div class="w jeux"><h2>D’autres jeux</h2><div class="grille trois">{autres}</div></div></section>"""
     ld = {"@context": "https://schema.org", "@type": "Product", "name": p["nom"], "description": p["accroche"],
           "image": [f"{C.SITE}/img/{n}-960.webp" for n in p["galerie"]], "brand": {"@type": "Brand", "name": "Dany Game Collection"},

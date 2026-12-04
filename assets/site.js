@@ -75,16 +75,17 @@
     }, { once: true });
   });
 
-  // banderole : fixe et centrée si tout tient sur une ligne, sinon défilement très lent
-  var bd = document.querySelector("[data-banderole]");
-  function ajuster() {
-    if (!bd) return;
-    bd.classList.remove("fixe");
-    if (bd.firstElementChild.scrollWidth <= bd.clientWidth) bd.classList.add("fixe");
-  }
-  ajuster();
-  addEventListener("resize", ajuster);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajuster);
+  // vidéo de présentation d'une fiche : rien ne se charge avant le clic ; 1080 sur grand écran, sinon 720
+  document.querySelectorAll(".vj[data-v720]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var v = document.createElement("video");
+      v.src = (innerWidth * (devicePixelRatio || 1) > 1100) ? b.dataset.vgrand : b.dataset.v720;
+      v.controls = true; v.playsInline = true; v.autoplay = true; v.preload = "auto";
+      var img = b.querySelector("img"); if (img) v.poster = img.src;
+      b.replaceWith(v);
+      v.play && v.play().catch(function () {});
+    }, { once: true });
+  });
 
   // vidéo héros : taille selon l'écran, jamais si l'utilisateur préfère moins d'animations ou économise les données
   var v = document.querySelector(".heros-v");
