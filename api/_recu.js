@@ -25,7 +25,7 @@ function construire({ commande: c, site, entreprise }) {
       <td style="padding:12px 0;border-bottom:1px solid #3a362e;text-align:right;color:#fff8e7;font-weight:700;white-space:nowrap">${argent(a.total)}</td></tr>`).join("");
   const ligne = (lib, val, fort) => `<tr><td style="padding:5px 0;color:${fort ? "#fff8e7" : "#b9b0a0"};font-size:${fort ? 18 : 15}px;font-weight:${fort ? 800 : 500}">${esc(lib)}</td>
       <td style="padding:5px 0;text-align:right;color:${fort ? "#eea81f" : "#fff8e7"};font-size:${fort ? 20 : 15}px;font-weight:${fort ? 800 : 600};white-space:nowrap">${val}</td></tr>`;
-  const totaux = [ligne("Sous-total", argent(c.sous_total)), ligne("Livraison", c.livraison ? argent(c.livraison) : "Incluse")]
+  const totaux = [ligne("Sous-total", argent(c.sous_total)), ligne("Livraison", c.livraison ? argent(c.livraison) : "Gratuite")]
     .concat((c.taxes || []).map((x) => ligne(x.nom || "Taxes", argent(x.montant)))).join("") +
     `<tr><td colspan="2" style="padding:6px 0"><div style="height:2px;background:#eea81f"></div></td></tr>` + ligne("Total payé", argent(c.total), true);
   const etapes = ETAPES.map((e, i) => `<tr><td style="width:34px;vertical-align:top;padding:6px 0"><div style="width:26px;height:26px;border-radius:50%;background:#eea81f;color:#1a1408;font-weight:800;font-size:13px;line-height:26px;text-align:center">${i + 1}</div></td>
@@ -67,7 +67,7 @@ function construire({ commande: c, site, entreprise }) {
   const texte = [c.prenom ? `Merci ${c.prenom}!` : "Merci!", "Votre commande est confirmée. Voici votre reçu.", "",
     `Commande ${c.numero} · ${jour(c.date)}`, "",
     ...(c.articles || []).map((a) => `${a.qte} × ${a.nom} — ${argent(a.total)}`), "",
-    `Sous-total : ${argent(c.sous_total)}`, `Livraison : ${c.livraison ? argent(c.livraison) : "incluse"}`,
+    `Sous-total : ${argent(c.sous_total)}`, `Livraison : ${c.livraison ? argent(c.livraison) : "gratuite"}`,
     ...(c.taxes || []).map((x) => `${x.nom || "Taxes"} : ${argent(x.montant)}`), `Total payé : ${argent(c.total)}`, "",
     ...(c.adresse && c.adresse.length ? ["Livré à :", ...c.adresse, ""] : []),
     "Et maintenant?", ...ETAPES.map((e, i) => `${i + 1}. ${e}`), ...(c.session ? [`Suivre ma commande : ${S}/suivi/?s=${encodeURIComponent(c.session)}`] : []), "",

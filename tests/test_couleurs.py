@@ -26,7 +26,7 @@ class TestAccueil(unittest.TestCase):
     def test_banderole(self):
         self.assertNotIn('class="atouts', self.h)
         self.assertIn('<div class="banderole" data-banderole>', self.h)
-        for t in ("Livraison gratuite au Québec", "Livraison rapide", "Produits de qualité", "Paiements sécurisés", "Jeux pour toute la famille"):
+        for t in ("Livraison gratuite dès 30 $ d’achat", "Livraison rapide", "Produits de qualité", "Paiements sécurisés", "Jeux pour toute la famille"):
             self.assertEqual(self.h.count(t), 2, t)                    # la liste et sa copie (défilement continu)
         self.assertIn('<ul aria-hidden="true">', self.h)
         b = self.h[self.h.index('<div class="banderole"'):self.h.index("</div>", self.h.index('<div class="banderole"'))]

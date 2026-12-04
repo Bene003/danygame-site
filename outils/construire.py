@@ -293,7 +293,7 @@ def produit(p):
   <div class="galerie" data-galerie>{grandes}<div class="vigs">{gal}</div></div>
   <div class="infos">
     <h1>{E(p['nom'])}</h1>{intro}
-    <p class="livr"><img src="/img/camion-480.webp" alt="" width="152" height="63"> Livraison gratuite pour le Québec!</p>
+    <p class="livr"><img src="/img/camion-480.webp" alt="" width="152" height="63"> {E(C.TEXTE_LIVRAISON)}</p>
     <p class="px grand">{argent(p['prix'])}</p>
     <p class="age">Âge : de {E(p['age'])}</p>{joueurs}
     {achat}
@@ -421,7 +421,14 @@ def catalogue_js():
            "// Prix en cents (CAD). stock=false : affiché « bientôt de retour », refusé au paiement.\n"
            f"const CATALOGUE = {json.dumps(cat, ensure_ascii=False, indent=2)};\nmodule.exports = {{ CATALOGUE }};\n")
     ecrire("assets/catalogue.js", "/* GÉNÉRÉ par outils/construire.py — affichage seulement : les prix réels sont fixés par le serveur. */\n"
-           f"window.DG_CATALOGUE = {json.dumps(cat, ensure_ascii=False)};\n")
+           f"window.DG_CATALOGUE = {json.dumps(cat, ensure_ascii=False)};\n"
+           f"window.DG_LIVRAISON = {json.dumps(C.LIVRAISON)};\n")
+    ecrire("api/_livraison.js", "// GÉNÉRÉ par outils/construire.py depuis outils/contenu.py (LIVRAISON) — ne pas modifier à la main.\n"
+           "// prix et gratuit_des en cents (sous-total avant taxes) ; zone « QC » (Québec seulement) ou « CA » (tout le Canada).\n"
+           f"const LIVRAISON = {json.dumps(C.LIVRAISON)};\n"
+           "// Les frais pour un sous-total donné (cents) : gratuits dès le seuil, sinon le prix.\n"
+           "const frais = (sousTotal) => (sousTotal >= LIVRAISON.gratuit_des ? 0 : LIVRAISON.prix);\n"
+           "module.exports = { LIVRAISON, frais };\n")
 
 
 def plan_du_site():

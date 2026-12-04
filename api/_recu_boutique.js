@@ -26,7 +26,7 @@ function recuBoutique({ commande: c, recu, paiement, recuStripe, quand, horsQueb
     ["Commande", c.numero],
     ["Articles", (c.articles || []).map((a) => `${a.qte} × ${a.nom}`).join(", ")],
     ["Sous-total", dollars(c.sous_total)],
-    ["Livraison", c.livraison ? dollars(c.livraison) : "incluse"],
+    ["Livraison", c.livraison ? dollars(c.livraison) : "gratuite"],
     ["Taxes", dollars(taxes)],
     ["Total payé", dollars(c.total)],
     ["Client", [c.nom, c.courriel].filter(Boolean).join(" · ")],

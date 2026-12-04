@@ -167,7 +167,7 @@ module.exports = async (req, res) => {
       try {
         const charge = pi && pi.latest_charge && typeof pi.latest_charge === "object" ? pi.latest_charge : null;
         const b = boutique.recuBoutique({ commande: c, recu, paiement: pi && pi.id, recuStripe: charge && charge.receipt_url,
-          quand: s.created, horsQuebec: c.pays === "CA" && c.province && !CONFIG.LIVRAISON.provinces.includes(c.province) });
+          quand: s.created, horsQuebec: !!CONFIG.LIVRAISON.provinces && c.pays === "CA" && !!c.province && !CONFIG.LIVRAISON.provinces.includes(c.province) });
         await brevo({ sender: { name: "Dany Game Collection · reçus", email: expediteur }, to: [{ email: boutique.BOUTIQUE() }],
           subject: b.sujet, htmlContent: b.html, textContent: b.texte, tags: ["dg-recu-boutique"] });
         await noter("recu_boutique", Math.floor(Date.now() / 1000));

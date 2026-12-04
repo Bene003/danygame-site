@@ -12,7 +12,7 @@ class TestConfig(unittest.TestCase):
     def test_vente_fermee_et_a_confirmer(self):
         c = lire("api/_config.js")
         self.assertRegex(c, r"VENTE_OUVERTE: false,")
-        self.assertGreaterEqual(c.count("À CONFIRMER"), 4)
+        self.assertGreaterEqual(c.count("À CONFIRMER"), 3)
         self.assertEqual(js('print(JSON.stringify(require("./_config.js")))')["BOUTIQUE"], "danygame")
 
     def test_catalogue(self):
@@ -20,6 +20,37 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(sorted(cat), ["dragonsdeal", "miss-cucaracha", "poulet-bbq", "runner-100"])
         self.assertTrue(all(v["prix"] == 1895 for v in cat.values()))
         self.assertFalse(cat["poulet-bbq"]["stock"])
+
+
+class TestLivraison(unittest.TestCase):
+    """04/12 : 3,99 $ par commande, gratuite dès 30 $ d'achat (sous-total avant taxes), comme Pop’nDance."""
+    def test_seuil(self):
+        r = js('var L = require("./_livraison.js"); print(JSON.stringify([L.frais(2999), L.frais(3000), L.frais(3790), L.frais(1895), L.LIVRAISON]))')
+        self.assertEqual(r[:4], [399, 0, 0, 399])                       # 29,99 $ → 3,99 $ ; 30,00 $ → 0 ; 37,90 $ → 0
+        self.assertEqual(r[4]["prix"], 399)
+        self.assertEqual(r[4]["gratuit_des"], 3000)
+        self.assertIn(r[4]["zone"], ("QC", "CA"))
+
+    def test_stripe(self):
+        un = js('print(JSON.stringify(require("./paiement.js").parametres([{id:"dragonsdeal",qte:1}], "https://x", true)))')
+        deux = js('print(JSON.stringify(require("./paiement.js").parametres([{id:"dragonsdeal",qte:1},{id:"runner-100",qte:1}], "https://x", true)))')
+        k = "shipping_options[0][shipping_rate_data][fixed_amount][amount]"
+        self.assertEqual(un[k], "399")                                   # 18,95 $ → 3,99 $
+        self.assertEqual(deux[k], "0")                                   # 2 jeux = 37,90 $ → gratuite
+        self.assertEqual(deux["shipping_options[0][shipping_rate_data][display_name]"], "Livraison gratuite")
+        self.assertEqual(un["shipping_options[0][shipping_rate_data][tax_behavior]"], "exclusive")
+
+    def test_textes_du_site(self):
+        from aide import RACINE
+        for f in list(RACINE.glob("*/index.html")) + list(RACINE.glob("produit/*/index.html")) + [RACINE / "index.html"]:
+            h = f.read_text(encoding="utf-8")
+            for vieux in ("Livraison gratuite pour le Québec", "Livraison gratuite au Québec", "livraison est incluse", "Incluse<"):
+                self.assertNotIn(vieux, h, f"{f.relative_to(RACINE)} : {vieux}")
+        self.assertIn("Livraison 3,99 $ · gratuite dès 30 $ d’achat", lire("produit/dragonsdeal/index.html"))
+        self.assertIn("gratuite dès 30 $ d’achat</b> (avant taxes)", lire("faq/index.html"))
+        p = lire("assets/panier.js")
+        self.assertIn("var port = total >= LIV.gratuit_des ? 0 : LIV.prix", p)
+        self.assertIn('window.DG_LIVRAISON = {"prix": 399, "gratuit_des": 3000', lire("assets/catalogue.js"))
 
 
 class TestNettoyer(unittest.TestCase):

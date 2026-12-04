@@ -8,6 +8,7 @@ const crypto = require("crypto");
 const { fetchReessai } = require("./_reessai.js");
 const { CATALOGUE } = require("./_catalogue.js");
 const CONFIG = require("./_config.js");
+const { frais } = require("./_livraison.js");
 
 async function stripe(chemin, params, methode = "POST") {
   const corps = params ? new URLSearchParams(params).toString() : undefined;
@@ -39,15 +40,17 @@ function nettoyer(brut) {
 // Les paramètres de la session Stripe (fonction pure, testée).
 function parametres(articles, hote, taxes) {
   const L = CONFIG.LIVRAISON;
+  const sousTotal = articles.reduce((s, a) => s + CATALOGUE[a.id].prix * a.qte, 0);
+  const port = frais(sousTotal);                       // 3,99 $ sous 30 $, 0 $ dès 30 $ (avant taxes)
   const p = {
     mode: "payment",
     ui_mode: "embedded_page",
     locale: "fr-CA",
     return_url: hote + "/merci/?session_id={CHECKOUT_SESSION_ID}",
     "shipping_options[0][shipping_rate_data][type]": "fixed_amount",
-    "shipping_options[0][shipping_rate_data][fixed_amount][amount]": String(L.montant),
+    "shipping_options[0][shipping_rate_data][fixed_amount][amount]": String(port),
     "shipping_options[0][shipping_rate_data][fixed_amount][currency]": "cad",
-    "shipping_options[0][shipping_rate_data][display_name]": L.libelle,
+    "shipping_options[0][shipping_rate_data][display_name]": port ? "Livraison standard (gratuite dès 30 $)" : "Livraison gratuite",
     "phone_number_collection[enabled]": "true",
     "metadata[boutique]": CONFIG.BOUTIQUE,
     "metadata[panier]": articles.map((a) => `${a.id}-${a.qte}`).join("."),

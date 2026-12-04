@@ -2,6 +2,12 @@
 Pour changer un texte : le modifier ici, puis relancer `python3 outils/construire.py`."""
 
 SITE = "https://danygamecollection.com"
+
+# Livraison (décision de l'utilisateur, 04/12/2026) : 3,99 $ par commande, GRATUITE dès 30 $ d'achat (sous-total avant
+# taxes), comme Pop’nDance. Zone : « QC » (Québec seulement, comme aujourd'hui) ou « CA » (tout le Canada, proposé par le
+# superviseur) — À CONFIRMER par l'utilisateur. Ce réglage est recopié dans api/_livraison.js et assets/catalogue.js.
+LIVRAISON = {"prix": 399, "gratuit_des": 3000, "zone": "QC"}
+TEXTE_LIVRAISON = "Livraison 3,99 $ · gratuite dès 30 $ d’achat"
 COURRIEL = "danygamecollection@gmail.com"
 SOCIAUX = [
     ("Facebook", "https://www.facebook.com/profile.php?id=61583766188746"),
@@ -122,7 +128,7 @@ PELUCHE_PRIX, PELUCHE_AVANT = 1999, 2495
 # La banderole sous la vidéo d'accueil (04/12 soir : sobre et élégante, à la demande de l'utilisateur) :
 # (icône fine dorée, texte). « Fièrement québécois » n'y est plus : l'autocollant est juste en dessous.
 BANDEROLE = [
-    ("camion", "Livraison gratuite au Québec"),
+    ("camion", "Livraison gratuite dès 30 $ d’achat"),
     ("eclair", "Livraison rapide"),
     ("etoile", "Produits de qualité"),
     ("cadenas", "Paiements sécurisés"),
@@ -184,9 +190,11 @@ FAQ = [
      ["Nous traitons et expédions les colis du lundi au vendredi. Une fois votre commande confirmée, elle est remise à Postes Canada dans un délai de 24 à 48 heures ouvrables.",
       "<b>Délai de livraison :</b> Le temps de transport dépend ensuite des standards de Postes Canada (généralement 2 à 5 jours ouvrables pour le Québec).",
       "<b>Suivi :</b> Vous recevrez un numéro de suivi par courriel dès que votre jeu quitte notre entrepôt."]),
-    ("Livrez-vous uniquement au Québec ?",
-     ["Oui, pour l’instant, nos services de livraison sont concentrés exclusivement sur la province du Québec.",
-      "<b>Bonne nouvelle :</b> La livraison est incluse dans le prix de chaque jeu ! Le montant que vous voyez sur la fiche produit comprend déjà les frais de transport partout au Québec. Seules les taxes (TPS et TVQ) seront ajoutées lors de la validation finale de votre panier."]),
+    ("Livrez-vous uniquement au Québec ?" if LIVRAISON["zone"] == "QC" else "Où livrez-vous ?",
+     (["Oui, pour l’instant, nos services de livraison sont concentrés exclusivement sur la province du Québec."]
+      if LIVRAISON["zone"] == "QC" else ["Nous livrons partout au Canada."]) +
+     ["<b>Frais de livraison :</b> 3,99 $ par commande, et la livraison est <b>gratuite dès 30 $ d’achat</b> (avant taxes). "
+      "Les taxes (TPS et TVQ) sont ajoutées lors de la validation finale de votre panier."]),
     ("Puis-je annuler ma commande une fois qu’elle a été passée ?",
      ["Vous pouvez demander l’annulation de votre commande tant que celle-ci n’a pas encore été remise au transporteur (statut « En cours de traitement »). Une fois le colis expédié, l’annulation n’est plus possible et vous devrez suivre notre procédure de retour.",
       "<b>Remboursement :</b> En cas d’annulation approuvée, le remboursement sera automatiquement effectué sur la méthode de paiement originale utilisée lors de l’achat.",

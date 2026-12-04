@@ -435,3 +435,6 @@ p { margin: 0 0 1em; }
 .vj-boite video { width: 100%; border-radius: 16px; background: #000; display: block; }
 .fiche .filet { border: 0; height: 2px; width: 64px; margin: 4px 0 16px; background: var(--c, var(--or)); border-radius: 2px; }
 .fiche-page .intro b { color: var(--encre); }
+.p-livr { margin: 16px 0 4px; padding: 12px 14px; border-radius: 12px; background: #1f1c17; border: 1px solid var(--ligne); font-size: 15px; }
+.p-livr .barre { height: 6px; margin-top: 8px; border-radius: 6px; background: #2c2a26; overflow: hidden; }
+.p-livr .barre i { display: block; height: 100%; background: var(--or); border-radius: 6px; }

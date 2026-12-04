@@ -3,7 +3,7 @@
    Tant que la vente n'est pas ouverte (api/_config.js : VENTE_OUVERTE=false), le bouton annonce « bientôt ». */
 (function () {
   "use strict";
-  var CAT = window.DG_CATALOGUE || {}, P = window.DGPanier;
+  var CAT = window.DG_CATALOGUE || {}, P = window.DGPanier, LIV = window.DG_LIVRAISON || { prix: 399, gratuit_des: 3000 };
   var zone = document.querySelector("[data-panier]");
   if (!zone || !P) return;
   var liste = zone.querySelector(".p-liste"), pay = zone.querySelector(".p-paiement"), checkout = null, ouverte = null;
@@ -43,8 +43,11 @@
         '</span><button type="button" data-a="+" aria-label="Plus">+</button></div></div>' +
         '<div><b>' + argent(s) + '</b><br><button class="lien" type="button" data-a="x">Retirer</button></div></div>';
     }).join("");
-    h += '<div class="p-tot"><span>Sous-total</span><span>' + argent(total) + "</span><span>Livraison au Québec</span><span>Incluse</span>" +
-      '<span class="g">Total</span><span class="g">' + argent(total) + '</span><span class="note">Taxes (TPS et TVQ) calculées à l’étape suivante.</span></div>' +
+    var port = total >= LIV.gratuit_des ? 0 : LIV.prix, manque = LIV.gratuit_des - total;
+    h += '<div class="p-livr">' + (port ? "Plus que <b>" + argent(manque) + "</b> d’achat et la livraison est <b>gratuite</b>."
+        : "🎉 La livraison est <b>gratuite</b>.") + '<div class="barre"><i style="width:' + Math.min(100, total / LIV.gratuit_des * 100) + '%"></i></div></div>';
+    h += '<div class="p-tot"><span>Sous-total</span><span>' + argent(total) + "</span><span>Livraison</span><span>" + (port ? argent(port) : "Gratuite") + "</span>" +
+      '<span class="g">Total</span><span class="g">' + argent(total + port) + '</span><span class="note">Taxes (TPS et TVQ) calculées à l’étape suivante.</span></div>' +
       '<button class="btn" type="button" data-payer>Continuer vers le paiement →</button><p class="etat" role="status"></p>';
     liste.innerHTML = avis + h;
     if (ouverte === false) bientot();
