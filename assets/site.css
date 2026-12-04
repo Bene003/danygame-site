@@ -278,10 +278,10 @@ p { margin: 0 0 1em; }
    Fixe et centrée quand tout tient sur une ligne ; sinon défilement très lent (assets/site.js ajoute .fixe). */
 .banderole { display: flex; overflow: hidden; background: #16161a; border-block: 1px solid rgba(238,168,31,.55); padding: 15px 0; }
 .banderole ul { display: flex; flex: none; align-items: center; list-style: none; margin: 0; padding: 0; animation: defile 90s linear infinite; }
-.banderole li { display: inline-flex; align-items: center; gap: 10px; flex: none; padding: 0 26px; color: #e9dfcb;
-  font-variant: small-caps; text-transform: lowercase; letter-spacing: .14em; font-size: 16px; font-weight: 600; white-space: nowrap; }
-.banderole li + li::before { content: "✦"; color: var(--or); font-size: 9px; margin: 0 26px 0 -26px; opacity: .8; }
-.banderole ul + ul li:first-child::before { content: "✦"; color: var(--or); font-size: 9px; margin: 0 26px 0 -26px; opacity: .8; }
+.banderole li { display: inline-flex; align-items: center; gap: 10px; flex: none; padding: 0 20px; color: #e9dfcb;
+  font-variant: small-caps; text-transform: lowercase; letter-spacing: .12em; font-size: 15.5px; font-weight: 600; white-space: nowrap; }
+.banderole li + li::before { content: "✦"; color: var(--or); font-size: 9px; margin: 0 20px 0 -20px; opacity: .8; }
+.banderole ul + ul li:first-child::before { content: "✦"; color: var(--or); font-size: 9px; margin: 0 20px 0 -20px; opacity: .8; }
 .banderole svg { width: 19px; height: 19px; color: var(--or); flex: none; }
 .banderole.fixe { justify-content: center; }
 .banderole.fixe ul { animation: none; }
