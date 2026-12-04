@@ -12,17 +12,17 @@
       "permanent": true
     },
     {
-      "source": "/cart/:x*",
+      "source": "/cart(/.*)?",
       "destination": "/panier/",
       "permanent": true
     },
     {
-      "source": "/checkout/:x*",
+      "source": "/checkout(/.*)?",
       "destination": "/panier/",
       "permanent": true
     },
     {
-      "source": "/panier-2/:x*",
+      "source": "/panier-2(/.*)?",
       "destination": "/panier/",
       "permanent": true
     },
@@ -57,52 +57,52 @@
       "permanent": true
     },
     {
-      "source": "/feed/:x*",
+      "source": "/feed(/.*)?",
       "destination": "/",
       "permanent": true
     },
     {
-      "source": "/comments/feed/:x*",
+      "source": "/comments/feed(/.*)?",
       "destination": "/",
       "permanent": true
     },
     {
-      "source": "/author/:x*",
+      "source": "/author(/.*)?",
       "destination": "/",
       "permanent": true
     },
     {
-      "source": "/category/:x*",
+      "source": "/category(/.*)?",
       "destination": "/",
       "permanent": true
     },
     {
-      "source": "/tag/:x*",
+      "source": "/tag(/.*)?",
       "destination": "/",
       "permanent": true
     },
     {
-      "source": "/product-category/:x*",
+      "source": "/product-category(/.*)?",
       "destination": "/shop/",
       "permanent": true
     },
     {
-      "source": "/categorie-produit/:x*",
+      "source": "/categorie-produit(/.*)?",
       "destination": "/shop/",
       "permanent": true
     },
     {
-      "source": "/my-account/:x*",
+      "source": "/my-account(/.*)?",
       "destination": "/",
       "permanent": true
     },
     {
-      "source": "/mon-compte/:x*",
+      "source": "/mon-compte(/.*)?",
       "destination": "/",
       "permanent": true
     },
     {
-      "source": "/wp-admin/:x*",
+      "source": "/wp-admin(/.*)?",
       "destination": "/",
       "permanent": false
     },
@@ -110,39 +110,6 @@
       "source": "/wp-login.php",
       "destination": "/",
       "permanent": false
-    },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "query",
-          "key": "p"
-        }
-      ],
-      "destination": "/",
-      "permanent": true
-    },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "query",
-          "key": "page_id"
-        }
-      ],
-      "destination": "/",
-      "permanent": true
-    },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "query",
-          "key": "product"
-        }
-      ],
-      "destination": "/shop/",
-      "permanent": true
     },
     {
       "source": "/wp-content/uploads/2026/09/DRAGONS-REGLES-V15-SEPT-FINAL-V2.pdf",

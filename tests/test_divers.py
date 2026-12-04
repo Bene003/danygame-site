@@ -52,12 +52,13 @@ class TestVercel(unittest.TestCase):
         fin = self.v["redirects"][-1]
         self.assertEqual(fin["destination"], "/:chemin/")
         self.assertIn("(?!api", fin["source"])
-        for src, dest in [("/cart", "/panier/"), ("/cart/:x*", "/panier/"), ("/product/:slug", "/produit/:slug/"),
-                          ("/feed/:x*", "/"), ("/author/:x*", "/"), ("/category/:x*", "/"), ("/product-category/:x*", "/shop/"),
+        for src, dest in [("/cart", "/panier/"), ("/cart(/.*)?", "/panier/"), ("/product/:slug", "/produit/:slug/"),
+                          ("/feed(/.*)?", "/"), ("/author(/.*)?", "/"), ("/category(/.*)?", "/"), ("/product-category(/.*)?", "/shop/"),
                           ("/produit/popndance-peluches-qui-dansent-et-chantent", "https://www.popndance.com/"),
                           ("/wp-content/uploads/2026/03/POULET-REGLEMENTS.pdf", "/fichiers/poulet-reglements.pdf")]:
             self.assertEqual(self.r[src]["destination"], dest, src)
         for x in self.v["redirects"]:
+            self.assertNotIn("has", x)                             # une redirection sur la query bouclait (/?p=12 → /?p=12)
             d = x["destination"]
             if d.startswith("/fichiers/"):
                 self.assertTrue((RACINE / d.lstrip("/")).exists(), d)
