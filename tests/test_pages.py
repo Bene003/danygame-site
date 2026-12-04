@@ -81,6 +81,9 @@ class TestPages(unittest.TestCase):
             self.assertNotIn(x, h)
         self.assertIn("Aucun témoin (cookie)", h)
         self.assertIn("<b>Stripe :</b>", h)
+        c = page("/condition-dutilisation/")
+        self.assertNotIn("WooCommerce", c)
+        self.assertIn("comme Stripe pour le paiement", c)
 
     def test_panier_et_merci_non_indexes(self):
         for f in ("panier/index.html", "merci/index.html", "404.html"):
