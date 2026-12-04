@@ -285,7 +285,8 @@ def produit(p):
         achat = '<p class="rupture-f"><b>En rupture de stock</b> · Bientôt de retour</p>'
     docs = "".join(f'<a class="doc" href="{u}" target="_blank" rel="noopener">{E(n)} (PDF)</a>' for n, u in p["documents"])
     autres = "".join(carte(x) for x in C.PRODUITS if x["slug"] != p["slug"])
-    intro = f'<p class="intro">{E(p["intro"])}</p>' if p["intro"] else ""
+    intro = f'<hr class="filet"><p class="intro">{p["intro"]}</p>' if p["intro"] else ""     # texte du site (gras gardé)
+    joueurs = f'<p class="age">{E(p["joueurs"])}</p>' if p.get("joueurs") else ""
     v = C.VIDEOS[p["videos_page"]]
     videos = f'<p><a class="btn ghost" href="/{p["videos_page"]}/">▶ Comment jouer à {E(v["jeu"])}</a></p>' if v["sections"] else ""
     corps = f"""<div class="blanc fiche-page" {teinte(p)}><div class="fiche-fond"><div class="w fiche">
@@ -294,7 +295,7 @@ def produit(p):
     <h1>{E(p['nom'])}</h1>{intro}
     <p class="livr"><img src="/img/camion-480.webp" alt="" width="152" height="63"> Livraison gratuite pour le Québec!</p>
     <p class="px grand">{argent(p['prix'])}</p>
-    <p class="age">Âge : de {E(p['age'])}</p>
+    <p class="age">Âge : de {E(p['age'])}</p>{joueurs}
     {achat}
   </div>
 </div></div>

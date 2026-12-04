@@ -16,6 +16,31 @@ def page(a):
     return lire(("" if a == "/" else a.strip("/") + "/") + "index.html")
 
 
+# La description courte de chaque jeu (short_description de la Store API WooCommerce, relevée le 04/12/2026),
+# en texte brut : la fiche doit la reprendre MOT POUR MOT sous le titre (le nom du jeu y est en gras).
+COURTES = {
+    "dragonsdeal": "Devenez le plus riche magnat de Dragons Deal, un jeu de conquête où stratégie et chance dictent votre ascension. Entre prises de risques audacieuses pour enchaîner les acquisitions et défense acharnée de vos secteurs face aux rivaux, soyez le premier à amasser 2 000 000 $ pour dominer la table !",
+    "poulet-bbq": "Dans Poulet BBQ, survivez à la chaleur du grill en répondant aux demandes de température avec mémoire et précision. Si vous ne pouvez plus suivre le rythme, flippez le poulet avec agilité pour rester en jeu ! Accumulez 5 jetons Super Chef pour devenir le Maître du Grill dans ce jeu familial rapide et plein de rebondissements.",
+    "runner-100": "Lancez-vous dans le duel mathématique de Runner 100, où dés bleus et rouges dictent votre progression vers la victoire. Entre bonus stratégiques, duels directs et retournements de situation grâce au dé vert, gérez chaque risque avec précision pour être le premier à atteindre 100 points dans ce jeu de course ultra-tendu !",
+    "miss-cucaracha": "Plongez dans l’univers coloré de Miss Cucaracha, un jeu familial où neuf animaux aux pouvoirs uniques s’affrontent. Alliez ruse et audace pour activer leurs capacités spéciales, déjouer les retournements de situation et être le premier à atteindre 1000 points !",
+}
+
+
+class TestDescriptionCourte(unittest.TestCase):
+    def test_chaque_fiche_a_sa_description_courte(self):
+        import html as _h
+        for slug, texte in COURTES.items():
+            h = page(f"/produit/{slug}/")
+            m = re.search(r'<hr class="filet"><p class="intro">(.*?)</p>', h, re.S)
+            self.assertIsNotNone(m, slug)
+            self.assertEqual(_h.unescape(re.sub(r"<[^>]+>", "", m.group(1))).strip(), texte, slug)
+            self.assertRegex(m.group(1), r"<b>[^<]+</b>")                          # le nom du jeu en gras
+            i = h.index('class="intro"')
+            self.assertLess(h.index("<h1>"), i)                                    # sous le titre…
+            self.assertLess(i, h.index('class="px grand"'))                        # …au-dessus du prix
+        self.assertIn("De 3 à 10 joueurs", page("/produit/miss-cucaracha/"))
+
+
 class TestConstruction(unittest.TestCase):
     def test_generation_a_jour(self):
         """Les fichiers commités sont ceux que produit outils/construire.py (personne n'a modifié un HTML à la main)."""
