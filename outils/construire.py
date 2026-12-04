@@ -255,6 +255,22 @@ def boutique():
     ecrire("shop/index.html", page("/shop/", "Boutique", "Voici les meilleurs jeux de société pour la famille : Dragons Deal, RUNNER 100, Poulet BBQ et Miss Cucaracha.", corps))
 
 
+LANGUES = (("fr", "FR", "Français"), ("en", "EN", "English"), ("es", "ES", "Español"))
+
+
+def bloc_comment_jouer(p):
+    """La vidéo « comment jouer » du jeu, avec un sélecteur FR | EN | ES (FR par défaut), chargée au clic. Rien si absente."""
+    v = p.get("comment_jouer")
+    if not v:
+        return ""
+    onglets = "".join(f'<button type="button" role="tab" data-lang="{k}" data-yt-id="{E(v[k])}" aria-selected="{"true" if k == "fr" else "false"}"'
+                      f' title="{n}">{c}</button>' for k, c, n in LANGUES if v.get(k))
+    titre = f"Comment jouer à {p['nom']}"
+    return (f'<section class="video-jeu cj" data-cj><div class="cj-tete"><h2>{E(titre)}</h2>'
+            f'<div class="cj-langues" role="tablist" aria-label="Langue de la vidéo">{onglets}</div></div>'
+            f'{yt(titre + " (français)", v["fr"])}</section>')
+
+
 def bloc_video(p):
     """L'emplacement vidéo de la fiche : rien si p["video"] est vide ; sinon lecture au clic, avec image d'aperçu."""
     v = p.get("video")
@@ -303,6 +319,7 @@ def produit(p):
 <section class="w desc">
   <div class="logo-jeu">{img(p['logo_jeu'], '', "(max-width: 700px) 60vw, 320px")}</div>
   {bloc(p['description'])}
+  {bloc_comment_jouer(p)}
   {bloc_video(p)}
   <h2>Contenu de jeu</h2><figure>{img(p['contenu_img'], 'Contenu de la boîte de ' + p['nom'], "(max-width: 900px) 92vw, 860px")}</figure>
   <h2>{'Table de pointage et Règlements' if len(p['documents']) > 1 else 'Règlements'}</h2><p class="docs">{docs}</p>

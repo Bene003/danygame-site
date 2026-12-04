@@ -75,6 +75,27 @@
     }, { once: true });
   });
 
+  // « comment jouer » : sélecteur FR | EN | ES. Avant le clic, on change seulement l'aperçu ; si la vidéo joue déjà,
+  // on charge la nouvelle langue à la place.
+  document.querySelectorAll("[data-cj]").forEach(function (z) {
+    var nomJeu = (z.querySelector("h2") || {}).textContent || "Vidéo";
+    var NOMS = { fr: "français", en: "anglais", es: "espagnol" };
+    z.querySelectorAll("[data-lang]").forEach(function (o) {
+      o.addEventListener("click", function () {
+        var id = o.dataset.ytId; if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+        z.querySelectorAll("[data-lang]").forEach(function (x) { x.setAttribute("aria-selected", String(x === o)); });
+        var b = z.querySelector(".yt[data-yt]"), f = z.querySelector(".yt iframe");
+        if (b) {
+          b.dataset.yt = id;
+          b.setAttribute("aria-label", "Lire la vidéo : " + nomJeu + " (" + NOMS[o.dataset.lang] + ")");
+          var im = b.querySelector("img"); if (im) im.src = "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+        } else if (f) {
+          f.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1";
+        }
+      });
+    });
+  });
+
   // vidéo de présentation d'une fiche : rien ne se charge avant le clic ; 1080 sur grand écran, sinon 720
   document.querySelectorAll(".vj[data-v720]").forEach(function (b) {
     b.addEventListener("click", function () {

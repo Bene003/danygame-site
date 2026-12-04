@@ -14,11 +14,14 @@ module.exports = {
   // réglée dans outils/contenu.py (LIVRAISON), recopiée dans api/_livraison.js.
   LIVRAISON: Object.assign({ pays: ["CA"] }, require("./_livraison.js")),
 
-  // À CONFIRMER : poids d'une boîte de jeu emballée, en grammes, pour l'étiquette Chit Chats.
-  // Tant que c'est null, aucune étiquette n'est créée automatiquement (le reçu boutique part quand même).
-  POIDS_G: { dragonsdeal: null, "runner-100": null, "poulet-bbq": null, "miss-cucaracha": null },
+  // Poids d'une boîte de jeu, en grammes, pour l'étiquette Chit Chats. Source : Store API WooCommerce (weight « .150 » kg,
+  // dimensions 31 × 25 × 1.9 cm), relevé le 04/12/2026 sur le site d'origine. À CONFIRMER : le poids de l'EMBALLAGE
+  // (enveloppe ou boîte d'envoi) n'y est pas ; il s'ajoute au moment de créer l'étiquette.
+  POIDS_G: { dragonsdeal: 150, "runner-100": 150, "poulet-bbq": 150, "miss-cucaracha": 150 },
+  DIMENSIONS_CM: [31, 25, 1.9],
 
-  // À CONFIRMER : le stock vient d'outils/contenu.py (Poulet BBQ en rupture le 04/12). Pas de compteur de stock en ligne.
+  // Stock : outils/contenu.py, d'après la Store API (is_in_stock) le 04/12 : Poulet BBQ en rupture, les 3 autres en stock.
+  // WooCommerce ne gère aucune quantité (low_stock_remaining vide) : pas de compteur de stock en ligne ici non plus.
   STOCK_SUIVI: false,
 
   // À CONFIRMER : Chit Chats (étiquettes, numéro de suivi). Tant que c'est false, la page /suivi/ montre seulement

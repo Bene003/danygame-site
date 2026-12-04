@@ -71,7 +71,7 @@ class TestVideoFiche(unittest.TestCase):
 
     def test_rien_sans_video(self):
         for slug in ("dragonsdeal", "runner-100", "poulet-bbq", "miss-cucaracha"):
-            self.assertNotIn("video-jeu", lire(f"produit/{slug}/index.html"))
+            self.assertNotIn("en vidéo</h2>", lire(f"produit/{slug}/index.html"))     # pas de vidéo promo
         self.assertEqual(self.c.bloc_video({"nom": "X", "slug": "x", "video": None}), "")
 
     def test_fichier_heberge(self):
@@ -94,6 +94,38 @@ class TestVideoFiche(unittest.TestCase):
         js_site = lire("assets/site.js")
         self.assertIn('document.querySelectorAll(".vj[data-v720]")', js_site)
         self.assertIn("b.dataset.vgrand : b.dataset.v720", js_site)
+
+
+class TestCommentJouer(unittest.TestCase):
+    ATTENDU = {"runner-100": ("8VsoA72GP84", "Q8zzwBLMN3s", "-OiFUVfvL_k"),
+               "poulet-bbq": ("_yJz-YwgDBw", "MWBM-1k95HE", "jJqNKhuvfNA"),
+               "miss-cucaracha": ("Gx506L7XGHk", "bdROQ_OJy4o", "m1KRwC4Z9SE")}
+
+    def test_trois_langues_fr_par_defaut(self):
+        for slug, (fr, en, es) in self.ATTENDU.items():
+            h = lire(f"produit/{slug}/index.html")
+            z = h[h.index("data-cj"):h.index("</section>", h.index("data-cj"))]
+            self.assertIn(f'data-lang="fr" data-yt-id="{fr}" aria-selected="true"', z)
+            self.assertIn(f'data-lang="en" data-yt-id="{en}" aria-selected="false"', z)
+            self.assertIn(f'data-lang="es" data-yt-id="{es}" aria-selected="false"', z)
+            self.assertIn(f'data-yt="{fr}"', z)                          # le lecteur part en français
+            self.assertNotIn("<iframe", z)                                # chargé au clic seulement
+            self.assertLess(h.index("data-cj"), h.index("Contenu de jeu"))
+
+    def test_avant_la_video_promo(self):
+        import sys
+        sys.path.insert(0, str(RACINE / "outils"))
+        import construire as c
+        p = dict(next(x for x in c.C.PRODUITS if x["slug"] == "runner-100"), video={"youtube": "Fwuvk_Sjp-k"})
+        h = c.bloc_comment_jouer(p) + c.bloc_video(p)
+        self.assertLess(h.index("data-cj"), h.index("Découvrez RUNNER 100 en vidéo"))
+        self.assertEqual(c.bloc_comment_jouer(next(x for x in c.C.PRODUITS if x["slug"] == "dragonsdeal")), "")   # pas encore de vidéo
+
+    def test_infos_du_site_original(self):
+        cfg = lire("api/_config.js")
+        self.assertIn('POIDS_G: { dragonsdeal: 150, "runner-100": 150, "poulet-bbq": 150, "miss-cucaracha": 150 },', cfg)
+        self.assertIn("Store API WooCommerce", cfg)
+        self.assertIn("Âge : de 10 à 99 ans", lire("produit/runner-100/index.html"))
 
 
 class TestPeluches(unittest.TestCase):
