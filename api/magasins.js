@@ -23,7 +23,12 @@ function lireCsv(texte) {
   return lignes;
 }
 
-function magasins(texte) {
+// Coordonnées de secours pour les lignes sans latitude/longitude (outils/geocoder.py, géocodées une fois hors ligne).
+let GEO = {};
+try { GEO = require("./_geocodage.json"); } catch (e) { GEO = {}; }
+const cleGeo = (adresse, ville) => `${adresse}, ${ville}`.toLowerCase().split(/\s+/).filter(Boolean).join(" ");
+
+function magasins(texte, geo = GEO) {
   const l = lireCsv(String(texte || "").replace(/^﻿/, ""));
   if (!l.length) return [];
   const t = l[0].map((h) => h.trim());
@@ -31,7 +36,8 @@ function magasins(texte) {
   const nombre = (v) => parseFloat(String(v).replace(",", "."));
   return l.slice(1).filter((r) => r.length > 1 && String(r[0] || "").trim()).map((r) => ({
     nom: col(r, "Nom").slice(0, 120), adresse: col(r, "Adresse").slice(0, 200), ville: col(r, "Ville").slice(0, 80),
-    lat: nombre(col(r, "Latitude")), lng: nombre(col(r, "Longitude")),
+    lat: nombre(col(r, "Latitude")) || ((geo[cleGeo(col(r, "Adresse"), col(r, "Ville"))] || [])[0]),
+    lng: nombre(col(r, "Longitude")) || ((geo[cleGeo(col(r, "Adresse"), col(r, "Ville"))] || [])[1]),
     description: col(r, "Description").slice(0, 300),
     jeux: col(r, "Jeux").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 10),
   })).filter((m) => isFinite(m.lat) && isFinite(m.lng) && Math.abs(m.lat) <= 90 && Math.abs(m.lng) <= 180);

@@ -12,7 +12,7 @@ SOCIAUX = [
 # Ordre d'affichage = celui de l'accueil actuel. prix en cents (18,95 $ CA). stock : Store API du 04/12.
 PRODUITS = [
     {
-        "slug": "dragonsdeal", "nom": "Dragons Deal", "court": "DragonsDeal", "prix": 1895, "stock": True, "age": "10 à 99 ans",
+        "slug": "dragonsdeal", "couleur": ("#e8521f", "#fde6d8", "#c2261b"), "nom": "Dragons Deal", "court": "DragonsDeal", "prix": 1895, "stock": True, "age": "10 à 99 ans",
         "img": "dragons-2026-logo-qc", "galerie": ["dragons-2026-logo-qc", "dragons-couche", "dragons-1"],
         "accroche": "Un jeu de conquête rapide et stratégique où vous devrez allier flair, audace et gestion des risques pour bâtir votre empire, voler vos adversaires et devenir, le premier, le Maître des Dragons du Deal.",
         "intro": "Devenez le plus riche magnat de Dragons Deal, un jeu de conquête où stratégie et chance dictent votre ascension. Entre prises de risques audacieuses pour enchaîner les acquisitions et défense acharnée de vos secteurs face aux rivaux, soyez le premier à amasser 2 000 000 $ pour dominer la table !",
@@ -36,7 +36,7 @@ PRODUITS = [
         "videos_page": "videohowtoplay3",
     },
     {
-        "slug": "runner-100", "nom": "RUNNER 100", "court": "RUNNER 100", "prix": 1895, "stock": True, "age": "10 à 99 ans",
+        "slug": "runner-100", "couleur": ("#2f6fd6", "#e1ebfb", "#d8312b"), "nom": "RUNNER 100", "court": "RUNNER 100", "prix": 1895, "stock": True, "age": "10 à 99 ans",
         "img": "runner-2026-logo-qc", "galerie": ["runner-2026-logo-qc", "runner-c", "runner-1"],
         "accroche": "Un duel mathématique intense où vous devrez maîtriser la tension des dés, braver les risques du hasard et pivoter stratégiquement grâce aux cartes Défi pour être le premier à atteindre les 100 points.",
         "intro": "",
@@ -62,7 +62,7 @@ PRODUITS = [
         "videos_page": "videohowtoplay2",
     },
     {
-        "slug": "poulet-bbq", "nom": "Poulet BBQ", "court": "Poulet BBQ", "prix": 1895, "stock": False, "age": "7 à 99 ans",
+        "slug": "poulet-bbq", "couleur": ("#f08a1c", "#fdebd4", "#b8471a"), "nom": "Poulet BBQ", "court": "Poulet BBQ", "prix": 1895, "stock": False, "age": "7 à 99 ans",
         "img": "poulet-2026-logo-qc", "galerie": ["poulet-2026-logo-qc", "poulet-couche", "poulet-back"],
         "accroche": "Un jeu haletant où mémoire, timing et audace sont indispensables pour relever les défis, flipper le poulet au bon moment et accumuler cinq jetons pour devenir Maître du Grill.",
         "intro": "",
@@ -84,7 +84,7 @@ PRODUITS = [
         "videos_page": "videohowtoplay4",
     },
     {
-        "slug": "miss-cucaracha", "nom": "Miss Cucaracha", "court": "Miss Cucaracha", "prix": 1895, "stock": True, "age": "5 à 99 ans",
+        "slug": "miss-cucaracha", "couleur": ("#f2b705", "#fdf3cc", "#8a5a00"), "nom": "Miss Cucaracha", "court": "Miss Cucaracha", "prix": 1895, "stock": True, "age": "5 à 99 ans",
         "img": "cucaracha-2026-logo-qc", "galerie": ["cucaracha-2026-logo-qc", "cucaracha-couche", "cucaracha-back"],
         "accroche": "Un jeu familial dynamique et plein d’humour où vous devrez exploiter les pouvoirs uniques de neuf animaux, user de ruse et d’audace stratégique pour accumuler 1000 points et triompher.",
         "intro": "",
@@ -102,6 +102,27 @@ PRODUITS = [
                       ("Les règlements", "/fichiers/cucaracha-reglements.pdf")],
         "videos_page": "videohowtoplay1",
     },
+]
+
+# Les peluches Pop’nDance : présentées dans la boutique, SANS vente ici (bouton vers leur fiche sur popndance.com).
+# 19,99 $ (prix habituel 24,95 $, vrai prix ordinaire confirmé par l'utilisateur le 04/12).
+PELUCHES = [
+    {"id": "toby", "nom": "Toby", "titre": "le chercheur de trésors", "img": "peluche-toby", "fond": "#efe2d2"},
+    {"id": "bongo", "nom": "Bongo", "titre": "le rythmé", "img": "peluche-bongo", "fond": "#eadccd"},
+    {"id": "leon", "nom": "Leon", "titre": "le sage", "img": "peluche-leon", "fond": "#f6e5c6"},
+    {"id": "bamboo", "nom": "Bamboo", "titre": "le doux", "img": "peluche-bamboo", "fond": "#e9ece6"},
+    {"id": "missbella", "nom": "Miss NovaBella", "titre": "la curieuse", "img": "peluche-missbella", "fond": "#fbe0e8"},
+]
+PELUCHE_PRIX, PELUCHE_AVANT = 1999, 2495
+
+# La banderole qui défile sous la vidéo d'accueil : (icône, texte, couleur de fond)
+BANDEROLE = [
+    ("🚚", "Livraison gratuite au Québec", "#e8521f"),
+    ("⚡", "Livraison rapide", "#2f6fd6"),
+    ("⭐", "Produits de qualité", "#f2b705"),
+    ("🔒", "Paiements sécurisés", "#1f9d6b"),
+    ("⚜️", "Fièrement québécois", "#3d47a6"),
+    ("🎲", "Des jeux pour toute la famille", "#d8312b"),
 ]
 
 ACCUEIL = {

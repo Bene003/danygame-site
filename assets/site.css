@@ -69,7 +69,6 @@ p { margin: 0 0 1em; }
 .heros-t { position: relative; z-index: 1; padding: 0 0 56px; text-align: center; }
 .heros-t p { max-width: 640px; margin-inline: auto; font-size: 19px; color: var(--creme); }
 
-.atouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; list-style: none; padding: 0; margin: 28px auto; }
 .atouts li { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px; background: var(--fond2); border: 1px solid var(--ligne);
   border-radius: var(--rayon); font-weight: 700; text-align: center; }
 .atouts li::before { content: "✦"; color: var(--or); }
@@ -270,3 +269,108 @@ p { margin: 0 0 1em; }
 .s-scans { list-style: none; padding: 0 0 0 14px; margin: 12px 0 0; border-left: 3px solid var(--ligne); font-size: 14px; }
 .s-scans li { margin-bottom: 10px; }
 .s-scans small { display: block; color: var(--doux); }
+
+/* ===== 04/12 soir : plus de couleur (retours de l'utilisateur). Le lion doré reste le fil ; chaque jeu a sa couleur. ===== */
+:root { --clair: #fff6e3; --encre: #231c14; --encre2: #5e5246; --rose: #e9588a; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* banderole qui défile */
+.banderole { display: flex; overflow: hidden; background: var(--clair); border-block: 3px solid var(--or); padding: 12px 0; }
+.banderole ul { display: flex; flex: none; gap: 14px; list-style: none; margin: 0; padding: 0 7px; animation: defile 34s linear infinite; }
+.banderole li { display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 9px 18px; border-radius: 999px; background: var(--b);
+  color: #fff; font-weight: 800; font-size: 16px; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+.banderole li span { font-size: 19px; line-height: 1; }
+.banderole:hover ul { animation-play-state: paused; }
+@keyframes defile { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .banderole { flex-wrap: wrap; justify-content: center; }
+  .banderole ul { animation: none; flex-wrap: wrap; justify-content: center; flex: 1 1 100%; }
+  .banderole ul[aria-hidden] { display: none; }
+}
+
+/* sections claires */
+.clair { background: var(--clair); color: var(--encre); }
+.clair h1, .clair h2, .clair h3 { color: var(--encre); }
+.clair .titre-page p, .clair .sous { color: var(--encre2); }
+.jeux-fond { padding: 8px 0 48px; }
+.jeux-fond .jeux { padding-top: 48px; }
+
+/* cartes de jeux teintées par jeu (couleurs des boîtes) */
+.carte[data-jeu] { background: var(--t); border: 2px solid transparent; border-top: 6px solid var(--c); color: var(--encre); }
+.carte[data-jeu]:hover { border-color: var(--c); }
+.carte[data-jeu] .cim { background: radial-gradient(circle at 50% 45%, #fff 0, transparent 70%); border-radius: 14px; }
+.carte[data-jeu] h3 a { color: var(--encre); }
+.carte[data-jeu] .acc, .carte[data-jeu] .age { color: var(--encre2); }
+.carte[data-jeu] .px { color: var(--a); }
+.clair .carte .rupture { background: #c0392b; }
+
+/* autocollant « Fièrement québécois » posé en biais sur le coin des cartes */
+.grille-sticker { position: relative; }
+.sticker { position: absolute; z-index: 3; top: -44px; right: -14px; width: 230px; height: auto; transform: rotate(7deg);
+  filter: drop-shadow(0 6px 10px rgba(0,0,0,.25)); pointer-events: none; }
+
+/* qui sommes-nous : sombre, doré */
+.qui { background: radial-gradient(circle at 85% 30%, rgba(238,168,31,.18), transparent 55%), var(--fond2); }
+.qui h2 { color: var(--or2); }
+
+/* appel à acheter : couleurs Dragons Deal */
+.achat-fond { background: linear-gradient(110deg, #e8521f, #c2261b 55%, #8e1d16); }
+.achat-fond .achat { padding: 44px 0; }
+.achat-fond h2 { color: #fff; }
+.btn.sombre { background: #16161a; color: var(--or2); box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+.btn.sombre:hover { background: #000; color: var(--creme); }
+.btn.rose { background: var(--rose); color: #fff; box-shadow: 0 6px 16px rgba(233,88,138,.3); min-height: 42px; padding: 0 16px; font-size: 14px; }
+.btn.rose:hover { background: #d63f73; color: #fff; }
+.aussi { padding-top: 40px; }
+
+/* fiche produit : halo de la couleur du jeu */
+.fiche-fond { background: #121110; background: linear-gradient(165deg, color-mix(in srgb, var(--c) 38%, #121110) 0%, #121110 62%); }
+.fiche-fond .galerie .g { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--c) 30%, #2b2822), var(--fond2)); border-color: color-mix(in srgb, var(--c) 45%, var(--ligne)); }
+.fiche-fond .vig.on { border-color: var(--c); }
+.fiche-fond .px.grand { color: var(--or2); }
+
+/* peluches Pop’nDance (sans vente ici) */
+.peluches { background: #fde8ef; color: var(--encre); padding: 52px 0 60px; }
+.peluches h2 { color: var(--encre); text-align: center; }
+.peluches .sous { text-align: center; color: var(--encre2); margin-bottom: 26px; }
+.grille.cinq { grid-template-columns: repeat(5, 1fr); gap: 16px; }
+.carte.peluche { background: var(--t); border: 2px solid transparent; border-top: 6px solid var(--rose); color: var(--encre); display: flex; flex-direction: column; align-items: center; }
+.carte.peluche:hover { border-color: var(--rose); }
+.carte.peluche h3 { color: var(--encre); }
+.carte.peluche .age { color: var(--encre2); }
+.carte.peluche .px { color: #c23b6c; margin-bottom: 12px; }
+.px-avant { color: #8a7d70; font-weight: 600; font-size: .8em; margin-right: 4px; }
+
+/* où trouver nos jeux : carte + liste synchronisée */
+.carte-mag { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; align-items: start; }
+.carte-boite { height: 560px; border-radius: 18px; overflow: hidden; border: 1px solid var(--ligne); background: #1c1b1a; display: grid; place-items: center; color: var(--doux); }
+.carte-mag .liste { grid-template-columns: 1fr; max-height: 560px; overflow: auto; padding-right: 4px; }
+.liste li { cursor: pointer; transition: border-color .15s, background .15s; }
+.liste li.on { border-color: var(--or); background: #2a2418; }
+.mk { width: 18px; height: 18px; border-radius: 50%; background: var(--or); border: 3px solid #16161a; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.mk.on { background: #e8521f; transform: scale(1.3); }
+.mk-moi { width: 16px; height: 16px; border-radius: 50%; background: #2f6fd6; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(47,111,214,.25); }
+.grappe { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--or); color: #1a1408; font: 800 14px "Sen", sans-serif;
+  border: 3px solid #16161a; box-shadow: 0 0 0 5px rgba(238,168,31,.35); }
+.maplibregl-popup-content { font: 14px/1.45 "Sen", sans-serif; color: #231c14; border-radius: 12px; padding: 12px 14px; }
+.maplibregl-popup-content b { font-size: 15px; }
+.maplibregl-popup-content a { color: #b8471a; font-weight: 700; }
+
+@media (max-width: 980px) {
+  .grille.cinq { grid-template-columns: repeat(3, 1fr); }
+  .carte-mag { grid-template-columns: 1fr; }
+  .carte-boite { height: 420px; }
+  .carte-mag .liste { max-height: none; overflow: visible; grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .sticker { width: 150px; top: -34px; right: -6px; }
+  .grille.cinq { grid-template-columns: repeat(2, 1fr); }
+  .carte-boite { height: 360px; }
+  .carte-mag .liste { grid-template-columns: 1fr; }
+  .banderole li { font-size: 14px; padding: 8px 14px; }
+}
+.carte.peluche { align-items: stretch; text-align: center; }
+.carte.peluche .cim { width: 100%; aspect-ratio: 3 / 4; }
+.carte.peluche .btn.rose { margin-top: auto; width: 100%; white-space: nowrap; font-size: 13px; padding: 0 10px; }
+.carte.peluche .px { margin-top: 2px; }
+.qui { margin-top: 0; }

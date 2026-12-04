@@ -1,0 +1,96 @@
+"""Retours de l'utilisateur du 04/12 : autocollant « Fièrement québécois », banderole, couleurs par jeu, peluches
+Pop’nDance (sans vente ici), carte interactive des points de vente."""
+import json
+import re
+import unittest
+
+from aide import RACINE, js, lire
+
+
+class TestAccueil(unittest.TestCase):
+    def setUp(self):
+        self.h = lire("index.html")
+
+    def test_sticker_svg_propre(self):
+        s = lire("img/sticker-fierement-quebecois.svg")
+        self.assertIn("<title", s)
+        self.assertNotIn("<image", s)                                 # dessiné, pas une capture collée
+        self.assertIn("FIÈREMENT", s)
+        self.assertIn("QUÉBÉCOIS", s)
+        self.assertIn('id="lys"', s)
+        self.assertIn('id="erable"', s)
+        self.assertIn('class="sticker" src="/img/sticker-fierement-quebecois.svg" alt="Fièrement québécois"', self.h)
+        i = self.h.index('id="t-jeux"')
+        self.assertLess(i, self.h.index('class="sticker"'))           # posé sur la section « Nos jeux »
+
+    def test_banderole(self):
+        self.assertNotIn('class="atouts', self.h)
+        self.assertIn('<div class="banderole">', self.h)
+        for t in ("Livraison gratuite au Québec", "Livraison rapide", "Produits de qualité", "Paiements sécurisés"):
+            self.assertEqual(self.h.count(t), 2, t)                    # la liste et sa copie (défilement continu)
+        self.assertIn('<ul aria-hidden="true">', self.h)
+        css = lire("assets/site.css")
+        self.assertRegex(css, r"@media \(prefers-reduced-motion: reduce\) \{\s*\.banderole \{[^}]*\}\s*\.banderole ul \{ animation: none;")
+
+    def test_couleurs_par_jeu(self):
+        for slug, c in (("dragonsdeal", "#e8521f"), ("runner-100", "#2f6fd6"), ("miss-cucaracha", "#f2b705"), ("poulet-bbq", "#f08a1c")):
+            self.assertRegex(self.h, rf'data-jeu="{slug}" style="--c:{c};')
+        self.assertIn('class="clair jeux-fond"', self.h)
+        self.assertIn('class="achat-fond"', self.h)
+
+
+class TestPeluches(unittest.TestCase):
+    def test_boutique(self):
+        h = lire("shop/index.html")
+        for pid, nom in (("toby", "Toby"), ("bongo", "Bongo"), ("leon", "Leon"), ("bamboo", "Bamboo"), ("missbella", "Miss NovaBella")):
+            self.assertIn(f'href="https://www.popndance.com/compagnon-{pid}.html"', h)
+            self.assertIn(f"<h3>{nom}</h3>", h)
+            self.assertTrue((RACINE / f"img/peluche-{pid}-480.webp").exists())
+        self.assertEqual(h.count("19,99 $"), 5)
+        self.assertEqual(h.count('<s class="px-avant"><span class="vh">Prix habituel : </span>24,95 $</s>'), 5)
+        self.assertEqual(h.count("Voir sur Pop’nDance"), 5)
+        seg = h[h.index('class="peluches"'):]
+        self.assertNotIn("data-produit", seg)                         # aucune vente de peluches ici
+
+    def test_pas_dans_le_catalogue_de_vente(self):
+        cat = js('print(JSON.stringify(Object.keys(require("./_catalogue.js").CATALOGUE)))')
+        self.assertFalse(any(k in cat for k in ("toby", "bongo", "leon", "bamboo", "missbella")))
+
+
+class TestCarte(unittest.TestCase):
+    def setUp(self):
+        self.t = lire("assets/magasins.js")
+
+    def test_libre_sans_cle_avec_attribution(self):
+        # CARTO demande maintenant une clé (tuiles « API KEY REQUIRED ») : fond OpenFreeMap, libre et sans clé
+        self.assertIn('var STYLE = "https://tiles.openfreemap.org/styles/liberty";', self.t)
+        self.assertNotIn("cartocdn", self.t)
+        self.assertIn("attributionControl: { compact: false }", self.t)   # « © OpenStreetMap » toujours visible
+        self.assertNotRegex(self.t, r"key=|apikey|AIza")
+
+    def test_bibliotheques_verifiees(self):
+        urls = re.findall(r'CDN \+ "([^"]+)", "(sha384-[A-Za-z0-9+/=]{64})"', self.t)
+        self.assertEqual([u for u, _ in urls], ["maplibre-gl/4.7.1/maplibre-gl.min.css", "maplibre-gl/4.7.1/maplibre-gl.min.js"])
+        self.assertIn('e.integrity = f[2]; e.crossOrigin = "anonymous"', self.t)
+
+    def test_chargee_au_defilement_et_synchronisee(self):
+        self.assertIn("IntersectionObserver", self.t)
+        self.assertIn("cluster: true", self.t)                                  # regroupement des points proches
+        self.assertIn('carte.on("click", "points", function (e) { choisir(e.features[0].properties.i, true); });', self.t)
+        self.assertIn("ouvrirBulle(m);", self.t)
+        self.assertIn("centrerSurMoi", self.t)
+        self.assertNotIn("maplibre", lire("ou-trouver-nos-jeux/index.html"))  # rien chargé d'avance
+        self.assertIn("data-carte", lire("ou-trouver-nos-jeux/index.html"))
+
+    def test_geocodage_de_secours(self):
+        csv = "Nom,Adresse,Ville,Latitude,Longitude,Description,Jeux\nDep A,1 Rue X,Laval,,,,\nDep B,2 Rue Y,Laval,,,,\n"
+        r = js(f'print(JSON.stringify(require("./magasins.js").magasins({json.dumps(csv)}, {{"1 rue x, laval": [45.5, -73.7]}})))')
+        self.assertEqual([(m["nom"], m["lat"], m["lng"]) for m in r], [("Dep A", 45.5, -73.7)])
+        self.assertEqual(json.loads(lire("api/_geocodage.json")), {})
+        g = lire("outils/geocoder.py")
+        self.assertIn("time.sleep(1.1)", g)
+        self.assertIn('AGENT = "danygame-site-geocodeur/1.0"', g)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import contenu as C  # noqa: E402
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION = "20261204b"         # change à chaque mise en ligne qui touche assets/ (cache long)
+VERSION = "20261204c"         # change à chaque mise en ligne qui touche assets/ (cache long)
 E = html.escape
 PAR_SLUG = {p["slug"]: p for p in C.PRODUITS}
 MAIL = f'<a href="mailto:{C.COURRIEL}">{C.COURRIEL}</a>'
@@ -131,15 +131,47 @@ def page(chemin, titre, desc, corps, actif=None, jsonld=None, extra_tete="", scr
 """
 
 
+def teinte(p):
+    c, t, a = p["couleur"]
+    return f'style="--c:{c};--t:{t};--a:{a}"'
+
+
 def carte(p, accroche=False):
     etat = "" if p["stock"] else '<span class="rupture">Bientôt de retour</span>'
     acc = f'<p class="acc">{E(p["accroche"])}</p>' if accroche else ""
-    return f"""<article class="carte">
+    return f"""<article class="carte" data-jeu="{p['slug']}" {teinte(p)}>
   <a href="/produit/{p['slug']}/" class="cim" tabindex="-1" aria-hidden="true">{img(p['img'], '', "(max-width: 700px) 46vw, 280px")}{etat}</a>
   <h3><a href="/produit/{p['slug']}/">{E(p['nom'])}</a></h3>{acc}
   <p class="age">Âge : de {E(p['age'])}</p>
   <p class="px">{argent(p['prix'])}</p>
 </article>"""
+
+
+def carte_peluche(x):
+    lien = f"https://www.popndance.com/compagnon-{x['id']}.html"
+    return f"""<article class="carte peluche" style="--t:{x['fond']}">
+  <a href="{lien}" class="cim" tabindex="-1" aria-hidden="true" rel="noopener">{img(x['img'], '', "(max-width: 700px) 46vw, 220px")}</a>
+  <h3>{E(x['nom'])}</h3><p class="age">{E(x['titre'])}</p>
+  <p class="px"><s class="px-avant"><span class="vh">Prix habituel : </span>{argent(C.PELUCHE_AVANT)}</s> {argent(C.PELUCHE_PRIX)}</p>
+  <a class="btn rose" href="{lien}" rel="noopener">Voir sur Pop’nDance <span aria-hidden="true">↗</span></a>
+</article>"""
+
+
+def section_peluches():
+    return f"""<section class="peluches"><div class="w">
+  <h2>Les peluches Pop’nDance</h2>
+  <p class="sous">Des compagnons qui dansent et chantent avec les enfants. Elles se commandent sur popndance.com.</p>
+  <div class="grille cinq">{''.join(carte_peluche(x) for x in C.PELUCHES)}</div>
+</div></section>"""
+
+
+def banderole():
+    items = "".join(f'<li style="--b:{c}"><span aria-hidden="true">{i}</span>{E(t)}</li>' for i, t, c in C.BANDEROLE)
+    # la liste est doublée pour un défilement sans à-coup ; la copie est cachée aux lecteurs d'écran
+    return f'<div class="banderole"><ul>{items}</ul><ul aria-hidden="true">{items}</ul></div>'
+
+
+STICKER = '<img class="sticker" src="/img/sticker-fierement-quebecois.svg" alt="Fièrement québécois" width="260" height="100">'
 
 
 def bloc(elements):
@@ -165,19 +197,19 @@ def yt(libelle, vid):
 def accueil():
     a = C.ACCUEIL
     jeux = "".join(carte(p, True) for p in C.PRODUITS)
-    atouts = "".join(f"<li>{E(x)}</li>" for x in a["atouts"])
     qui = "".join(f"<p>{E(x)}</p>" for x in a["qui"])
     corps = f"""<section class="heros">
   <video class="heros-v" muted loop playsinline preload="none" poster="/media/hero-poster.webp" data-src720="/media/hero-720.mp4" data-src1280="/media/hero-1280.mp4" aria-hidden="true"></video>
   <div class="heros-t w"><h1>{E(a['titre'])}</h1><p>{E(a['texte'])}</p><a class="btn" href="/shop/">Voir plus</a></div>
 </section>
-<ul class="atouts w">{atouts}</ul>
-<section class="w jeux" aria-labelledby="t-jeux"><h2 id="t-jeux">Nos jeux</h2><div class="grille">{jeux}</div></section>
+{banderole()}
+<section class="clair jeux-fond"><div class="w jeux" aria-labelledby="t-jeux"><h2 id="t-jeux">Nos jeux</h2>
+  <div class="grille-sticker">{STICKER}<div class="grille">{jeux}</div></div></div></section>
 <section class="qui"><div class="w deux">
   <div><h2>Qui sommes-nous?</h2>{qui}</div>
   <div class="banniere">{img('banniere-jeux-logo-qc', 'Les quatre jeux de Dany Game Collection', "(max-width: 700px) 92vw, 520px")}</div>
 </div></section>
-<section class="w achat"><h2>Vous voulez acheter un jeu</h2><a class="btn" href="/shop/">Boutique</a></section>
+<section class="achat-fond"><div class="w achat"><h2>Vous voulez acheter un jeu</h2><a class="btn sombre" href="/shop/">Boutique</a></div></section>
 <section class="w aussi"><a href="https://www.popndance.com/" rel="noopener">
   {img('hero-mb4-poster-1', 'Les peluches Pop’nDance', "(max-width: 700px) 92vw, 420px")}
   <span><small>Découvre aussi</small><b>Pop’nDance</b>Des peluches qui dansent et chantent avec les enfants. →</span></a></section>"""
@@ -190,8 +222,9 @@ def accueil():
 
 def boutique():
     jeux = "".join(carte(p) for p in C.PRODUITS)
-    corps = f"""<section class="w titre-page"><h1>Boutique</h1><p>Voici les meilleurs jeux de société pour la famille</p></section>
-<section class="w"><div class="grille">{jeux}</div></section>"""
+    corps = f"""<section class="clair jeux-fond"><div class="w titre-page"><h1>Boutique</h1><p>Voici les meilleurs jeux de société pour la famille</p></div>
+<div class="w"><div class="grille-sticker">{STICKER}<div class="grille">{jeux}</div></div></div></section>
+{section_peluches()}"""
     ecrire("shop/index.html", page("/shop/", "Boutique", "Voici les meilleurs jeux de société pour la famille : Dragons Deal, RUNNER 100, Poulet BBQ et Miss Cucaracha.", corps))
 
 
@@ -210,7 +243,7 @@ def produit(p):
     intro = f'<p class="intro">{E(p["intro"])}</p>' if p["intro"] else ""
     v = C.VIDEOS[p["videos_page"]]
     videos = f'<p><a class="btn ghost" href="/{p["videos_page"]}/">▶ Comment jouer à {E(v["jeu"])}</a></p>' if v["sections"] else ""
-    corps = f"""<div class="w fiche">
+    corps = f"""<div class="fiche-fond" {teinte(p)}><div class="w fiche">
   <div class="galerie" data-galerie>{grandes}<div class="vigs">{gal}</div></div>
   <div class="infos">
     <h1>{E(p['nom'])}</h1>{intro}
@@ -219,7 +252,7 @@ def produit(p):
     <p class="age">Âge : de {E(p['age'])}</p>
     {achat}
   </div>
-</div>
+</div></div>
 <section class="w desc">
   <div class="logo-jeu">{img(p['logo_jeu'], '', "(max-width: 700px) 60vw, 320px")}</div>
   {bloc(p['description'])}
@@ -227,7 +260,7 @@ def produit(p):
   <h2>{'Table de pointage et Règlements' if len(p['documents']) > 1 else 'Règlements'}</h2><p class="docs">{docs}</p>
   {videos}
 </section>
-<section class="w jeux"><h2>D’autres jeux</h2><div class="grille trois">{autres}</div></section>"""
+<section class="clair jeux-fond"><div class="w jeux"><h2>D’autres jeux</h2><div class="grille trois">{autres}</div></div></section>"""
     ld = {"@context": "https://schema.org", "@type": "Product", "name": p["nom"], "description": p["accroche"],
           "image": [f"{C.SITE}/img/{n}-960.webp" for n in p["galerie"]], "brand": {"@type": "Brand", "name": "Dany Game Collection"},
           "offers": {"@type": "Offer", "price": f"{p['prix'] / 100:.2f}", "priceCurrency": "CAD", "url": f"{C.SITE}/produit/{p['slug']}/",
@@ -283,7 +316,10 @@ def magasins():
   <div class="outils"><input type="search" placeholder="Rechercher une ville, un magasin, un jeu…" aria-label="Rechercher un point de vente">
   <button class="btn ghost" type="button" data-proches>📍 Les plus proches de moi</button></div>
   <p class="etat" role="status">Chargement des points de vente…</p>
-  <ol class="liste"></ol>
+  <div class="carte-mag">
+    <div class="carte-boite" data-carte aria-label="Carte des points de vente"><p>La carte se charge…</p></div>
+    <ol class="liste"></ol>
+  </div>
 </section>"""
     ecrire("ou-trouver-nos-jeux/index.html", page("/ou-trouver-nos-jeux/", "Où trouver nos jeux", m["texte"], corps, scripts=("magasins.js",)))
 
