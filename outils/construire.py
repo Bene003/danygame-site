@@ -2,6 +2,7 @@
 Usage (depuis la racine du dépôt) : python3 outils/construire.py
 Les fichiers générés sont commités : Vercel sert le site tel quel, sans étape de construction."""
 import html
+import pathlib
 import json
 import os
 import sys
@@ -10,7 +11,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import contenu as C  # noqa: E402
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION = "20261204d"         # change à chaque mise en ligne qui touche assets/ (cache long)
+def _version():
+    """L'empreinte des fichiers de assets/ (sauf catalogue.js, généré plus bas) : elle change dès qu'un CSS ou JS change,
+    donc le navigateur recharge le nouveau fichier malgré le cache d'un an (vercel.json)."""
+    import hashlib
+    h = hashlib.sha256()
+    for f in sorted((pathlib.Path(RACINE) / "assets").glob("*")):
+        if f.name != "catalogue.js":
+            h.update(f.name.encode() + f.read_bytes())
+    return h.hexdigest()[:10]
+
+
+VERSION = _version()
 E = html.escape
 PAR_SLUG = {p["slug"]: p for p in C.PRODUITS}
 MAIL = f'<a href="mailto:{C.COURRIEL}">{C.COURRIEL}</a>'

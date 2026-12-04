@@ -91,6 +91,16 @@ class TestPages(unittest.TestCase):
         for f in ("panier/index.html", "merci/index.html", "404.html"):
             self.assertIn('<meta name="robots" content="noindex">', lire(f))
 
+    def test_version_des_fichiers_suit_leur_contenu(self):
+        import hashlib, re as _re
+        h = hashlib.sha256()
+        for f in sorted((RACINE / "assets").glob("*")):
+            if f.name != "catalogue.js":
+                h.update(f.name.encode() + f.read_bytes())
+        v = h.hexdigest()[:10]
+        for a in ADRESSES:
+            self.assertEqual(set(_re.findall(r"\?v=([0-9a-z]+)", page(a))), {v}, a)
+
     def test_plan_du_site(self):
         s = lire("sitemap.xml")
         for a in ADRESSES:
