@@ -374,3 +374,8 @@ p { margin: 0 0 1em; }
 .carte.peluche .btn.rose { margin-top: auto; width: 100%; white-space: nowrap; font-size: 13px; padding: 0 10px; }
 .carte.peluche .px { margin-top: 2px; }
 .qui { margin-top: 0; }
+.grille > * { min-width: 0; }
+@media (max-width: 560px) {
+  .carte.peluche .btn.rose { white-space: normal; line-height: 1.2; padding: 8px 10px; font-size: 12.5px; }
+  .peluches h2 { font-size: 24px; }
+}
