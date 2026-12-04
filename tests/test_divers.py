@@ -47,7 +47,11 @@ class TestVercel(unittest.TestCase):
         self.r = {x["source"]: x for x in self.v["redirects"]}
 
     def test_redirections(self):
-        self.assertTrue(self.v["trailingSlash"])
+        self.assertNotIn("trailingSlash", self.v)               # sinon /api/… est redirigé et les POST cassent
+        self.assertEqual(self.r["/cart/"]["destination"], "/panier/")
+        fin = self.v["redirects"][-1]
+        self.assertEqual(fin["destination"], "/:chemin/")
+        self.assertIn("(?!api", fin["source"])
         for src, dest in [("/cart", "/panier/"), ("/cart/:x*", "/panier/"), ("/product/:slug", "/produit/:slug/"),
                           ("/feed/:x*", "/"), ("/author/:x*", "/"), ("/category/:x*", "/"), ("/product-category/:x*", "/shop/"),
                           ("/produit/popndance-peluches-qui-dansent-et-chantent", "https://www.popndance.com/"),

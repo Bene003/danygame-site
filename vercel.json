@@ -1,9 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "trailingSlash": true,
   "redirects": [
     {
       "source": "/cart",
+      "destination": "/panier/",
+      "permanent": true
+    },
+    {
+      "source": "/cart/",
       "destination": "/panier/",
       "permanent": true
     },
@@ -28,12 +32,27 @@
       "permanent": true
     },
     {
+      "source": "/produit/popndance-peluches-qui-dansent-et-chantent/",
+      "destination": "https://www.popndance.com/",
+      "permanent": true
+    },
+    {
       "source": "/product/:slug",
       "destination": "/produit/:slug/",
       "permanent": true
     },
     {
+      "source": "/product/:slug/",
+      "destination": "/produit/:slug/",
+      "permanent": true
+    },
+    {
       "source": "/boutique",
+      "destination": "/shop/",
+      "permanent": true
+    },
+    {
+      "source": "/boutique/",
       "destination": "/shop/",
       "permanent": true
     },
@@ -153,6 +172,11 @@
     {
       "source": "/wp-content/uploads/2026/03/RUNNER-REGLEMENTS.pdf",
       "destination": "/fichiers/runner-reglements.pdf",
+      "permanent": true
+    },
+    {
+      "source": "/:chemin((?!api(?:/|$))[^.]*[^./])",
+      "destination": "/:chemin/",
       "permanent": true
     }
   ],
