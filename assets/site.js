@@ -75,6 +75,17 @@
     }, { once: true });
   });
 
+  // banderole : fixe et centrée si tout tient sur une ligne, sinon défilement très lent
+  var bd = document.querySelector("[data-banderole]");
+  function ajuster() {
+    if (!bd) return;
+    bd.classList.remove("fixe");
+    if (bd.firstElementChild.scrollWidth <= bd.clientWidth) bd.classList.add("fixe");
+  }
+  ajuster();
+  addEventListener("resize", ajuster);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajuster);
+
   // vidéo héros : taille selon l'écran, jamais si l'utilisateur préfère moins d'animations ou économise les données
   var v = document.querySelector(".heros-v");
   if (v) {

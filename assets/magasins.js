@@ -1,6 +1,6 @@
 /* Où trouver nos jeux : carte interactive + liste synchronisée.
    - La liste vient de la même Google Sheet qu'avant (servie par /api/magasins, en cache 1 h).
-   - La carte (MapLibre + fond OpenFreeMap « liberty », données OpenStreetMap ; libre, sans clé, usage commercial permis ;
+   - La carte (MapLibre + fond OpenFreeMap « positron », clair, données OpenStreetMap ; libre, sans clé, usage commercial permis ;
      regroupement des points proches) ne se charge que lorsqu'elle arrive à l'écran : la page reste rapide.
    - Clic sur un point = fiche du magasin + itinéraire ; clic dans la liste = la carte va au magasin.
    - « Les plus proches de moi » : la position est demandée au clic seulement et n'est JAMAIS envoyée (calcul ici). */
@@ -14,7 +14,7 @@
     ["css", CDN + "maplibre-gl/4.7.1/maplibre-gl.min.css", "sha384-K282sW/zFjTkrjR/+yr1H+gCukuy4OEYrkXRybV88g7pk+kZZYpNV6SAV59NcgFg"],
     ["js", CDN + "maplibre-gl/4.7.1/maplibre-gl.min.js", "sha384-KKgyz2mG25bKJ1O2PyqTJPlAF8Kw2BpDmsLTNBXslICOBvhTAyF5F0XhLWF2ZovY"]
   ];
-  var STYLE = "https://tiles.openfreemap.org/styles/liberty";
+  var STYLE = "https://tiles.openfreemap.org/styles/positron";   // style clair, assorti à la page blanche
   var OR = "#eea81f", ENCRE = "#16161a", ORANGE = "#e8521f";
   var esc = function (s) { return String(s || "").replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var sans = function (s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); };

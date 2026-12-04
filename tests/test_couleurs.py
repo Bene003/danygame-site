@@ -25,11 +25,18 @@ class TestAccueil(unittest.TestCase):
 
     def test_banderole(self):
         self.assertNotIn('class="atouts', self.h)
-        self.assertIn('<div class="banderole">', self.h)
-        for t in ("Livraison gratuite au Québec", "Livraison rapide", "Produits de qualité", "Paiements sécurisés"):
+        self.assertIn('<div class="banderole" data-banderole>', self.h)
+        for t in ("Livraison gratuite au Québec", "Livraison rapide", "Produits de qualité", "Paiements sécurisés", "Jeux pour toute la famille"):
             self.assertEqual(self.h.count(t), 2, t)                    # la liste et sa copie (défilement continu)
         self.assertIn('<ul aria-hidden="true">', self.h)
+        b = self.h[self.h.index('<div class="banderole"'):self.h.index("</div>", self.h.index('<div class="banderole"'))]
+        self.assertNotIn("Fièrement", b)                        # doublon de l'autocollant : retiré (04/12 soir)
+        self.assertNotIn("--b:", b)                             # plus de pastilles de couleurs vives
+        self.assertEqual(b.count("<svg"), 10)                   # 5 icônes fines (+ la copie)
         css = lire("assets/site.css")
+        self.assertIn("font-variant: small-caps", css)
+        self.assertIn("animation: defile 90s linear infinite", css)                  # très lent
+        self.assertIn(".banderole.fixe ul { animation: none; }", css)               # fixe si tout tient
         self.assertRegex(css, r"@media \(prefers-reduced-motion: reduce\) \{\s*\.banderole \{[^}]*\}\s*\.banderole ul \{ animation: none;")
 
     def test_couleurs_par_jeu(self):
@@ -63,7 +70,7 @@ class TestCarte(unittest.TestCase):
 
     def test_libre_sans_cle_avec_attribution(self):
         # CARTO demande maintenant une clé (tuiles « API KEY REQUIRED ») : fond OpenFreeMap, libre et sans clé
-        self.assertIn('var STYLE = "https://tiles.openfreemap.org/styles/liberty";', self.t)
+        self.assertIn('var STYLE = "https://tiles.openfreemap.org/styles/positron";', self.t)   # clair, page blanche
         self.assertNotIn("cartocdn", self.t)
         self.assertIn("attributionControl: { compact: false }", self.t)   # « © OpenStreetMap » toujours visible
         self.assertNotRegex(self.t, r"key=|apikey|AIza")
@@ -81,6 +88,7 @@ class TestCarte(unittest.TestCase):
         self.assertIn("centrerSurMoi", self.t)
         self.assertNotIn("maplibre", lire("ou-trouver-nos-jeux/index.html"))  # rien chargé d'avance
         self.assertIn("data-carte", lire("ou-trouver-nos-jeux/index.html"))
+        self.assertIn('<div class="blanc">', lire("ou-trouver-nos-jeux/index.html"))
 
     def test_geocodage_de_secours(self):
         csv = "Nom,Adresse,Ville,Latitude,Longitude,Description,Jeux\nDep A,1 Rue X,Laval,,,,\nDep B,2 Rue Y,Laval,,,,\n"

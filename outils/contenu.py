@@ -115,14 +115,14 @@ PELUCHES = [
 ]
 PELUCHE_PRIX, PELUCHE_AVANT = 1999, 2495
 
-# La banderole qui défile sous la vidéo d'accueil : (icône, texte, couleur de fond)
+# La banderole sous la vidéo d'accueil (04/12 soir : sobre et élégante, à la demande de l'utilisateur) :
+# (icône fine dorée, texte). « Fièrement québécois » n'y est plus : l'autocollant est juste en dessous.
 BANDEROLE = [
-    ("🚚", "Livraison gratuite au Québec", "#e8521f"),
-    ("⚡", "Livraison rapide", "#2f6fd6"),
-    ("⭐", "Produits de qualité", "#f2b705"),
-    ("🔒", "Paiements sécurisés", "#1f9d6b"),
-    ("⚜️", "Fièrement québécois", "#3d47a6"),
-    ("🎲", "Des jeux pour toute la famille", "#d8312b"),
+    ("camion", "Livraison gratuite au Québec"),
+    ("eclair", "Livraison rapide"),
+    ("etoile", "Produits de qualité"),
+    ("cadenas", "Paiements sécurisés"),
+    ("de", "Jeux pour toute la famille"),
 ]
 
 ACCUEIL = {

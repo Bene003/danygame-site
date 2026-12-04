@@ -177,10 +177,24 @@ def section_peluches():
 </div></section>"""
 
 
+# Icônes fines (trait doré, 24 px), dessinées pour la banderole.
+ICONES = {
+    "camion": '<path d="M2 6h11v9H2zM13 9h4l3 3v3h-7z"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+    "eclair": '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    "etoile": '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    "cadenas": '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    "de": '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/>',
+}
+
+
 def banderole():
-    items = "".join(f'<li style="--b:{c}"><span aria-hidden="true">{i}</span>{E(t)}</li>' for i, t, c in C.BANDEROLE)
-    # la liste est doublée pour un défilement sans à-coup ; la copie est cachée aux lecteurs d'écran
-    return f'<div class="banderole"><ul>{items}</ul><ul aria-hidden="true">{items}</ul></div>'
+    def item(i, t):
+        svg = (f'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" '
+               f'stroke-linecap="round" stroke-linejoin="round">{ICONES[i]}</svg>')
+        return f"<li>{svg}{E(t)}</li>"
+    items = "".join(item(i, t) for i, t in C.BANDEROLE)
+    # la liste est doublée pour un défilement sans à-coup (très lent, seulement si elle ne tient pas sur une ligne)
+    return f'<div class="banderole" data-banderole><ul>{items}</ul><ul aria-hidden="true">{items}</ul></div>'
 
 
 STICKER = '<img class="sticker" src="/img/sticker-fierement-quebecois.svg" alt="Fièrement québécois" width="260" height="100">'
@@ -323,7 +337,7 @@ def contact():
 
 def magasins():
     m = C.MAGASINS
-    corps = f"""<section class="w titre-page"><h1>{E(m['titre'])}</h1><p>{E(m['texte'])}</p></section>
+    corps = f"""<div class="blanc"><section class="w titre-page"><h1>{E(m['titre'])}</h1><p>{E(m['texte'])}</p></section>
 <section class="w magasins" data-magasins>
   <div class="outils"><input type="search" placeholder="Rechercher une ville, un magasin, un jeu…" aria-label="Rechercher un point de vente">
   <button class="btn ghost" type="button" data-proches>📍 Les plus proches de moi</button></div>
@@ -332,7 +346,7 @@ def magasins():
     <div class="carte-boite" data-carte aria-label="Carte des points de vente"><p>La carte se charge…</p></div>
     <ol class="liste"></ol>
   </div>
-</section>"""
+</section></div>"""
     ecrire("ou-trouver-nos-jeux/index.html", page("/ou-trouver-nos-jeux/", "Où trouver nos jeux", m["texte"], corps, scripts=("magasins.js",)))
 
 

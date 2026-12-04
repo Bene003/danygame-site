@@ -274,17 +274,22 @@ p { margin: 0 0 1em; }
 :root { --clair: #fff6e3; --encre: #231c14; --encre2: #5e5246; --rose: #e9588a; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* banderole qui défile */
-.banderole { display: flex; overflow: hidden; background: var(--clair); border-block: 3px solid var(--or); padding: 12px 0; }
-.banderole ul { display: flex; flex: none; gap: 14px; list-style: none; margin: 0; padding: 0 7px; animation: defile 34s linear infinite; }
-.banderole li { display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 9px 18px; border-radius: 999px; background: var(--b);
-  color: #fff; font-weight: 800; font-size: 16px; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
-.banderole li span { font-size: 19px; line-height: 1; }
-.banderole:hover ul { animation-play-state: paused; }
+/* banderole : sobre et élégante (fond sombre uni, filets dorés, petites capitales espacées, icônes fines dorées).
+   Fixe et centrée quand tout tient sur une ligne ; sinon défilement très lent (assets/site.js ajoute .fixe). */
+.banderole { display: flex; overflow: hidden; background: #16161a; border-block: 1px solid rgba(238,168,31,.55); padding: 15px 0; }
+.banderole ul { display: flex; flex: none; align-items: center; list-style: none; margin: 0; padding: 0; animation: defile 90s linear infinite; }
+.banderole li { display: inline-flex; align-items: center; gap: 10px; flex: none; padding: 0 26px; color: #e9dfcb;
+  font-variant: small-caps; text-transform: lowercase; letter-spacing: .14em; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.banderole li + li::before { content: "✦"; color: var(--or); font-size: 9px; margin: 0 26px 0 -26px; opacity: .8; }
+.banderole ul + ul li:first-child::before { content: "✦"; color: var(--or); font-size: 9px; margin: 0 26px 0 -26px; opacity: .8; }
+.banderole svg { width: 19px; height: 19px; color: var(--or); flex: none; }
+.banderole.fixe { justify-content: center; }
+.banderole.fixe ul { animation: none; }
+.banderole.fixe ul[aria-hidden] { display: none; }
 @keyframes defile { to { transform: translateX(-100%); } }
 @media (prefers-reduced-motion: reduce) {
-  .banderole { flex-wrap: wrap; justify-content: center; }
-  .banderole ul { animation: none; flex-wrap: wrap; justify-content: center; flex: 1 1 100%; }
+  .banderole { justify-content: center; }
+  .banderole ul { animation: none; flex-wrap: wrap; justify-content: center; row-gap: 10px; flex: 1 1 100%; }
   .banderole ul[aria-hidden] { display: none; }
 }
 
@@ -367,7 +372,8 @@ p { margin: 0 0 1em; }
   .grille.cinq { grid-template-columns: repeat(2, 1fr); }
   .carte-boite { height: 360px; }
   .carte-mag .liste { grid-template-columns: 1fr; }
-  .banderole li { font-size: 14px; padding: 8px 14px; }
+  .banderole li { font-size: 14px; padding: 0 18px; }
+  .banderole li + li::before, .banderole ul + ul li:first-child::before { margin: 0 18px 0 -18px; }
 }
 .carte.peluche { align-items: stretch; text-align: center; }
 .carte.peluche .cim { width: 100%; aspect-ratio: 3 / 4; }
@@ -379,3 +385,21 @@ p { margin: 0 0 1em; }
   .carte.peluche .btn.rose { white-space: normal; line-height: 1.2; padding: 8px 10px; font-size: 12.5px; }
   .peluches h2 { font-size: 24px; }
 }
+
+/* « Où trouver nos jeux » en blanc (en-tête et pied inchangés) */
+.blanc { background: #fff; color: var(--encre); padding-bottom: 8px; }
+.blanc h1 { color: var(--encre); }
+.blanc .titre-page p, .blanc .etat { color: var(--encre2); }
+.blanc .outils input { background: #fff; border-color: #ddd4c4; color: var(--encre); }
+.blanc .outils input::placeholder { color: #9a8f80; }
+.blanc .btn.ghost { color: #9a6a00; border-color: var(--or); }
+.blanc .btn.ghost:hover { background: #fff6e3; color: var(--encre); }
+.blanc .carte-boite { background: #f4f1ea; border-color: #e6e0d4; color: var(--encre2); }
+.blanc .liste li { background: #fff; border: 1px solid #e6e0d4; box-shadow: 0 2px 8px rgba(35,28,20,.05); }
+.blanc .liste li:hover { border-color: #e2c98d; }
+.blanc .liste li.on { background: #fffaf0; border-color: var(--or); box-shadow: 0 0 0 2px rgba(238,168,31,.25); }
+.blanc .liste b { color: var(--encre); }
+.blanc .liste small { color: var(--encre2); }
+.blanc .liste .jeux-l { color: #9a6a00; }
+.blanc .liste a { color: #b8471a; }
+.blanc .liste .dist { color: #9a6a00; }
