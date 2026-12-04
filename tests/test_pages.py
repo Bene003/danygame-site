@@ -75,6 +75,13 @@ class TestPages(unittest.TestCase):
         self.assertIn('href="https://www.popndance.com/"', h)
         self.assertNotIn("19,99", h)
 
+    def test_confidentialite_a_jour(self):
+        h = page("/politique-de-confidentialite/")
+        for x in ("Google Analytics", "WooCommerce", "PayPal"):
+            self.assertNotIn(x, h)
+        self.assertIn("Aucun témoin (cookie)", h)
+        self.assertIn("<b>Stripe :</b>", h)
+
     def test_panier_et_merci_non_indexes(self):
         for f in ("panier/index.html", "merci/index.html", "404.html"):
             self.assertIn('<meta name="robots" content="noindex">', lire(f))
