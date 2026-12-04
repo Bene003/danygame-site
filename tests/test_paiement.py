@@ -1,0 +1,93 @@
+"""Panier → paiement : prix du catalogue seulement, rupture refusée, quantités bornées, marque boutique=danygame,
+et AUCUNE session Stripe tant que la vente n'est pas ouverte."""
+import re
+import unittest
+
+from aide import js, lire
+
+CLES = {"STRIPE_SECRET_KEY": "sk_x", "STRIPE_PUBLISHABLE_KEY": "pk_x", "STRIPE_TAXES": "1"}
+
+
+class TestConfig(unittest.TestCase):
+    def test_vente_fermee_et_a_confirmer(self):
+        c = lire("api/_config.js")
+        self.assertRegex(c, r"VENTE_OUVERTE: false,")
+        self.assertGreaterEqual(c.count("À CONFIRMER"), 4)
+        self.assertEqual(js('print(JSON.stringify(require("./_config.js")))')["BOUTIQUE"], "danygame")
+
+    def test_catalogue(self):
+        cat = js('print(JSON.stringify(require("./_catalogue.js").CATALOGUE))')
+        self.assertEqual(sorted(cat), ["dragonsdeal", "miss-cucaracha", "poulet-bbq", "runner-100"])
+        self.assertTrue(all(v["prix"] == 1895 for v in cat.values()))
+        self.assertFalse(cat["poulet-bbq"]["stock"])
+
+
+class TestNettoyer(unittest.TestCase):
+    def n(self, articles):
+        return js(f'print(JSON.stringify(require("./paiement.js").nettoyer({articles})))')
+
+    def test_cas(self):
+        self.assertEqual(self.n('[{"id":"dragonsdeal","qte":2,"prix":1}]'), {"articles": [{"id": "dragonsdeal", "qte": 2}]})
+        self.assertEqual(self.n('[{"id":"runner-100","qte":99}]'), {"articles": [{"id": "runner-100", "qte": 10}]})
+        self.assertEqual(self.n('[{"id":"runner-100","qte":0},{"id":"x","qte":1},{"id":"runner-100","qte":1.5}]'), {"erreur": "panier vide"})
+        self.assertEqual(self.n('[{"id":"poulet-bbq","qte":1}]'), {"erreur": "rupture", "id": "poulet-bbq"})
+        self.assertEqual(self.n('[{"id":"__proto__","qte":1},{"id":"toString","qte":1}]'), {"erreur": "panier vide"})
+        self.assertEqual(self.n('[{"id":"miss-cucaracha","qte":1},{"id":"miss-cucaracha","qte":3}]'), {"articles": [{"id": "miss-cucaracha", "qte": 1}]})
+        self.assertEqual(self.n('"pas un tableau"'), {"erreur": "panier vide"})
+
+
+class TestParametres(unittest.TestCase):
+    def test_session(self):
+        p = js('print(JSON.stringify(require("./paiement.js").parametres([{id:"dragonsdeal",qte:2},{id:"runner-100",qte:1}], "https://x.vercel.app", true)))')
+        self.assertEqual(p["metadata[boutique]"], "danygame")
+        self.assertEqual(p["payment_intent_data[metadata][boutique]"], "danygame")
+        self.assertEqual(p["metadata[panier]"], "dragonsdeal-2.runner-100-1")
+        self.assertEqual(p["line_items[0][price_data][unit_amount]"], "1895")
+        self.assertEqual(p["line_items[1][price_data][unit_amount]"], "1895")
+        self.assertEqual(p["line_items[0][quantity]"], "2")
+        self.assertEqual(p["line_items[0][price_data][currency]"], "cad")
+        self.assertEqual(p["automatic_tax[enabled]"], "true")
+        self.assertEqual(p["return_url"], "https://x.vercel.app/merci/?session_id={CHECKOUT_SESSION_ID}")
+        self.assertEqual(p["shipping_address_collection[allowed_countries][0]"], "CA")
+        self.assertEqual(p["shipping_options[0][shipping_rate_data][fixed_amount][amount]"], "0")
+        self.assertNotIn("Pop", " ".join(p.values()))
+
+    def test_sans_taxes(self):
+        p = js('print(JSON.stringify(require("./paiement.js").parametres([{id:"dragonsdeal",qte:1}], "https://x", false)))')
+        self.assertNotIn("automatic_tax[enabled]", p)
+
+
+class TestVenteFermee(unittest.TestCase):
+    def appel(self, methode, env, query="{}"):
+        return js(f"""var h = require("./paiement.js"), r = faux_res();
+var x = attendre(h({{ method: "{methode}", query: {query}, headers: {{ host: "x" }}, body: {{ articles: [{{ id: "dragonsdeal", qte: 1 }}] }} }}, r));
+print(JSON.stringify({{ statut: r.statut, corps: r.corps, appels: APPELS, erreur: x.e || null }}))""", env)
+
+    def test_post_503_sans_appel_stripe(self):
+        for env in ({}, CLES):
+            r = self.appel("POST", env)
+            self.assertEqual(r["statut"], 503)
+            self.assertEqual(r["corps"], {"erreur": "bientot"})
+            self.assertEqual(r["appels"], [])
+
+    def test_get_dit_ferme_sans_cle(self):
+        r = self.appel("GET", CLES)
+        self.assertEqual(r["corps"], {"ouvert": False, "cle": None})
+
+    def test_merci_refuse_un_identifiant_bizarre(self):
+        r = self.appel("GET", CLES, '{ session_id: "../../v1/charges" }')
+        self.assertEqual(r["statut"], 400)
+        self.assertEqual(r["appels"], [])
+
+
+class TestPanierNavigateur(unittest.TestCase):
+    def test_panier_js(self):
+        p = lire("assets/panier.js")
+        self.assertIn('fetch("/api/paiement"', p)
+        self.assertIn("https://js.stripe.com/v3/", p)
+        self.assertIn("initEmbeddedCheckout", p)
+        self.assertRegex(p, r"if \(x\.statut === 503\)")
+
+
+if __name__ == "__main__":
+    unittest.main()

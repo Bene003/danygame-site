@@ -1,0 +1,112 @@
+// Paiement Dany Game Collection (fonction Vercel), étape 2 du panier : session Stripe Checkout intégrée à la page.
+//  GET  /api/paiement                  → { ouvert, cle } : la vente est-elle ouverte, et la clé PUBLIQUE Stripe
+//  POST /api/paiement { articles }     → { clientSecret, cle } ; 503 { erreur: "bientot" } tant que la vente est fermée
+//  GET  /api/paiement?session_id=…     → { statut, numero } pour la page de remerciement (sessions Dany Game seulement)
+// Les prix et le stock viennent de api/_catalogue.js, JAMAIS du navigateur. Chaque session porte metadata.boutique=danygame.
+// Variables Vercel : STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_TAXES=1 (Stripe Tax, même réglage que Pop’nDance).
+const crypto = require("crypto");
+const { fetchReessai } = require("./_reessai.js");
+const { CATALOGUE } = require("./_catalogue.js");
+const CONFIG = require("./_config.js");
+
+async function stripe(chemin, params, methode = "POST") {
+  const corps = params ? new URLSearchParams(params).toString() : undefined;
+  const entetes = { Authorization: "Bearer " + process.env.STRIPE_SECRET_KEY, "Content-Type": "application/x-www-form-urlencoded" };
+  if (methode === "POST") entetes["Idempotency-Key"] = crypto.randomUUID();
+  const r = await fetchReessai("https://api.stripe.com/v1/" + chemin + (methode === "GET" && corps ? "?" + corps : ""), {
+    method: methode, headers: entetes, body: methode === "POST" ? corps : undefined,
+  }, { essais: 6, limite: 20000 });
+  const d = await r.json();
+  if (!r.ok) throw new Error((d.error && d.error.message) || "Stripe " + r.status);
+  return d;
+}
+
+// Le panier du navigateur → les lignes valides : produit connu, en stock, quantité entière de 1 à MAX_PAR_JEU,
+// un même jeu une seule fois. Renvoie { articles } ou { erreur }.
+function nettoyer(brut) {
+  const vu = {}, articles = [];
+  for (const a of Array.isArray(brut) ? brut.slice(0, 20) : []) {
+    if (!a || typeof a.id !== "string" || !Object.prototype.hasOwnProperty.call(CATALOGUE, a.id) || vu[a.id]) continue;
+    const qte = Number(a.qte);
+    if (!Number.isInteger(qte) || qte < 1) continue;
+    if (!CATALOGUE[a.id].stock) return { erreur: "rupture", id: a.id };
+    vu[a.id] = true;
+    articles.push({ id: a.id, qte: Math.min(qte, CONFIG.MAX_PAR_JEU) });
+  }
+  return articles.length ? { articles } : { erreur: "panier vide" };
+}
+
+// Les paramètres de la session Stripe (fonction pure, testée).
+function parametres(articles, hote, taxes) {
+  const L = CONFIG.LIVRAISON;
+  const p = {
+    mode: "payment",
+    ui_mode: "embedded_page",
+    locale: "fr-CA",
+    return_url: hote + "/merci/?session_id={CHECKOUT_SESSION_ID}",
+    "shipping_options[0][shipping_rate_data][type]": "fixed_amount",
+    "shipping_options[0][shipping_rate_data][fixed_amount][amount]": String(L.montant),
+    "shipping_options[0][shipping_rate_data][fixed_amount][currency]": "cad",
+    "shipping_options[0][shipping_rate_data][display_name]": L.libelle,
+    "phone_number_collection[enabled]": "true",
+    "metadata[boutique]": CONFIG.BOUTIQUE,
+    "metadata[panier]": articles.map((a) => `${a.id}-${a.qte}`).join("."),
+    "payment_intent_data[metadata][boutique]": CONFIG.BOUTIQUE,
+    "payment_intent_data[description]": "Dany Game Collection",
+    expires_at: String(Math.floor(Date.now() / 1000) + 3600),
+  };
+  L.pays.forEach((c, i) => { p[`shipping_address_collection[allowed_countries][${i}]`] = c; });
+  if (taxes) {
+    p["automatic_tax[enabled]"] = "true";
+    p["shipping_options[0][shipping_rate_data][tax_behavior]"] = "exclusive";
+  }
+  articles.forEach((a, i) => {
+    const c = CATALOGUE[a.id];
+    p[`line_items[${i}][quantity]`] = String(a.qte);
+    p[`line_items[${i}][price_data][currency]`] = "cad";
+    p[`line_items[${i}][price_data][unit_amount]`] = String(c.prix);
+    p[`line_items[${i}][price_data][product_data][name]`] = c.nom;
+    p[`line_items[${i}][price_data][product_data][description]`] = "Jeu de société Dany Game Collection";
+    p[`line_items[${i}][price_data][product_data][metadata][id]`] = a.id;
+    p[`line_items[${i}][price_data][product_data][metadata][boutique]`] = CONFIG.BOUTIQUE;
+    if (taxes) p[`line_items[${i}][price_data][tax_behavior]`] = "exclusive";
+  });
+  return p;
+}
+
+module.exports = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const cles = !!(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PUBLISHABLE_KEY);
+  const ouvert = CONFIG.VENTE_OUVERTE === true && cles;
+  try {
+    if (req.method === "GET" && req.query && req.query.session_id) {
+      const id = String(req.query.session_id);
+      if (!cles || !/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(id)) return res.status(400).json({ erreur: "session" });
+      const s = await stripe("checkout/sessions/" + encodeURIComponent(id), null, "GET");
+      if (!s.metadata || s.metadata.boutique !== CONFIG.BOUTIQUE) return res.status(404).json({ erreur: "introuvable" });
+      return res.json({ statut: s.status, numero: "DG-" + s.id.slice(-8).toUpperCase() });
+    }
+    if (req.method === "GET") return res.json({ ouvert, cle: ouvert ? process.env.STRIPE_PUBLISHABLE_KEY : null });
+    if (req.method !== "POST") return res.status(405).json({ erreur: "méthode" });
+    if (!ouvert) return res.status(503).json({ erreur: "bientot" });
+
+    const corps = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+    const n = nettoyer(corps.articles);
+    if (n.erreur) return res.status(400).json({ erreur: n.erreur });
+    const hote = "https://" + (req.headers["x-forwarded-host"] || req.headers.host);
+    const p = parametres(n.articles, hote, ["1", "true"].includes(String(process.env.STRIPE_TAXES || "").trim().toLowerCase()));
+    let s;
+    try {
+      s = await stripe("checkout/sessions", p);
+    } catch (e) {
+      if (!/ui_mode/i.test(e.message)) throw e;            // version d'API plus ancienne : « embedded »
+      s = await stripe("checkout/sessions", { ...p, ui_mode: "embedded" });
+    }
+    return res.json({ clientSecret: s.client_secret, cle: process.env.STRIPE_PUBLISHABLE_KEY });
+  } catch (e) {
+    console.error("paiement:", e.message);
+    return res.status(500).json({ erreur: "Le paiement n'a pas pu démarrer." });
+  }
+};
+module.exports.nettoyer = nettoyer;
+module.exports.parametres = parametres;

@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /panier/
+Disallow: /merci/
+Disallow: /api/
+
+Sitemap: https://danygamecollection.com/sitemap.xml

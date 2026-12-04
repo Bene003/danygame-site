@@ -1,0 +1,45 @@
+"""Outils communs des tests : pas de Node sur le Mac, le JavaScript des fonctions api/ tourne dans JavaScriptCore (jsc)
+avec un petit `require` maison (modules relatifs de api/ + faux « crypto »), `process.env` et un faux `fetch` qui note
+chaque appel."""
+import json
+import pathlib
+import subprocess
+
+RACINE = pathlib.Path(__file__).resolve().parent.parent
+JSC = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc"
+
+
+def lire(chemin):
+    return (RACINE / chemin).read_text(encoding="utf-8")
+
+
+PRELUDE = r"""
+var __mods = %(mods)s, __cache = {}, APPELS = [];
+var process = { env: %(env)s };
+var console = { log: function(){}, error: function(){} };
+var fetch = function (url, o) { APPELS.push(String(url)); return Promise.resolve({ ok: true, status: 200,
+  headers: { get: function () { return null; } }, json: function () { return Promise.resolve({}); }, text: function () { return Promise.resolve(""); } }); };
+function require(n) {
+  if (n === "crypto") return { randomUUID: function () { return "id"; } };
+  var k = n.replace(/^\.\//, "");
+  if (__cache[k]) return __cache[k].exports;
+  if (!(k in __mods)) throw new Error("module inconnu " + n);
+  var m = { exports: {} }; __cache[k] = m;
+  (new Function("module", "exports", "require", "process", "console", "fetch", __mods[k]))(m, m.exports, require, process, console, fetch);
+  return m.exports;
+}
+function attendre(p) { var r = { fait: false }; p.then(function (v) { r.fait = true; r.v = v; }, function (e) { r.fait = true; r.e = String(e); }); drainMicrotasks(); return r; }
+function faux_res() { var r = { statut: 200, entetes: {}, corps: null };
+  r.status = function (s) { r.statut = s; return r; }; r.setHeader = function (k, v) { r.entetes[k] = v; };
+  r.json = function (c) { r.corps = c; return r; }; return r; }
+"""
+
+
+def js(code, env=None):
+    """Exécute `code` (qui finit par une expression à imprimer avec print(JSON.stringify(...))) et rend la sortie JSON."""
+    mods = {p.name: p.read_text(encoding="utf-8") for p in (RACINE / "api").glob("*.js")}
+    src = PRELUDE % {"mods": json.dumps(mods), "env": json.dumps(env or {})} + code
+    r = subprocess.run([JSC, "-e", src], capture_output=True, text=True, timeout=60)
+    if r.returncode != 0 or not r.stdout.strip():
+        raise AssertionError(r.stdout + r.stderr)
+    return json.loads(r.stdout.strip().splitlines()[-1])

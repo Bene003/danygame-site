@@ -1,0 +1,210 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/cart",
+      "destination": "/panier/",
+      "permanent": true
+    },
+    {
+      "source": "/cart/:x*",
+      "destination": "/panier/",
+      "permanent": true
+    },
+    {
+      "source": "/checkout/:x*",
+      "destination": "/panier/",
+      "permanent": true
+    },
+    {
+      "source": "/panier-2/:x*",
+      "destination": "/panier/",
+      "permanent": true
+    },
+    {
+      "source": "/produit/popndance-peluches-qui-dansent-et-chantent",
+      "destination": "https://www.popndance.com/",
+      "permanent": true
+    },
+    {
+      "source": "/product/:slug",
+      "destination": "/produit/:slug/",
+      "permanent": true
+    },
+    {
+      "source": "/boutique",
+      "destination": "/shop/",
+      "permanent": true
+    },
+    {
+      "source": "/feed/:x*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/comments/feed/:x*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/author/:x*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/category/:x*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/tag/:x*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/product-category/:x*",
+      "destination": "/shop/",
+      "permanent": true
+    },
+    {
+      "source": "/categorie-produit/:x*",
+      "destination": "/shop/",
+      "permanent": true
+    },
+    {
+      "source": "/my-account/:x*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/mon-compte/:x*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/wp-admin/:x*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/wp-login.php",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "p"
+        }
+      ],
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "page_id"
+        }
+      ],
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "product"
+        }
+      ],
+      "destination": "/shop/",
+      "permanent": true
+    },
+    {
+      "source": "/wp-content/uploads/2026/09/DRAGONS-REGLES-V15-SEPT-FINAL-V2.pdf",
+      "destination": "/fichiers/dragons-regles-v15-sept-final-v2.pdf",
+      "permanent": true
+    },
+    {
+      "source": "/wp-content/uploads/2026/02/Coquerelle-Feuilles-Pointages.pdf",
+      "destination": "/fichiers/coquerelle-feuilles-pointages.pdf",
+      "permanent": true
+    },
+    {
+      "source": "/wp-content/uploads/2026/03/CUCARACHA-REGLEMENTS.pdf",
+      "destination": "/fichiers/cucaracha-reglements.pdf",
+      "permanent": true
+    },
+    {
+      "source": "/wp-content/uploads/2026/03/POULET-REGLEMENTS.pdf",
+      "destination": "/fichiers/poulet-reglements.pdf",
+      "permanent": true
+    },
+    {
+      "source": "/wp-content/uploads/2026/02/Runner100-FEUILLES-POINTAGE.pdf",
+      "destination": "/fichiers/runner100-feuilles-pointage.pdf",
+      "permanent": true
+    },
+    {
+      "source": "/wp-content/uploads/2026/03/RUNNER-REGLEMENTS.pdf",
+      "destination": "/fichiers/runner-reglements.pdf",
+      "permanent": true
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(img|media|fonts|fichiers)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(self), payment=(self \"https://js.stripe.com\")"
+        }
+      ]
+    }
+  ],
+  "functions": {
+    "api/paiement.js": {
+      "maxDuration": 30
+    },
+    "api/stripe-webhook.js": {
+      "maxDuration": 60
+    },
+    "api/magasins.js": {
+      "maxDuration": 15
+    },
+    "api/contact.js": {
+      "maxDuration": 15
+    }
+  }
+}

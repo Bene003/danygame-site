@@ -1,0 +1,171 @@
+// POST /api/stripe-webhook ← Stripe (checkout.session.completed, checkout.session.async_payment_succeeded).
+// Même compte Stripe que Pop’nDance : on ne traite QUE les sessions metadata.boutique=danygame. Toute autre session
+// (Pop’nDance) est ignorée avec un 200, AVANT toute lecture chez Stripe et tout envoi.
+// Pour une vente Dany Game payée :
+//   1) le reçu au client (une fois : metadata.recu_envoye sur le paiement) ;
+//   1 bis) le reçu boutique à COURRIEL_BOUTIQUE (une fois : recu_boutique ; jamais bloquant).
+//   Chit Chats (étiquette) : pas encore — les poids sont « À CONFIRMER » (api/_config.js).
+// Variables Vercel : STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET (le secret du point de webhook Dany Game, pas celui de
+// Pop’nDance), BREVO_API_KEY, BREVO_EXPEDITEUR, COURRIEL_BOUTIQUE, NUMERO_TPS, NUMERO_TVQ.
+const crypto = require("crypto");
+const { construire } = require("./_recu.js");
+const boutique = require("./_recu_boutique.js");
+const { fetchReessai } = require("./_reessai.js");
+const CONFIG = require("./_config.js");
+
+const ENTREPRISE = { nom: "Ready Go Game (10985139 Canada Inc.)", adresse: "1008, rue des Fabricants, Terrebonne (Québec) J6Y 2A6" };
+const SITE = "https://danygamecollection.com";
+
+function corpsBrut(req) {
+  return new Promise((ok, ko) => {
+    const morceaux = [];
+    req.on("data", (m) => morceaux.push(Buffer.isBuffer(m) ? m : Buffer.from(m)));
+    req.on("end", () => ok(Buffer.concat(morceaux)));
+    req.on("error", ko);
+  });
+}
+
+// Signature Stripe : t=…,v1=… ; HMAC-SHA256 de « t.corps » avec le secret du webhook, 5 min de tolérance.
+function signatureValide(brut, entete, secret) {
+  if (!entete || !secret) return false;
+  const parts = String(entete).split(",").map((p) => p.trim().split("="));
+  const t = (parts.find((p) => p[0] === "t") || [])[1];
+  const v1 = parts.filter((p) => p[0] === "v1").map((p) => p[1]);
+  if (!t || !v1.length || Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
+  const attendu = Buffer.from(crypto.createHmac("sha256", secret).update(t + "." + brut.toString("utf8"), "utf8").digest("hex"));
+  return v1.some((s) => {
+    const b = Buffer.from(String(s));
+    return b.length === attendu.length && crypto.timingSafeEqual(b, attendu);
+  });
+}
+
+// Une session à nous ? Seulement si elle porte metadata.boutique=danygame.
+function pourNous(s) {
+  return !!(s && s.metadata && String(s.metadata.boutique || "").trim().toLowerCase() === CONFIG.BOUTIQUE);
+}
+
+async function stripe(chemin, params, methode = "GET") {
+  const corps = params ? new URLSearchParams(params).toString() : "";
+  const r = await fetchReessai("https://api.stripe.com/v1/" + chemin + (methode === "GET" && corps ? "?" + corps : ""), {
+    method: methode,
+    headers: { Authorization: "Bearer " + process.env.STRIPE_SECRET_KEY, "Content-Type": "application/x-www-form-urlencoded" },
+    body: methode === "POST" ? corps : undefined,
+  }, { limite: 8000 });
+  const d = await r.json();
+  if (!r.ok) throw new Error((d.error && d.error.message) || "Stripe " + r.status);
+  return d;
+}
+
+function pourcentage(p) {
+  return String(Math.round(Number(p) * 1000) / 1000).replace(".", ",") + " %";
+}
+
+// La session Stripe → la commande du reçu.
+function commande(s) {
+  const det = s.customer_details || {};
+  const liv = s.shipping_details || (s.collected_information && s.collected_information.shipping_details) || {};
+  const a = liv.address || det.address || {};
+  const nom = liv.name || det.name || "";
+  const adresse = [nom, a.line1, a.line2, [a.city, a.state ? `(${a.state})` : "", a.postal_code].filter(Boolean).join(" "),
+    a.country === "CA" ? "Canada" : a.country || ""].filter(Boolean);
+  const articles = ((s.line_items && s.line_items.data) || []).map((l) => {
+    const prod = l.price && typeof l.price.product === "object" ? l.price.product : {};
+    return { id: (prod.metadata && prod.metadata.id) || "", nom: l.description || prod.name || "", qte: l.quantity || 1,
+             total: l.amount_subtotal != null ? l.amount_subtotal : l.amount_total };
+  });
+  const td = s.total_details || {};
+  let taxes = ((td.breakdown && td.breakdown.taxes) || []).filter((x) => x.amount > 0).map((x) => ({
+    nom: x.rate ? `${x.rate.display_name || ""} ${x.rate.percentage != null ? pourcentage(x.rate.percentage) : ""}`.trim() : null,
+    montant: x.amount }));
+  if (!taxes.length && td.amount_tax > 0) taxes = [{ nom: null, montant: td.amount_tax }];
+  return {
+    numero: "DG-" + String(s.id || "").slice(-8).toUpperCase(),
+    date: s.created || Math.floor(Date.now() / 1000),
+    prenom: String(det.name || nom || "").trim().split(/\s+/)[0] || "",
+    courriel: det.email,
+    nom: det.name || nom,
+    province: a.state || "",
+    pays: a.country || "",
+    articles,
+    sous_total: s.amount_subtotal || 0,
+    livraison: td.amount_shipping || 0,
+    taxes,
+    total: s.amount_total || 0,
+    adresse,
+  };
+}
+
+async function brevo(message) {
+  const r = await fetchReessai("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": String(process.env.BREVO_API_KEY || "").trim(), "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(message),
+  }, { essais: 4, limite: 8000 });
+  if (!r.ok) throw new Error("Brevo " + r.status + " " + (await r.text()).slice(0, 200));
+  return r.json();
+}
+
+module.exports = async (req, res) => {
+  if (req.method !== "POST") return res.status(405).json({ erreur: "méthode" });
+  const brut = await corpsBrut(req);
+  if (!signatureValide(brut, req.headers["stripe-signature"], process.env.STRIPE_WEBHOOK_SECRET)) {
+    return res.status(400).json({ erreur: "signature" });
+  }
+  let ev;
+  try { ev = JSON.parse(brut.toString("utf8")); } catch (e) { return res.status(400).json({ erreur: "json" }); }
+  const objet = ev.data && ev.data.object;
+  if (!pourNous(objet)) return res.json({ ok: true, ignore: "autre boutique" });   // Pop’nDance : son webhook s'en charge
+  const paye = (ev.type === "checkout.session.completed" && objet.payment_status === "paid") ||
+               ev.type === "checkout.session.async_payment_succeeded";
+  if (!paye) return res.json({ ok: true, ignore: ev.type });
+
+  try {
+    const s = await stripe("checkout/sessions/" + encodeURIComponent(objet.id), [
+      ["expand[]", "line_items.data.price.product"], ["expand[]", "total_details.breakdown"], ["expand[]", "payment_intent.latest_charge"]]);
+    if (!pourNous(s)) return res.json({ ok: true, ignore: "autre boutique" });
+    const pi = s.payment_intent && typeof s.payment_intent === "object" ? s.payment_intent : null;
+    const fait = (pi && pi.metadata) || {};
+    const noter = (cle, valeur) => pi ? stripe("payment_intents/" + pi.id, { [`metadata[${cle}]`]: String(valeur) }, "POST")
+      .catch((e) => console.error("commande: marque non posée", cle, e.message)) : Promise.resolve();
+    const c = commande(s);
+    const expediteur = String(process.env.BREVO_EXPEDITEUR || "").trim();
+    const reponse = boutique.BOUTIQUE() || expediteur;
+    const entreprise = Object.assign({ tps: process.env.NUMERO_TPS, tvq: process.env.NUMERO_TVQ }, ENTREPRISE);
+    const recu = construire({ commande: c, site: SITE, entreprise });
+
+    // 1) Le client : son reçu, une seule fois.
+    if (!fait.recu_envoye && c.courriel) {
+      await brevo({
+        sender: { name: "Dany Game Collection", email: expediteur },
+        to: [{ email: c.courriel, name: c.nom || undefined }],
+        replyTo: { email: reponse, name: "Dany Game Collection" },
+        subject: recu.sujet, htmlContent: recu.html, textContent: recu.texte, tags: ["dg-recu"],
+      });
+      await noter("recu_envoye", Math.floor(Date.now() / 1000));
+      console.log("recu envoyé", c.numero);                       // jamais le courriel du client
+    }
+    // 1 bis) La boutique : sa copie du reçu, une seule fois, jamais bloquant.
+    if (!fait.recu_boutique && boutique.BOUTIQUE()) {
+      try {
+        const charge = pi && pi.latest_charge && typeof pi.latest_charge === "object" ? pi.latest_charge : null;
+        const b = boutique.recuBoutique({ commande: c, recu, paiement: pi && pi.id, recuStripe: charge && charge.receipt_url,
+          quand: s.created, horsQuebec: c.pays === "CA" && c.province && !CONFIG.LIVRAISON.provinces.includes(c.province) });
+        await brevo({ sender: { name: "Dany Game Collection · reçus", email: expediteur }, to: [{ email: boutique.BOUTIQUE() }],
+          subject: b.sujet, htmlContent: b.html, textContent: b.texte, tags: ["dg-recu-boutique"] });
+        await noter("recu_boutique", Math.floor(Date.now() / 1000));
+        console.log("recu boutique envoyé", c.numero);
+      } catch (e) {
+        console.error("recu boutique: non envoyé", c.numero, String(e.message || "").slice(0, 120));
+      }
+    }
+    return res.json({ ok: true });
+  } catch (e) {
+    console.error("recu:", e.message);
+    return res.status(500).json({ erreur: "reçu non envoyé" });     // Stripe réessaiera
+  }
+};
+
+module.exports.config = { api: { bodyParser: false } };
+module.exports.signatureValide = signatureValide;
+module.exports.pourNous = pourNous;
+module.exports.commande = commande;

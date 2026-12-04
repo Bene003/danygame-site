@@ -1,0 +1,340 @@
+"""Génère toutes les pages HTML du site (et api/_catalogue.js) à partir de outils/contenu.py.
+Usage (depuis la racine du dépôt) : python3 outils/construire.py
+Les fichiers générés sont commités : Vercel sert le site tel quel, sans étape de construction."""
+import html
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import contenu as C  # noqa: E402
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VERSION = "20261204"          # change à chaque mise en ligne qui touche assets/ (cache long)
+E = html.escape
+PAR_SLUG = {p["slug"]: p for p in C.PRODUITS}
+MAIL = f'<a href="mailto:{C.COURRIEL}">{C.COURRIEL}</a>'
+
+
+def argent(c):
+    return f"{c // 100},{c % 100:02d} $"
+
+
+def ecrire(chemin, texte):
+    f = os.path.join(RACINE, chemin)
+    os.makedirs(os.path.dirname(f) or ".", exist_ok=True)
+    with open(f, "w", encoding="utf-8") as h:
+        h.write(texte)
+
+
+def dims(nom, w):
+    """Largeur et hauteur d'un webp, lues dans son en-tête (sans Pillow : la génération doit donner le même résultat partout)."""
+    with open(os.path.join(RACINE, "img", f"{nom}-{w}.webp"), "rb") as f:
+        b = f.read(40)
+    if b[12:16] == b"VP8X":
+        return 1 + int.from_bytes(b[24:27], "little"), 1 + int.from_bytes(b[27:30], "little")
+    if b[12:16] == b"VP8L":
+        n = int.from_bytes(b[21:25], "little")
+        return 1 + (n & 0x3FFF), 1 + ((n >> 14) & 0x3FFF)
+    if b[12:16] == b"VP8 ":
+        return int.from_bytes(b[26:28], "little") & 0x3FFF, int.from_bytes(b[28:30], "little") & 0x3FFF
+    return None
+
+
+def img(nom, alt="", tailles="(max-width: 700px) 92vw, 480px", cls="", charge="lazy"):
+    """<img> webp avec srcset (480/960/1600 générés par outils/images.py, seulement ceux qui existent)."""
+    ws = [w for w in (480, 960, 1600) if os.path.exists(os.path.join(RACINE, "img", f"{nom}-{w}.webp"))]
+    if not ws:
+        raise SystemExit(f"image manquante : img/{nom}-480.webp")
+    src = ", ".join(f"/img/{nom}-{w}.webp {w}w" for w in ws)
+    base = f"/img/{nom}-{ws[min(1, len(ws) - 1)]}.webp"
+    d = dims(nom, ws[0])
+    dim = f' width="{d[0]}" height="{d[1]}"' if d else ""
+    c = f' class="{cls}"' if cls else ""
+    prio = ' fetchpriority="high"' if charge == "eager" else ""
+    return f'<img src="{base}" srcset="{src}" sizes="{tailles}" alt="{E(alt)}"{dim}{c} loading="{charge}" decoding="async"{prio}>'
+
+
+MENU = [("/", "Accueil"), ("/shop/", "Boutique"), (None, "Comment jouer à"), ("/contact/", "Contact"), ("/ou-trouver-nos-jeux/", "Où trouver nos jeux")]
+SOUS_MENU = [(f"/{k}/", v["jeu"]) for k, v in C.VIDEOS.items()]
+
+SAC = ('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+       'stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>')
+
+
+def entete(actif):
+    liens = []
+    for href, nom in MENU:
+        if href is None:
+            sous = "".join(f'<li><a href="{h}"{" aria-current=page" if h == actif else ""}>{E(n)}</a></li>' for h, n in SOUS_MENU)
+            on = " on" if actif in [h for h, _ in SOUS_MENU] else ""
+            liens.append(f'<li class="deroule{on}"><button type="button" aria-expanded="false">{E(nom)} <span aria-hidden="true">▾</span></button><ul>{sous}</ul></li>')
+        else:
+            cur = ' aria-current="page"' if href == actif else ""
+            liens.append(f'<li><a href="{href}"{cur}>{E(nom)}</a></li>')
+    return f"""<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete"><div class="w">
+  <a class="logo" href="/" aria-label="Dany Game Collection, accueil"><img src="/img/logo-240.png" alt="Dany Game Collection" width="240" height="238"></a>
+  <nav class="menu" aria-label="Menu principal"><ul>{''.join(liens)}</ul></nav>
+  <a class="sac" href="/panier/" aria-label="Panier">{SAC}<em data-panier-nb></em></a>
+  <button class="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false"><span></span><span></span><span></span></button>
+</div></header>"""
+
+
+def pied():
+    soc = "".join(f'<a href="{u}" rel="noopener" target="_blank">{n}</a>' for n, u in C.SOCIAUX)
+    menu = "".join(f'<li><a href="{h}">{E(n)}</a></li>' for h, n in [("/", "Accueil"), ("/shop/", "Boutique"), ("/videohowtoplay1/", "Comment jouer"), ("/contact/", "Contact"), ("/ou-trouver-nos-jeux/", "Où trouver nos jeux")])
+    pol = "".join(f'<li><a href="{h}">{E(n)}</a></li>' for h, n in [("/faq/", "FAQ"), ("/politique-de-retour/", "Politique de retour"), ("/condition-dutilisation/", "Condition d’utilisation"), ("/politique-de-confidentialite/", "Politique de confidentialité")])
+    return f"""<footer class="pied">
+  <div class="w quebec"><p class="rg">Ready Go! Game</p><p class="fier">Fièrement Québécois!</p></div>
+  <div class="w cols">
+    <div><h2>Menu</h2><ul>{menu}</ul></div>
+    <div><h2>Informations de contact</h2><p>{MAIL}</p><p class="soc">{soc}</p></div>
+    <div><h2>Nos politiques</h2><ul>{pol}</ul></div>
+  </div>
+  <p class="copy">© 2026 • Ready Go Game • Tous les droits réservés</p>
+</footer>"""
+
+
+def page(chemin, titre, desc, corps, actif=None, jsonld=None, extra_tete="", scripts=(), index=True):
+    canon = C.SITE + chemin
+    ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
+    robots = "" if index else '<meta name="robots" content="noindex">'
+    js = "".join(f'<script src="/assets/{s}?v={VERSION}" defer></script>' for s in ("site.js",) + tuple(scripts))
+    t = titre + (" – Dany Game Collection" if titre != "Dany Game Collection" else "")
+    return f"""<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{E(t)}</title>
+<meta name="description" content="{E(desc)}">
+<link rel="canonical" href="{canon}">
+{robots}<meta name="theme-color" content="#141312">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Dany Game Collection">
+<meta property="og:title" content="{E(titre)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{canon}">
+<meta property="og:image" content="{C.SITE}/img/logo-danygame-1-480.webp"><meta property="og:locale" content="fr_CA">
+<link rel="icon" href="/favicon.png" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/sen-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v={VERSION}">
+{extra_tete}{ld}
+</head>
+<body>
+{entete(actif or chemin)}
+<main id="contenu">
+{corps}
+</main>
+{pied()}
+{js}
+</body>
+</html>
+"""
+
+
+def carte(p, accroche=False):
+    etat = "" if p["stock"] else '<span class="rupture">Bientôt de retour</span>'
+    acc = f'<p class="acc">{E(p["accroche"])}</p>' if accroche else ""
+    return f"""<article class="carte">
+  <a href="/produit/{p['slug']}/" class="cim" tabindex="-1" aria-hidden="true">{img(p['img'], '', "(max-width: 700px) 46vw, 280px")}{etat}</a>
+  <h3><a href="/produit/{p['slug']}/">{E(p['nom'])}</a></h3>{acc}
+  <p class="age">Âge : de {E(p['age'])}</p>
+  <p class="px">{argent(p['prix'])}</p>
+</article>"""
+
+
+def bloc(elements):
+    out = []
+    for t, v in elements:
+        if t == "p":
+            out.append(f"<p>{v}</p>")
+        elif t == "h4":
+            out.append(f"<h3>{E(v)}</h3>")
+        elif t == "ul":
+            out.append("<ul>" + "".join(f"<li>{x}</li>" for x in v) + "</ul>")
+        elif t == "img":
+            out.append(f'<figure>{img(v, "", "(max-width: 700px) 92vw, 560px")}</figure>')
+    return "\n".join(out)
+
+
+def yt(libelle, vid):
+    return (f'<figure class="video"><button class="yt" type="button" data-yt="{E(vid)}" aria-label="Lire la vidéo : {E(libelle)}">'
+            f'<img src="https://i.ytimg.com/vi/{E(vid)}/hqdefault.jpg" alt="" loading="lazy" width="480" height="360"><span class="lire" aria-hidden="true"></span></button>'
+            f'<figcaption>{E(libelle)}</figcaption></figure>')
+
+
+def accueil():
+    a = C.ACCUEIL
+    jeux = "".join(carte(p, True) for p in C.PRODUITS)
+    atouts = "".join(f"<li>{E(x)}</li>" for x in a["atouts"])
+    qui = "".join(f"<p>{E(x)}</p>" for x in a["qui"])
+    corps = f"""<section class="heros">
+  <video class="heros-v" muted loop playsinline preload="none" poster="/media/hero-poster.webp" data-src720="/media/hero-720.mp4" data-src1280="/media/hero-1280.mp4" aria-hidden="true"></video>
+  <div class="heros-t w"><h1>{E(a['titre'])}</h1><p>{E(a['texte'])}</p><a class="btn" href="/shop/">Voir plus</a></div>
+</section>
+<ul class="atouts w">{atouts}</ul>
+<section class="w jeux" aria-labelledby="t-jeux"><h2 id="t-jeux">Nos jeux</h2><div class="grille">{jeux}</div></section>
+<section class="qui"><div class="w deux">
+  <div><h2>Qui sommes-nous?</h2>{qui}</div>
+  <div class="banniere">{img('banniere-jeux-logo-qc', 'Les quatre jeux de Dany Game Collection', "(max-width: 700px) 92vw, 520px")}</div>
+</div></section>
+<section class="w achat"><h2>Vous voulez acheter un jeu</h2><a class="btn" href="/shop/">Boutique</a></section>
+<section class="w aussi"><a href="https://www.popndance.com/" rel="noopener">
+  {img('hero-mb4-poster-1', 'Les peluches Pop’nDance', "(max-width: 700px) 92vw, 420px")}
+  <span><small>Découvre aussi</small><b>Pop’nDance</b>Des peluches qui dansent et chantent avec les enfants. →</span></a></section>"""
+    ld = {"@context": "https://schema.org", "@type": "Organization", "name": "Dany Game Collection", "url": C.SITE,
+          "logo": C.SITE + "/img/logo-240.png", "sameAs": [u for _, u in C.SOCIAUX],
+          "parentOrganization": {"@type": "Organization", "name": "Ready Go Game"}}
+    ecrire("index.html", page("/", "Dany Game Collection", a["texte"], corps, jsonld=ld,
+                              extra_tete='<link rel="preload" as="image" href="/media/hero-poster.webp">\n'))
+
+
+def boutique():
+    jeux = "".join(carte(p) for p in C.PRODUITS)
+    corps = f"""<section class="w titre-page"><h1>Boutique</h1><p>Voici les meilleurs jeux de société pour la famille</p></section>
+<section class="w"><div class="grille">{jeux}</div></section>"""
+    ecrire("shop/index.html", page("/shop/", "Boutique", "Voici les meilleurs jeux de société pour la famille : Dragons Deal, RUNNER 100, Poulet BBQ et Miss Cucaracha.", corps))
+
+
+def produit(p):
+    gal = "".join(f'<button type="button" class="vig{" on" if i == 0 else ""}" data-i="{i}" aria-label="Image {i + 1}">{img(n, "", "80px")}</button>' for i, n in enumerate(p["galerie"]))
+    grandes = "".join(f'<div class="g{" on" if i == 0 else ""}">{img(n, p["nom"] + ("" if i == 0 else f" – image {i + 1}"), "(max-width: 900px) 92vw, 540px", charge="eager" if i == 0 else "lazy")}</div>' for i, n in enumerate(p["galerie"]))
+    if p["stock"]:
+        achat = f"""<form class="achat-f" data-produit="{p['slug']}">
+  <div class="qte"><span>Quantité</span><button type="button" data-q="-" aria-label="Moins">−</button><input type="number" name="qte" value="1" min="1" max="10" inputmode="numeric" aria-label="Quantité"><button type="button" data-q="+" aria-label="Plus">+</button></div>
+  <button class="btn" type="submit">Ajouter au panier</button>
+</form><p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a></p>"""
+    else:
+        achat = '<p class="rupture-f"><b>En rupture de stock</b> · Bientôt de retour</p>'
+    docs = "".join(f'<a class="doc" href="{u}" target="_blank" rel="noopener">{E(n)} (PDF)</a>' for n, u in p["documents"])
+    autres = "".join(carte(x) for x in C.PRODUITS if x["slug"] != p["slug"])
+    intro = f'<p class="intro">{E(p["intro"])}</p>' if p["intro"] else ""
+    v = C.VIDEOS[p["videos_page"]]
+    videos = f'<p><a class="btn ghost" href="/{p["videos_page"]}/">▶ Comment jouer à {E(v["jeu"])}</a></p>' if v["sections"] else ""
+    corps = f"""<div class="w fiche">
+  <div class="galerie" data-galerie>{grandes}<div class="vigs">{gal}</div></div>
+  <div class="infos">
+    <h1>{E(p['nom'])}</h1>{intro}
+    <p class="livr"><img src="/img/camion-480.webp" alt="" width="152" height="63"> Livraison gratuite pour le Québec!</p>
+    <p class="px grand">{argent(p['prix'])}</p>
+    <p class="age">Âge : de {E(p['age'])}</p>
+    {achat}
+  </div>
+</div>
+<section class="w desc">
+  <div class="logo-jeu">{img(p['logo_jeu'], '', "(max-width: 700px) 60vw, 320px")}</div>
+  {bloc(p['description'])}
+  <h2>Contenu de jeu</h2><figure>{img(p['contenu_img'], 'Contenu de la boîte de ' + p['nom'], "(max-width: 900px) 92vw, 860px")}</figure>
+  <h2>{'Table de pointage et Règlements' if len(p['documents']) > 1 else 'Règlements'}</h2><p class="docs">{docs}</p>
+  {videos}
+</section>
+<section class="w jeux"><h2>D’autres jeux</h2><div class="grille trois">{autres}</div></section>"""
+    ld = {"@context": "https://schema.org", "@type": "Product", "name": p["nom"], "description": p["accroche"],
+          "image": [f"{C.SITE}/img/{n}-960.webp" for n in p["galerie"]], "brand": {"@type": "Brand", "name": "Dany Game Collection"},
+          "offers": {"@type": "Offer", "price": f"{p['prix'] / 100:.2f}", "priceCurrency": "CAD", "url": f"{C.SITE}/produit/{p['slug']}/",
+                     "availability": "https://schema.org/" + ("InStock" if p["stock"] else "OutOfStock")}}
+    ecrire(f"produit/{p['slug']}/index.html", page(f"/produit/{p['slug']}/", p["nom"], p["accroche"], corps, actif="/shop/", jsonld=ld))
+
+
+def videos(cle, v):
+    secs = []
+    for titre, liste in v["sections"]:
+        h = f"<h2>{E(titre)}</h2>" if titre else ""
+        secs.append(f'<section class="vsec">{h}<div class="vgrille">{"".join(yt(l, i) for l, i in liste)}</div></section>')
+    texte = "".join(f"<p>{E(t)}</p>" for t in v["texte"])
+    p = PAR_SLUG[v["produit"]]
+    corps = f"""<section class="w titre-page"><h1>{E(v['titre'])}</h1>{texte}</section>
+<div class="w">{''.join(secs)}</div>
+<section class="w achat"><h2>{E(p['nom'])}</h2><a class="btn" href="/produit/{p['slug']}/">Voir le jeu</a></section>"""
+    desc = v["texte"][0] if len(v["texte"][0]) > 40 else f"Apprendre à jouer à {v['jeu']} : les vidéos explicatives arrivent bientôt."
+    ecrire(f"{cle}/index.html", page(f"/{cle}/", v["jeu"], desc[:300], corps))
+
+
+def faq():
+    q = "".join(f'<details><summary>{E(t)}</summary>{"".join(f"<p>{x}</p>" for x in r)}</details>' for t, r in C.FAQ)
+    ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": t, "acceptedAnswer": {"@type": "Answer", "text": " ".join(r)}} for t, r in C.FAQ]}
+    corps = f'<section class="w etroit titre-page"><h1>FAQ</h1></section><section class="w etroit faq">{q}</section>'
+    ecrire("faq/index.html", page("/faq/", "FAQ", C.FAQ[0][0] + " " + C.FAQ[0][1][0][:200], corps, jsonld=ld))
+
+
+def contact():
+    c = C.CONTACT
+    adr = "<br>".join(E(x) for x in c["adresse"])
+    corps = f"""<section class="w etroit titre-page"><h1>{E(c['titre'])}</h1><p>{E(c['texte'])}</p></section>
+<section class="w etroit deux contact">
+  <div><p class="adr">{adr}</p><p>Courriel : {MAIL}</p></div>
+  <div><h2>{E(c['aide_titre'])}</h2><p>{E(c['aide'])}</p>
+  <form class="form" data-contact>
+    <label>Nom<input name="nom" autocomplete="name" required maxlength="100"></label>
+    <label>Courriel<input name="courriel" type="email" autocomplete="email" required maxlength="200"></label>
+    <label>Message<textarea name="message" rows="5" required maxlength="3000"></textarea></label>
+    <label class="pot" aria-hidden="true">Ne pas remplir<input name="site" tabindex="-1" autocomplete="off"></label>
+    <button class="btn" type="submit">Envoyer</button>
+    <p class="etat" role="status"></p>
+  </form></div>
+</section>"""
+    ecrire("contact/index.html", page("/contact/", "Contact", c["texte"], corps, scripts=("contact.js",)))
+
+
+def magasins():
+    m = C.MAGASINS
+    corps = f"""<section class="w titre-page"><h1>{E(m['titre'])}</h1><p>{E(m['texte'])}</p></section>
+<section class="w magasins" data-magasins>
+  <div class="outils"><input type="search" placeholder="Rechercher une ville, un magasin, un jeu…" aria-label="Rechercher un point de vente">
+  <button class="btn ghost" type="button" data-proches>📍 Les plus proches de moi</button></div>
+  <p class="etat" role="status">Chargement des points de vente…</p>
+  <ol class="liste"></ol>
+</section>"""
+    ecrire("ou-trouver-nos-jeux/index.html", page("/ou-trouver-nos-jeux/", "Où trouver nos jeux", m["texte"], corps, scripts=("magasins.js",)))
+
+
+def legal():
+    for slug, (titre, el) in C.LEGAL.items():
+        corps = f'<section class="w etroit titre-page"><h1>{E(titre)}</h1></section><section class="w etroit texte">{bloc(el)}</section>'
+        desc = next(v for t, v in el if t == "p")[:250]
+        ecrire(f"{slug}/index.html", page(f"/{slug}/", titre, desc, corps))
+
+
+def panier_et_merci():
+    corps = """<section class="w etroit titre-page"><h1>Votre panier</h1>
+<ol class="etapes" aria-label="Étapes"><li class="on" data-e="1">Panier</li><li data-e="2">Paiement</li></ol></section>
+<section class="w etroit panier" data-panier>
+  <div class="p-liste"><p class="etat">Chargement…</p></div>
+  <div class="p-paiement" hidden><div id="checkout"></div><button class="lien" type="button" data-retour>← Retour au panier</button></div>
+</section>"""
+    ecrire("panier/index.html", page("/panier/", "Panier", "Votre panier Dany Game Collection.", corps, index=False, scripts=("catalogue.js", "panier.js")))
+    corps = f"""<section class="w etroit titre-page merci"><h1>Merci pour votre commande!</h1>
+<p data-merci>Votre paiement est confirmé. Vous recevrez votre reçu par courriel dans quelques minutes.</p>
+<p>Une question? Écrivez-nous à {MAIL}.</p>
+<p><a class="btn" href="/shop/">Retour à la boutique</a></p></section>"""
+    ecrire("merci/index.html", page("/merci/", "Merci", "Merci pour votre commande.", corps, index=False, scripts=("merci.js",)))
+
+
+def erreur404():
+    corps = """<section class="w etroit titre-page"><h1>Oups, cette page n’existe pas</h1>
+<p>Elle a peut-être changé d’adresse. Nos jeux sont toujours là :</p><p><a class="btn" href="/shop/">Voir la boutique</a></p></section>"""
+    ecrire("404.html", page("/404", "Page introuvable", "Page introuvable.", corps, index=False))
+
+
+def catalogue_js():
+    """Le catalogue côté serveur (prix et stock qui font foi pour le paiement), généré depuis contenu.py."""
+    cat = {p["slug"]: {"nom": p["nom"], "prix": p["prix"], "stock": p["stock"], "image": f"/img/{p['img']}-480.webp"} for p in C.PRODUITS}
+    ecrire("api/_catalogue.js", "// GÉNÉRÉ par outils/construire.py depuis outils/contenu.py — ne pas modifier à la main.\n"
+           "// Prix en cents (CAD). stock=false : affiché « bientôt de retour », refusé au paiement.\n"
+           f"const CATALOGUE = {json.dumps(cat, ensure_ascii=False, indent=2)};\nmodule.exports = {{ CATALOGUE }};\n")
+    ecrire("assets/catalogue.js", "/* GÉNÉRÉ par outils/construire.py — affichage seulement : les prix réels sont fixés par le serveur. */\n"
+           f"window.DG_CATALOGUE = {json.dumps(cat, ensure_ascii=False)};\n")
+
+
+def plan_du_site():
+    urls = ["/", "/shop/"] + [f"/produit/{p['slug']}/" for p in C.PRODUITS] + [f"/{k}/" for k in C.VIDEOS] + \
+           ["/faq/", "/contact/", "/ou-trouver-nos-jeux/"] + [f"/{k}/" for k in C.LEGAL]
+    ecrire("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+           "".join(f"  <url><loc>{C.SITE}{u}</loc></url>\n" for u in urls) + "</urlset>\n")
+    ecrire("robots.txt", f"User-agent: *\nDisallow: /panier/\nDisallow: /merci/\nDisallow: /api/\n\nSitemap: {C.SITE}/sitemap.xml\n")
+
+
+if __name__ == "__main__":
+    accueil(); boutique(); [produit(p) for p in C.PRODUITS]; [videos(k, v) for k, v in C.VIDEOS.items()]
+    faq(); contact(); magasins(); legal(); panier_et_merci(); erreur404(); catalogue_js(); plan_du_site()
+    print("ok")

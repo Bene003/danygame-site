@@ -1,0 +1,85 @@
+/* Dany Game Collection : menu, compteur du panier, ajout au panier, galerie, vidéos YouTube au clic, vidéo héros.
+   Aucun témoin (cookie) ni traceur : rien à accepter. Le panier vit dans le navigateur (localStorage « dg_panier »). */
+(function () {
+  "use strict";
+  var CLE = "dg_panier";
+  function lire() { try { var p = JSON.parse(localStorage.getItem(CLE) || "{}"); return p && typeof p === "object" ? p : {}; } catch (e) { return {}; } }
+  function garder(p) { try { localStorage.setItem(CLE, JSON.stringify(p)); } catch (e) {} majNb(); }
+  function nb() { var p = lire(); return Object.keys(p).reduce(function (s, k) { return s + (parseInt(p[k], 10) || 0); }, 0); }
+  function majNb() { var n = nb(); document.querySelectorAll("[data-panier-nb]").forEach(function (e) { e.textContent = n ? String(n) : ""; }); }
+  window.DGPanier = { lire: lire, garder: garder, nb: nb, majNb: majNb };
+  majNb();
+  addEventListener("storage", function (e) { if (e.key === CLE) majNb(); });
+
+  // menu (téléphone) et sous-menu « Comment jouer à »
+  var burger = document.querySelector(".burger"), menu = document.querySelector(".menu");
+  if (burger && menu) burger.addEventListener("click", function () {
+    var o = menu.classList.toggle("ouvert");
+    burger.setAttribute("aria-expanded", String(o));
+    burger.setAttribute("aria-label", o ? "Fermer le menu" : "Ouvrir le menu");
+  });
+  document.querySelectorAll(".deroule > button").forEach(function (b) {
+    b.addEventListener("click", function () { var o = b.parentNode.classList.toggle("ouvert"); b.setAttribute("aria-expanded", String(o)); });
+  });
+  addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (menu && menu.classList.contains("ouvert")) { menu.classList.remove("ouvert"); burger.setAttribute("aria-expanded", "false"); burger.focus(); }
+    document.querySelectorAll(".deroule.ouvert").forEach(function (d) { d.classList.remove("ouvert"); });
+  });
+
+  // ajout au panier (fiche produit)
+  document.querySelectorAll("form.achat-f").forEach(function (f) {
+    var champ = f.querySelector("input[name=qte]");
+    function borne(v) { v = parseInt(v, 10); return isNaN(v) ? 1 : Math.max(1, Math.min(10, v)); }
+    f.querySelectorAll("[data-q]").forEach(function (b) {
+      b.addEventListener("click", function () { champ.value = borne(champ.value) + (b.dataset.q === "+" ? 1 : -1); champ.value = borne(champ.value); });
+    });
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var p = lire(), id = f.dataset.produit;
+      p[id] = Math.min(10, (parseInt(p[id], 10) || 0) + borne(champ.value));
+      garder(p);
+      var msg = f.nextElementSibling;
+      if (msg && msg.classList.contains("ajoute")) { msg.hidden = false; msg.firstChild.textContent = "Ajouté au panier (" + p[id] + ") · "; }
+    });
+  });
+
+  // galerie de la fiche produit
+  document.querySelectorAll("[data-galerie]").forEach(function (g) {
+    var grandes = g.querySelectorAll(".g"), vigs = g.querySelectorAll(".vig");
+    vigs.forEach(function (v) {
+      v.addEventListener("click", function () {
+        var i = +v.dataset.i;
+        grandes.forEach(function (x, j) { x.classList.toggle("on", j === i); });
+        vigs.forEach(function (x, j) { x.classList.toggle("on", j === i); });
+      });
+    });
+  });
+
+  // vidéos YouTube : rien n'est chargé chez YouTube avant le clic (vitesse et vie privée)
+  document.querySelectorAll(".yt[data-yt]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var id = b.dataset.yt;
+      if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+      var f = document.createElement("iframe");
+      f.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1";
+      f.title = b.getAttribute("aria-label") || "Vidéo";
+      f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      f.allowFullscreen = true;
+      var boite = document.createElement("div");
+      boite.className = "yt";
+      boite.appendChild(f);
+      b.replaceWith(boite);
+    }, { once: true });
+  });
+
+  // vidéo héros : taille selon l'écran, jamais si l'utilisateur préfère moins d'animations ou économise les données
+  var v = document.querySelector(".heros-v");
+  if (v) {
+    var calme = matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator.connection && navigator.connection.saveData);
+    if (!calme) {
+      v.src = (innerWidth * (devicePixelRatio || 1) > 1100 && innerWidth > 700) ? v.dataset.src1280 : v.dataset.src720;
+      v.play && v.play().catch(function () {});
+    }
+  }
+})();
