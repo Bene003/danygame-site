@@ -345,6 +345,8 @@ p { margin: 0 0 1em; }
 
 /* où trouver nos jeux : carte + liste synchronisée */
 .carte-mag { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; align-items: start; }
+.carte-panne { text-align: center; padding: 24px; max-width: 360px; }
+.carte-panne .btn { margin: 8px 0; }
 .carte-boite { height: 560px; border-radius: 18px; overflow: hidden; border: 1px solid var(--ligne); background: #1c1b1a; display: grid; place-items: center; color: var(--doux); }
 .carte-mag .liste { grid-template-columns: 1fr; max-height: 560px; overflow: auto; padding-right: 4px; }
 .liste li { cursor: pointer; transition: border-color .15s, background .15s; }

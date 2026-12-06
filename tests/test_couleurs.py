@@ -162,8 +162,13 @@ class TestCarte(unittest.TestCase):
         self.assertEqual([u for u, _ in urls], ["maplibre-gl/4.7.1/maplibre-gl.min.css", "maplibre-gl/4.7.1/maplibre-gl.min.js"])
         self.assertIn('e.integrity = f[2]; e.crossOrigin = "anonymous"', self.t)
 
-    def test_chargee_au_defilement_et_synchronisee(self):
-        self.assertIn("IntersectionObserver", self.t)
+    def test_chargee_des_l_ouverture_et_synchronisee(self):
+        # 05/12 : « La carte se charge… » restait affiché chez l'utilisateur (IntersectionObserver jamais rappelé) :
+        # la carte se charge maintenant dès l'ouverture, bibliothèque et liste en parallèle, sans attendre le défilement.
+        self.assertNotIn("new IntersectionObserver", self.t)
+        self.assertIn("Promise.all(FICHIERS.map(charger))", self.t)
+        self.assertIn("Promise.all([chargerBiblio(), liste]).then(creerCarte)", self.t)
+        self.assertRegex(self.t, r"liste\.catch[^\n]*\n  demarrer\(\);")         # lancé tout de suite, pas sur un événement
         self.assertIn("cluster: true", self.t)                                  # regroupement des points proches
         self.assertIn('carte.on("click", "points", function (e) { choisir(e.features[0].properties.i, true); });', self.t)
         self.assertIn("ouvrirBulle(m);", self.t)
@@ -171,6 +176,15 @@ class TestCarte(unittest.TestCase):
         self.assertNotIn("maplibre", lire("ou-trouver-nos-jeux/index.html"))  # rien chargé d'avance
         self.assertIn("data-carte", lire("ou-trouver-nos-jeux/index.html"))
         self.assertIn('<div class="blanc">', lire("ou-trouver-nos-jeux/index.html"))
+
+    def test_jamais_bloquee_sur_se_charge(self):
+        # fond de carte qui ne répond pas, erreur du style, pas de WebGL : message clair + « Réessayer », la liste reste
+        self.assertIn("var DELAI_CARTE_MS = 15000;", self.t)
+        self.assertIn('enPanne("La carte ne répond pas pour le moment.")', self.t)
+        self.assertIn('enPanne("Le fond de carte n’a pas pu se charger.")', self.t)
+        self.assertIn('enPanne("Votre navigateur ne peut pas afficher la carte.")', self.t)
+        self.assertIn("data-reessayer", self.t)
+        self.assertIn("clearTimeout(veille);", self.t)
 
     def test_geocodage_de_secours(self):
         csv = "Nom,Adresse,Ville,Latitude,Longitude,Description,Jeux\nDep A,1 Rue X,Laval,,,,\nDep B,2 Rue Y,Laval,,,,\n"

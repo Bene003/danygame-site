@@ -1,7 +1,10 @@
 /* Où trouver nos jeux : carte interactive + liste synchronisée.
    - La liste vient de la même Google Sheet qu'avant (servie par /api/magasins, en cache 1 h).
    - La carte (MapLibre + fond OpenFreeMap « positron », clair, données OpenStreetMap ; libre, sans clé, usage commercial permis ;
-     regroupement des points proches) ne se charge que lorsqu'elle arrive à l'écran : la page reste rapide.
+     regroupement des points proches) se charge DÈS l'ouverture, en parallèle de la liste. 05/12 : l'ancien chargement
+     « quand la carte arrive à l'écran » (IntersectionObserver) restait bloqué sur « La carte se charge… » si la page
+     s'ouvrait en arrière-plan ou si la 1re mesure se faisait avant la mise en page (vu chez l'utilisateur et reproduit).
+   - Si le fond de carte ne répond pas (bloqueur, réseau) : message clair et bouton « Réessayer » ; la liste reste là.
    - Clic sur un point = fiche du magasin + itinéraire ; clic dans la liste = la carte va au magasin.
    - « Les plus proches de moi » : la position est demandée au clic seulement et n'est JAMAIS envoyée (calcul ici). */
 (function () {
@@ -95,13 +98,30 @@
     var k = Math.floor(liste.length * 0.05), n = liste.length - 1 - k;
     return [[lo[k], la[k]], [lo[n], la[n]]];
   }
+  var DELAI_CARTE_MS = 15000;
+  function enPanne(texte) {
+    if (carte) { try { carte.remove(); } catch (e) { /* déjà retirée */ } }
+    carte = null; prete = false;
+    boite.innerHTML = '<div class="carte-panne"><p>' + esc(texte) + '</p><button type="button" class="btn" data-reessayer>Réessayer</button>' +
+      "<p><small>La liste des points de vente reste disponible juste en dessous.</small></p></div>";
+    boite.querySelector("[data-reessayer]").addEventListener("click", function () { boite.innerHTML = "<p>La carte se charge…</p>"; demarrer(); });
+  }
   function creerCarte() {
     var ml = window.maplibregl;
     boite.innerHTML = "";
-    carte = new ml.Map({ container: boite, style: STYLE, center: [-73.6, 45.6], zoom: 8.5, cooperativeGestures: true,
-      attributionControl: { compact: false } });
+    try {
+      carte = new ml.Map({ container: boite, style: STYLE, center: [-73.6, 45.6], zoom: 8.5, cooperativeGestures: true,
+        attributionControl: { compact: false } });
+    } catch (e) {                                   // pas de WebGL (mode Isolement de l'iPhone, vieux navigateur)
+      enPanne("Votre navigateur ne peut pas afficher la carte.");
+      return;
+    }
+    var veille = setTimeout(function () { if (!prete) enPanne("La carte ne répond pas pour le moment."); }, DELAI_CARTE_MS);
+    carte.on("error", function (e) { if (!prete && !(e && e.sourceId)) {   // le style lui-même (pas une tuile isolée)
+       clearTimeout(veille); enPanne("Le fond de carte n’a pas pu se charger."); } });
     carte.addControl(new ml.NavigationControl({ showCompass: false }), "top-left");
     carte.on("load", function () {
+      clearTimeout(veille);
       carte.addSource("magasins", { type: "geojson", data: geojson(visibles), cluster: true, clusterRadius: 45, clusterMaxZoom: 13 });
       carte.addLayer({ id: "grappes", type: "circle", source: "magasins", filter: ["has", "point_count"],
         paint: { "circle-color": OR, "circle-radius": ["step", ["get", "point_count"], 17, 10, 21, 30, 26],
@@ -140,18 +160,17 @@
     visibles.slice(0, 5).forEach(function (m) { b.extend([m.lng, m.lat]); });
     carte.fitBounds(b, { padding: 50, maxZoom: 14 });
   }
-  var chargee = false;
-  function quandVisible() {
-    if (chargee || !tous.length) return;
-    chargee = true;
-    FICHIERS.reduce(function (p, f) { return p.then(function () { return charger(f); }); }, Promise.resolve())
-      .then(creerCarte)
-      .catch(function () { boite.innerHTML = "<p>La carte n’a pas pu se charger. La liste reste disponible.</p>"; });
+  // Bibliothèque (CSS + JS en parallèle) et liste en même temps ; la carte est créée quand les deux sont là.
+  var biblio = null, liste = null;
+  function chargerBiblio() {
+    if (window.maplibregl) return Promise.resolve();
+    if (!biblio) biblio = Promise.all(FICHIERS.map(charger)).catch(function (e) { biblio = null; throw e; });
+    return biblio;
   }
-  var vu = false;
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver(function (x, o) { if (x[0].isIntersecting) { vu = true; o.disconnect(); quandVisible(); } }, { rootMargin: "200px" }).observe(boite);
-  } else vu = true;
+  function demarrer() {
+    Promise.all([chargerBiblio(), liste]).then(creerCarte)
+      .catch(function () { enPanne("La carte n’a pas pu se charger."); });
+  }
 
   z.querySelector("[data-proches]").addEventListener("click", function () {
     if (!navigator.geolocation) { etat.textContent = "Votre appareil ne donne pas sa position. Cherchez par ville."; return; }
@@ -161,11 +180,12 @@
     }, function () { etat.textContent = "Position refusée ou introuvable. Cherchez par ville."; }, { timeout: 10000, maximumAge: 600000 });
   });
 
-  fetch("/api/magasins").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+  liste = fetch("/api/magasins").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
     tous = (d.magasins || []).map(function (m, i) {
       m._i = i; m._q = sans([m.nom, m.adresse, m.ville, m.description, (m.jeux || []).join(" ")].join(" ")); return m;
     });
     rendre();
-    if (vu) quandVisible();
-  }).catch(function () { etat.textContent = "La liste n’a pas pu se charger. Réessayez dans un instant."; boite.innerHTML = ""; });
+  });
+  liste.catch(function () { etat.textContent = "La liste n’a pas pu se charger. Réessayez dans un instant."; });
+  demarrer();
 })();
