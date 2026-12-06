@@ -201,7 +201,7 @@ p { margin: 0 0 1em; }
 .p-pel { margin: 22px 0 6px; padding: 18px; border-radius: 18px; background: #fde8ef; color: var(--encre); }
 .p-pel h2 { margin: 0 0 4px; font-size: 20px; color: var(--encre); }
 .p-pel .sous { margin: 0 0 14px; color: var(--encre2); font-size: 14px; }
-.p-pel-g { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+
 .p-pel-c { background: #fff; border-radius: 14px; padding: 10px 8px 12px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; min-width: 0; }
 .p-pel-c img { width: 100%; max-width: 140px; height: auto; aspect-ratio: 1; object-fit: contain; border-radius: 12px; margin-bottom: 4px; }
 .p-pel-c img.ph { object-fit: cover; }                 /* dans le panier : la photo avec un enfant */
@@ -214,10 +214,11 @@ p { margin: 0 0 1em; }
 .p-pel-c .btn.petit { padding: 7px 14px; font-size: 14px; margin-top: 4px; }
 .p-pel-c .deja { font-size: 12px; color: #2e7d4f; font-weight: 700; }
 /* 06/12 : les peluches sur la fiche d'un jeu */
+.fiche .infos, .fp { min-width: 0; }   /* la rangée défile dans la colonne au lieu de l'élargir */
 .fp { margin: 22px 0 0; padding: 16px; border-radius: 18px; background: #fde8ef; color: var(--encre); }
 .fp h2 { margin: 0 0 4px; font-size: 19px; color: var(--encre); }
 .fp .sous { margin: 0 0 12px; color: var(--encre2); font-size: 14px; }
-.fp-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+
 .fp-c { background: #fff; border-radius: 14px; padding: 8px 6px 10px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; }
 .fp-ph { position: relative; width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; margin-bottom: 4px; }
 .fp-ph img { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -230,7 +231,6 @@ p { margin: 0 0 1em; }
 .fp-c .px s { color: #8a7f74; font-weight: 400; }
 .fp-c .btn.petit { padding: 6px 12px; font-size: 13px; margin-top: 4px; min-height: 36px; }
 .fp-c .deja { font-size: 12px; color: #2e7d4f; font-weight: 700; min-height: 1.2em; }
-@media (max-width: 560px) { .fp-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .fp.apparait { animation: fp-apparait .45s ease-out; }
 @keyframes fp-apparait { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .fp-ph .b { transition: none; } .fp.apparait { animation: none; } }
@@ -291,7 +291,6 @@ p { margin: 0 0 1em; }
   .vgrille, .liste { grid-template-columns: 1fr; }
   .grille.trois { grid-template-columns: repeat(2, 1fr); }
   .p-art { grid-template-columns: 64px 1fr; }
-  .p-pel-g { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .p-art img { width: 64px; height: 64px; }
   .p-art > :last-child { grid-column: 2; }
 }
@@ -489,3 +488,18 @@ p { margin: 0 0 1em; }
   font: 700 14px/1 "Sen", sans-serif; letter-spacing: .08em; cursor: pointer; }
 .cj-langues button[aria-selected="true"] { background: var(--or); color: #1a1408; }
 .cj .video figcaption { display: none; }
+
+/* 06/12 : recommandations sur UNE rangée horizontale qui défile au doigt (panier et fiche d'un jeu), cartes de même
+   taille, et un bout de la carte suivante visible pour inviter à faire défiler. Flèches ‹ › sur ordinateur. */
+.rang-h { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 2px;
+  padding: 2px 2px 10px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.rang-h > * { flex: 0 0 var(--carte, 150px); scroll-snap-align: start; }
+.rang-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rang-nav { display: flex; gap: 6px; flex-shrink: 0; }
+.rang-nav button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #e3b5c6; background: #fff; color: var(--encre); font-size: 22px; line-height: 1; cursor: pointer; }
+.rang-nav button:hover { background: #fbd3e0; }
+.p-pel-c.jeu .btn.petit { padding: 7px 14px; font-size: 14px; margin-top: 4px; }
+@media (max-width: 700px) {
+  .rang-h > * { flex-basis: 42%; }            /* 2 cartes et un bout de la 3e */
+  .rang-nav { display: none; }                /* au doigt */
+}

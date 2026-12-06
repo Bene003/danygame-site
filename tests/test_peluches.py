@@ -124,6 +124,22 @@ class TestPanier(unittest.TestCase):
         self.assertIn(".p-art .qte > span { position: static; left: auto; }", lire("assets/site.css"))
 
 
+class TestRangee(unittest.TestCase):
+    """06/12 : recommandations sur UNE rangée horizontale (panier : autres jeux + peluches ; fiche : peluches)."""
+
+    def test_rangee_horizontale(self):
+        c = lire("assets/site.css")
+        self.assertIn(".rang-h { display: flex; gap: 10px; overflow-x: auto;", c)
+        self.assertIn("scroll-snap-type: x mandatory", c)
+        self.assertIn(".rang-h > * { flex: 0 0 var(--carte, 150px); scroll-snap-align: start; }", c)   # même taille
+        self.assertIn(".rang-h > * { flex-basis: 42%; }", c)                 # téléphone : un bout de la carte suivante
+        p = lire("assets/panier.js")
+        self.assertIn('<div class="p-pel-g rang-h">', p)
+        self.assertIn("return !estPeluche(k) && CAT[k].stock && !art[k];", p)   # les autres jeux en vente
+        self.assertIn('<div class="fp-g rang-h">', lire("produit/dragonsdeal/index.html"))
+        self.assertIn('closest("[data-rang]")', lire("assets/site.js"))     # flèches ‹ › sur ordinateur
+
+
 class TestFiche(unittest.TestCase):
     """06/12 : les 5 peluches directement sur la fiche d'un jeu, sous « Ajouter au panier »."""
 

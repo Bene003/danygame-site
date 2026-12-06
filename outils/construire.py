@@ -300,9 +300,10 @@ def peluches_fiche():
     <button type="button" class="btn rose petit" data-pel-ajout="peluche-{x['id']}">Ajouter</button><span class="deja" role="status"></span>
   </div>""" for x in C.PELUCHES)
     # 06/12 (précision) : caché tant que le jeu n'est pas ajouté au panier ; il apparaît alors en fondu (assets/site.js)
-    return f"""<section class="fp" hidden aria-label="Peluches Pop’nDance"><h2>Ajoutez une peluche Pop’nDance</h2>
+    return f"""<section class="fp" hidden aria-label="Peluches Pop’nDance"><div class="rang-tete"><h2>Ajoutez une peluche Pop’nDance</h2>
+  <span class="rang-nav"><button type="button" data-rang="-1" aria-label="Précédentes">‹</button><button type="button" data-rang="1" aria-label="Suivantes">›</button></span></div>
   <p class="sous">Elle prend vie dans l’appli Pop’nDance : histoires, jeux et chansons. Livrée dans le même colis.</p>
-  <div class="fp-g">{cartes}</div></section>"""
+  <div class="fp-g rang-h">{cartes}</div></section>"""
 
 
 def produit(p):

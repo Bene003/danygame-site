@@ -62,23 +62,34 @@
   }
 
   // Le bloc des peluches : seulement s'il y a au moins un jeu dans le panier.
+  // 06/12 : les recommandations (autres jeux en vente + les 5 peluches) sur UNE rangée horizontale qui défile au doigt.
+  // Seulement s'il y a au moins un jeu dans le panier.
   function blocPeluches(art) {
     if (!Object.keys(art).some(function (k) { return !estPeluche(k); })) return "";
+    var jeux = Object.keys(CAT).filter(function (k) { return !estPeluche(k) && CAT[k].stock && !art[k]; });
     var pel = Object.keys(CAT).filter(estPeluche);
-    if (!pel.length) return "";
+    if (!pel.length && !jeux.length) return "";
     var px = PEL ? (PEL.avant ? '<s>' + argent(PEL.avant) + "</s> " : "") + "<b>" + argent(PEL.prix) + "</b>" : "";
-    return '<div class="p-pel" id="peluches"><h2>Ajoutez une peluche Pop’nDance</h2>' +
-      '<p class="sous">Elle prend vie dans l’appli Pop’nDance : histoires, jeux et chansons. Livrée dans le même colis.</p><div class="p-pel-g">' +
-      pel.map(function (k) {
-        var c = CAT[k], deja = art[k] ? '<span class="deja">✓ ' + art[k] + " dans le panier</span>" : "";
-        // 06/12 (l'utilisateur) : la peluche seule tant qu'elle n'est pas dans le panier ; dès qu'elle y est, la 2e photo
-        // de sa fiche Pop’nDance (avec un enfant), en fondu court ; retirée du panier, elle redevient seule.
-        var avec = !!(art[k] && c.photo);
-        return '<div class="p-pel-c"><img' + (avec ? ' class="ph' + (fondu === k ? " fondu" : "") + '"' : "") + ' src="' + esc(avec ? c.photo : c.image) +
-          '" alt="" width="120" height="120" loading="lazy"><b>' + esc(c.nom.replace(/^Peluche /, "")) +
-          "</b><small>" + esc(c.titre || "") + "</small>" + (px ? '<span class="px">' + px + "</span>" : "") +
-          '<button type="button" class="btn rose petit" data-ajout="' + esc(k) + '">Ajouter</button>' + deja + "</div>";
-      }).join("") + "</div></div>";
+    var cartesJeux = jeux.map(function (k) {
+      var c = CAT[k];
+      return '<div class="p-pel-c jeu"><img src="' + esc(c.image) + '" alt="" width="120" height="120" loading="lazy"><b>' + esc(c.nom) +
+        '</b><small>Jeu de société</small><span class="px"><b>' + argent(c.prix) + "</b></span>" +
+        '<button type="button" class="btn petit" data-ajout="' + esc(k) + '">Ajouter</button></div>';
+    });
+    var cartesPel = pel.map(function (k) {
+      var c = CAT[k], deja = art[k] ? '<span class="deja">✓ ' + art[k] + " dans le panier</span>" : "";
+      // 06/12 (l'utilisateur) : la peluche seule tant qu'elle n'est pas dans le panier ; dès qu'elle y est, la 2e photo
+      // de sa fiche Pop’nDance (avec un enfant), en fondu court ; retirée du panier, elle redevient seule.
+      var avec = !!(art[k] && c.photo);
+      return '<div class="p-pel-c"><img' + (avec ? ' class="ph' + (fondu === k ? " fondu" : "") + '"' : "") + ' src="' + esc(avec ? c.photo : c.image) +
+        '" alt="" width="120" height="120" loading="lazy"><b>' + esc(c.nom.replace(/^Peluche /, "")) +
+        "</b><small>" + esc(c.titre || "") + "</small>" + (px ? '<span class="px">' + px + "</span>" : "") +
+        '<button type="button" class="btn rose petit" data-ajout="' + esc(k) + '">Ajouter</button>' + deja + "</div>";
+    });
+    return '<div class="p-pel" id="peluches"><div class="rang-tete"><h2>Complétez votre commande</h2>' +
+      '<span class="rang-nav"><button type="button" data-rang="-1" aria-label="Précédents">‹</button><button type="button" data-rang="1" aria-label="Suivants">›</button></span></div>' +
+      '<p class="sous">Les peluches Pop’nDance prennent vie dans l’appli : histoires, jeux et chansons. Tout part dans le même colis.</p>' +
+      '<div class="p-pel-g rang-h">' + cartesPel.concat(cartesJeux).join("") + "</div></div>";
   }
 
   function bientot() {

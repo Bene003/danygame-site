@@ -97,6 +97,15 @@
     });
   }
 
+  // 06/12 : flèches ‹ › des rangées horizontales (ordinateur) : une carte à la fois. Délégué : marche aussi dans le
+  // panier, qui redessine son contenu.
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rang]"); if (!b) return;
+    var bloc = b.closest(".fp, .p-pel"), r = bloc && bloc.querySelector(".rang-h"); if (!r || !r.firstElementChild) return;
+    var pas = r.firstElementChild.getBoundingClientRect().width + 10;
+    r.scrollBy({ left: (+b.dataset.rang) * pas, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+
   // galerie de la fiche produit
   document.querySelectorAll("[data-galerie]").forEach(function (g) {
     var grandes = g.querySelectorAll(".g"), vigs = g.querySelectorAll(".vig");
