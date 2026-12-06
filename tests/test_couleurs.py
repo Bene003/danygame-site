@@ -185,6 +185,8 @@ class TestCarte(unittest.TestCase):
         self.assertIn('enPanne("Votre navigateur ne peut pas afficher la carte.")', self.t)
         self.assertIn("data-reessayer", self.t)
         self.assertIn("clearTimeout(veille);", self.t)
+        # jamais de fausse panne : onglet caché (rien n'est dessiné) ou style déjà reçu (tuiles lentes) → on patiente
+        self.assertIn("if (document.hidden || carte.isStyleLoaded()) return surveiller();", self.t)
 
     def test_geocodage_de_secours(self):
         csv = "Nom,Adresse,Ville,Latitude,Longitude,Description,Jeux\nDep A,1 Rue X,Laval,,,,\nDep B,2 Rue Y,Laval,,,,\n"

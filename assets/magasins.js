@@ -116,7 +116,16 @@
       enPanne("Votre navigateur ne peut pas afficher la carte.");
       return;
     }
-    var veille = setTimeout(function () { if (!prete) enPanne("La carte ne répond pas pour le moment."); }, DELAI_CARTE_MS);
+    // Veille de 15 s. Un onglet caché ne dessine rien (la carte attend d'être vue) et un style déjà reçu veut dire que
+    // seules les tuiles traînent : dans ces deux cas, on patiente au lieu d'afficher une fausse panne.
+    var veille;
+    (function surveiller() {
+      veille = setTimeout(function () {
+        if (prete || carte === null) return;
+        if (document.hidden || carte.isStyleLoaded()) return surveiller();
+        enPanne("La carte ne répond pas pour le moment.");
+      }, DELAI_CARTE_MS);
+    })();
     carte.on("error", function (e) { if (!prete && !(e && e.sourceId)) {   // le style lui-même (pas une tuile isolée)
        clearTimeout(veille); enPanne("Le fond de carte n’a pas pu se charger."); } });
     carte.addControl(new ml.NavigationControl({ showCompass: false }), "top-left");
