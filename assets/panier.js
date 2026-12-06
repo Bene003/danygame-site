@@ -43,7 +43,8 @@
     var total = 0;
     var h = cles.map(function (k) {
       var c = CAT[k], s = prixDe(k) * art[k]; total += s;
-      return '<div class="p-art" data-k="' + esc(k) + '"><img src="' + esc(c.image) + '" alt="" width="84" height="84">' +
+      // 06/12 (l'utilisateur) : une peluche montre aussi sur sa ligne la 2e photo de sa fiche Pop’nDance (avec un enfant)
+      return '<div class="p-art" data-k="' + esc(k) + '"><img' + (c.photo ? ' class="ph"' : "") + ' src="' + esc(c.photo || c.image) + '" alt="" width="84" height="84">' +
         "<div><h3>" + esc(c.nom) + "</h3><div class=\"qte\"><button type=\"button\" data-a=\"-\" aria-label=\"Moins\">−</button><span>" + art[k] +
         '</span><button type="button" data-a="+" aria-label="Plus">+</button></div></div>' +
         '<div><b>' + argent(s) + '</b><br><button class="lien" type="button" data-a="x">Retirer</button></div></div>';

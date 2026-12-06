@@ -192,6 +192,7 @@ p { margin: 0 0 1em; }
 .panier { padding-bottom: 56px; }
 .p-art { display: grid; grid-template-columns: 84px 1fr auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--ligne); }
 .p-art img { width: 84px; height: 84px; object-fit: contain; }
+.p-art img.ph { object-fit: cover; border-radius: 12px; }   /* photo d'une peluche avec un enfant */
 .p-art h3 { margin: 0 0 6px; font-size: 18px; }
 .p-art .qte button { height: 38px; width: 38px; }
 .p-art .qte span { min-width: 28px; text-align: center; font-weight: 700; }

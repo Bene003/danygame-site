@@ -109,6 +109,8 @@ class TestPanier(unittest.TestCase):
         self.assertIn("PEL = d.peluche", p)                                  # prix donné par le serveur
         self.assertIn("estPeluche(k) && PEL ? PEL.prix : CAT[k].prix", p)
         self.assertIn("esc(c.photo || c.image)", p)
+        self.assertEqual(p.count("esc(c.photo || c.image)"), 2)               # le bloc ET la ligne du panier (06/12)
+        self.assertIn(".p-art img.ph { object-fit: cover;", lire("assets/site.css"))
         self.assertIn('href="/panier/#peluches"', lire("produit/dragonsdeal/index.html"))
         # la quantité du panier reste visible (.qte > span cache l'étiquette « Quantité » de la fiche, pas ce nombre)
         self.assertIn(".p-art .qte > span { position: static; left: auto; }", lire("assets/site.css"))
