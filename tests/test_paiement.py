@@ -17,8 +17,9 @@ class TestConfig(unittest.TestCase):
 
     def test_catalogue(self):
         cat = js('print(JSON.stringify(require("./_catalogue.js").CATALOGUE))')
-        self.assertEqual(sorted(cat), ["dragonsdeal", "miss-cucaracha", "poulet-bbq", "runner-100"])
-        self.assertTrue(all(v["prix"] == 1895 for v in cat.values()))
+        jeux = {k: v for k, v in cat.items() if v.get("type") != "peluche"}
+        self.assertEqual(sorted(jeux), ["dragonsdeal", "miss-cucaracha", "poulet-bbq", "runner-100"])
+        self.assertTrue(all(v["prix"] == 1895 for v in jeux.values()))
         self.assertFalse(cat["poulet-bbq"]["stock"])
 
 
@@ -107,7 +108,7 @@ print(JSON.stringify({{ statut: r.statut, corps: r.corps, appels: APPELS, erreur
 
     def test_get_dit_ferme_sans_cle(self):
         r = self.appel("GET", CLES)
-        self.assertEqual(r["corps"], {"ouvert": False, "cle": None})
+        self.assertEqual(r["corps"], {"ouvert": False, "cle": None, "peluche": {"prix": 2495, "avant": None}})   # promo non confirmée : prix habituel
 
     def test_merci_refuse_un_identifiant_bizarre(self):
         r = self.appel("GET", CLES, '{ session_id: "../../v1/charges" }')

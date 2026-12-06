@@ -195,6 +195,20 @@ p { margin: 0 0 1em; }
 .p-art h3 { margin: 0 0 6px; font-size: 18px; }
 .p-art .qte button { height: 38px; width: 38px; }
 .p-art .qte span { min-width: 28px; text-align: center; font-weight: 700; }
+.p-art .qte > span { position: static; left: auto; }   /* 05/12 : la quantité du panier était cachée par .qte > span (fiche) */
+/* 05/12 : peluches proposées dans le panier */
+.p-pel { margin: 22px 0 6px; padding: 18px; border-radius: 18px; background: #fde8ef; color: var(--encre); }
+.p-pel h2 { margin: 0 0 4px; font-size: 20px; color: var(--encre); }
+.p-pel .sous { margin: 0 0 14px; color: var(--encre2); font-size: 14px; }
+.p-pel-g { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.p-pel-c { background: #fff; border-radius: 14px; padding: 10px 8px 12px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; min-width: 0; }
+.p-pel-c img { width: 96px; height: 96px; object-fit: contain; }
+.p-pel-c small { color: var(--encre2); font-size: 12px; line-height: 1.25; }
+.p-pel-c .px { color: #c23b6c; font-size: 14px; }
+.p-pel-c .px s { color: #8a7f74; font-weight: 400; }
+.p-pel-c .btn.petit { padding: 7px 14px; font-size: 14px; margin-top: 4px; }
+.p-pel-c .deja { font-size: 12px; color: #2e7d4f; font-weight: 700; }
+.avec-peluche { color: #c23b6c; font-weight: 700; }
 .p-tot { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 18px 0; }
 .p-tot .g { font-weight: 800; font-size: 20px; color: var(--creme); }
 .p-tot .note { grid-column: 1 / -1; color: var(--doux); font-size: 14px; }
@@ -252,6 +266,7 @@ p { margin: 0 0 1em; }
   .vgrille, .liste { grid-template-columns: 1fr; }
   .grille.trois { grid-template-columns: repeat(2, 1fr); }
   .p-art { grid-template-columns: 64px 1fr; }
+  .p-pel-g { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .p-art img { width: 64px; height: 64px; }
   .p-art > :last-child { grid-column: 2; }
 }

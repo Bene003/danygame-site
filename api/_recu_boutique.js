@@ -18,6 +18,14 @@ function quandTexte(secondes) {
   }
 }
 
+// « 2 jeux + 1 peluche » : ce que le colis doit contenir (05/12 : les peluches Pop’nDance partent avec les jeux).
+function aExpedier(articles) {
+  let jeux = 0, peluches = 0;
+  (articles || []).forEach((a) => { if (/^peluche-/.test(String(a.id || ""))) peluches += a.qte || 0; else jeux += a.qte || 0; });
+  return [jeux && `${jeux} jeu${jeux > 1 ? "x" : ""}`, peluches && `${peluches} peluche${peluches > 1 ? "s" : ""} Pop’nDance`]
+    .filter(Boolean).join(" + ") || "—";
+}
+
 function recuBoutique({ commande: c, recu, paiement, recuStripe, quand }) {
   const taxes = (c.taxes || []).reduce((s, t) => s + (t.montant || 0), 0);
   const lienStripe = paiement ? "https://dashboard.stripe.com/payments/" + encodeURIComponent(paiement) : "";
@@ -25,6 +33,7 @@ function recuBoutique({ commande: c, recu, paiement, recuStripe, quand }) {
     ["Date", quandTexte(quand || c.date)],
     ["Commande", c.numero],
     ["Articles", (c.articles || []).map((a) => `${a.qte} × ${a.nom}`).join(", ")],
+    ["À expédier", aExpedier(c.articles)],
     ["Sous-total", dollars(c.sous_total)],
     ["Livraison", c.livraison ? dollars(c.livraison) : "gratuite"],
     ["Taxes", dollars(taxes)],
@@ -47,4 +56,4 @@ ${liens.length ? `<p style="margin:10px 0 0">${liens.map((l) => `<a href="${esc(
   return { sujet: `🧾 Reçu boutique · commande ${c.numero} · ${dollars(c.total)}`, html, texte };
 }
 
-module.exports = { BOUTIQUE, recuBoutique, quandTexte };
+module.exports = { BOUTIQUE, recuBoutique, quandTexte, aExpedier };

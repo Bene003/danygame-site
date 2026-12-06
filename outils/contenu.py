@@ -119,7 +119,8 @@ PRODUITS = [
     },
 ]
 
-# Les peluches Pop’nDance : présentées dans la boutique, SANS vente ici (bouton vers leur fiche sur popndance.com).
+# Les peluches Pop’nDance : présentées dans la boutique (bouton vers leur fiche sur popndance.com) et, depuis le 05/12,
+# proposées dans le panier Dany Game pour être achetées avec un jeu (même paiement, même colis).
 # 19,99 $ (prix habituel 24,95 $, vrai prix ordinaire confirmé par l'utilisateur le 04/12).
 PELUCHES = [
     {"id": "toby", "nom": "Toby", "titre": "le chercheur de trésors", "img": "peluche-toby", "fond": "#efe2d2"},

@@ -3,12 +3,15 @@
 //  POST /api/paiement { articles }     → { clientSecret, cle } ; 503 { erreur: "bientot" } tant que la vente est fermée
 //  GET  /api/paiement?session_id=…     → { statut, numero } pour la page de remerciement (sessions Dany Game seulement)
 // Les prix et le stock viennent de api/_catalogue.js, JAMAIS du navigateur. Chaque session porte metadata.boutique=danygame.
+// 05/12 : les peluches Pop’nDance s'achètent aussi ici, avec les jeux (même session, même colis). Leur prix suit la promo
+// réelle de Pop’nDance (api/_peluches.js) ; metadata.peluches = nombre de peluches (pour le compteur de la promo).
 // Variables Vercel : STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_TAXES=1 (Stripe Tax, même réglage que Pop’nDance).
 const crypto = require("crypto");
 const { fetchReessai } = require("./_reessai.js");
 const { CATALOGUE } = require("./_catalogue.js");
 const CONFIG = require("./_config.js");
 const { frais } = require("./_livraison.js");
+const PELUCHES = require("./_peluches.js");
 
 async function stripe(chemin, params, methode = "POST") {
   const corps = params ? new URLSearchParams(params).toString() : undefined;
@@ -37,10 +40,13 @@ function nettoyer(brut) {
   return articles.length ? { articles } : { erreur: "panier vide" };
 }
 
-// Les paramètres de la session Stripe (fonction pure, testée).
-function parametres(articles, hote, taxes) {
+const estPeluche = (id) => CATALOGUE[id] && CATALOGUE[id].type === "peluche";
+
+// Les paramètres de la session Stripe (fonction pure, testée). promo : la promo Pop’nDance est-elle active (peluches).
+function parametres(articles, hote, taxes, promo = false) {
   const L = CONFIG.LIVRAISON;
-  const sousTotal = articles.reduce((s, a) => s + CATALOGUE[a.id].prix * a.qte, 0);
+  const prix = (id) => PELUCHES.prixDe(CATALOGUE[id], promo);
+  const sousTotal = articles.reduce((s, a) => s + prix(a.id) * a.qte, 0);   // jeux + peluches, avant taxes
   const port = frais(sousTotal);                       // 3,99 $ sous 30 $, 0 $ dès 30 $ (avant taxes)
   const p = {
     mode: "payment",
@@ -54,6 +60,7 @@ function parametres(articles, hote, taxes) {
     "phone_number_collection[enabled]": "true",
     "metadata[boutique]": CONFIG.BOUTIQUE,
     "metadata[panier]": articles.map((a) => `${a.id}-${a.qte}`).join("."),
+    "metadata[peluches]": String(articles.filter((a) => estPeluche(a.id)).reduce((t, a) => t + a.qte, 0)),
     "payment_intent_data[metadata][boutique]": CONFIG.BOUTIQUE,
     "payment_intent_data[description]": "Dany Game Collection",
     expires_at: String(Math.floor(Date.now() / 1000) + 3600),
@@ -67,9 +74,11 @@ function parametres(articles, hote, taxes) {
     const c = CATALOGUE[a.id];
     p[`line_items[${i}][quantity]`] = String(a.qte);
     p[`line_items[${i}][price_data][currency]`] = "cad";
-    p[`line_items[${i}][price_data][unit_amount]`] = String(c.prix);
+    p[`line_items[${i}][price_data][unit_amount]`] = String(prix(a.id));
     p[`line_items[${i}][price_data][product_data][name]`] = c.nom;
-    p[`line_items[${i}][price_data][product_data][description]`] = "Jeu de société Dany Game Collection";
+    p[`line_items[${i}][price_data][product_data][description]`] = estPeluche(a.id)
+      ? "Peluche Pop’nDance : elle prend vie dans l’appli (code QR sur l’étiquette)" : "Jeu de société Dany Game Collection";
+    if (estPeluche(a.id)) p[`line_items[${i}][price_data][product_data][metadata][type]`] = "peluche";
     p[`line_items[${i}][price_data][product_data][metadata][id]`] = a.id;
     p[`line_items[${i}][price_data][product_data][metadata][boutique]`] = CONFIG.BOUTIQUE;
     if (taxes) p[`line_items[${i}][price_data][tax_behavior]`] = "exclusive";
@@ -90,7 +99,12 @@ module.exports = async (req, res) => {
       const nb = String(s.metadata.panier || "").split(".").reduce((t, x) => t + (parseInt(x.split("-").pop(), 10) || 0), 0);
       return res.json({ statut: s.status, numero: "DG-" + s.id.slice(-8).toUpperCase(), nb, valeur: (s.amount_subtotal || 0) / 100 });
     }
-    if (req.method === "GET") return res.json({ ouvert, cle: ouvert ? process.env.STRIPE_PUBLISHABLE_KEY : null });
+    if (req.method === "GET") {
+      const promo = await PELUCHES.promoActive();     // le prix des peluches à afficher dans le panier
+      const exemple = Object.values(CATALOGUE).find((c) => c.type === "peluche");
+      return res.json({ ouvert, cle: ouvert ? process.env.STRIPE_PUBLISHABLE_KEY : null,
+        peluche: exemple ? { prix: PELUCHES.prixDe(exemple, promo), avant: promo ? exemple.prix : null } : null });
+    }
     if (req.method !== "POST") return res.status(405).json({ erreur: "méthode" });
     if (!ouvert) return res.status(503).json({ erreur: "bientot" });
 
@@ -98,7 +112,8 @@ module.exports = async (req, res) => {
     const n = nettoyer(corps.articles);
     if (n.erreur) return res.status(400).json({ erreur: n.erreur });
     const hote = "https://" + (req.headers["x-forwarded-host"] || req.headers.host);
-    const p = parametres(n.articles, hote, ["1", "true"].includes(String(process.env.STRIPE_TAXES || "").trim().toLowerCase()));
+    const promo = n.articles.some((a) => estPeluche(a.id)) ? await PELUCHES.promoActive() : false;
+    const p = parametres(n.articles, hote, ["1", "true"].includes(String(process.env.STRIPE_TAXES || "").trim().toLowerCase()), promo);
     let s;
     try {
       s = await stripe("checkout/sessions", p);

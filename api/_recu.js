@@ -12,23 +12,28 @@ function jour(ts) {
 
 const ETAPES = [
   "Nous préparons votre colis et le remettons à Postes Canada dans un délai de 24 à 48 heures ouvrables (du lundi au vendredi).",
-  "Vous recevez votre numéro de suivi par courriel dès que votre jeu quitte notre entrepôt.",
+  "Vous recevez votre numéro de suivi par courriel dès que votre colis quitte notre entrepôt.",
   "Le transport prend généralement 2 à 5 jours ouvrables au Québec. Bonne partie!",
 ];
 
+// 05/12 : une commande peut contenir des peluches Pop’nDance (id « peluche-… ») : libellé et étape de plus.
+const estPeluche = (a) => /^peluche-/.test(String((a && a.id) || ""));
+const ETAPE_PELUCHE = "Pour votre peluche Pop’nDance : à l’arrivée, scannez le code QR de son étiquette. Elle prend vie dans l’appli (histoires, jeux et chansons).";
+
 function construire({ commande: c, site, entreprise }) {
   const S = String(site || "").replace(/\/$/, "");
+  const etapesCmd = (c.articles || []).some(estPeluche) ? ETAPES.concat([ETAPE_PELUCHE]) : ETAPES;
   const sujet = `Votre reçu Dany Game Collection · commande ${c.numero}`;
   const lignes = (c.articles || []).map((a) => `
       <tr><td style="padding:12px 0;border-bottom:1px solid #3a362e;color:#fff8e7;font-size:16px;font-weight:700">${esc(a.nom)}
-        <div style="font-size:13px;font-weight:400;color:#b9b0a0">Jeu de société · Qté ${a.qte}</div></td>
+        <div style="font-size:13px;font-weight:400;color:#b9b0a0">${estPeluche(a) ? "Peluche Pop’nDance" : "Jeu de société"} · Qté ${a.qte}</div></td>
       <td style="padding:12px 0;border-bottom:1px solid #3a362e;text-align:right;color:#fff8e7;font-weight:700;white-space:nowrap">${argent(a.total)}</td></tr>`).join("");
   const ligne = (lib, val, fort) => `<tr><td style="padding:5px 0;color:${fort ? "#fff8e7" : "#b9b0a0"};font-size:${fort ? 18 : 15}px;font-weight:${fort ? 800 : 500}">${esc(lib)}</td>
       <td style="padding:5px 0;text-align:right;color:${fort ? "#eea81f" : "#fff8e7"};font-size:${fort ? 20 : 15}px;font-weight:${fort ? 800 : 600};white-space:nowrap">${val}</td></tr>`;
   const totaux = [ligne("Sous-total", argent(c.sous_total)), ligne("Livraison", c.livraison ? argent(c.livraison) : "Gratuite")]
     .concat((c.taxes || []).map((x) => ligne(x.nom || "Taxes", argent(x.montant)))).join("") +
     `<tr><td colspan="2" style="padding:6px 0"><div style="height:2px;background:#eea81f"></div></td></tr>` + ligne("Total payé", argent(c.total), true);
-  const etapes = ETAPES.map((e, i) => `<tr><td style="width:34px;vertical-align:top;padding:6px 0"><div style="width:26px;height:26px;border-radius:50%;background:#eea81f;color:#1a1408;font-weight:800;font-size:13px;line-height:26px;text-align:center">${i + 1}</div></td>
+  const etapes = etapesCmd.map((e, i) => `<tr><td style="width:34px;vertical-align:top;padding:6px 0"><div style="width:26px;height:26px;border-radius:50%;background:#eea81f;color:#1a1408;font-weight:800;font-size:13px;line-height:26px;text-align:center">${i + 1}</div></td>
       <td style="padding:6px 0 6px 6px;color:#ece6da;font-size:15px;line-height:1.45">${esc(e)}</td></tr>`).join("");
   const numeros = [entreprise.tps && `TPS ${esc(entreprise.tps)}`, entreprise.tvq && `TVQ ${esc(entreprise.tvq)}`].filter(Boolean);
   const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -70,10 +75,10 @@ function construire({ commande: c, site, entreprise }) {
     `Sous-total : ${argent(c.sous_total)}`, `Livraison : ${c.livraison ? argent(c.livraison) : "gratuite"}`,
     ...(c.taxes || []).map((x) => `${x.nom || "Taxes"} : ${argent(x.montant)}`), `Total payé : ${argent(c.total)}`, "",
     ...(c.adresse && c.adresse.length ? ["Livré à :", ...c.adresse, ""] : []),
-    "Et maintenant?", ...ETAPES.map((e, i) => `${i + 1}. ${e}`), ...(c.session ? [`Suivre ma commande : ${S}/suivi/?s=${encodeURIComponent(c.session)}`] : []), "",
+    "Et maintenant?", ...etapesCmd.map((e, i) => `${i + 1}. ${e}`), ...(c.session ? [`Suivre ma commande : ${S}/suivi/?s=${encodeURIComponent(c.session)}`] : []), "",
     "Une question? Répondez simplement à ce courriel.", `Politique de retour : ${S}/politique-de-retour/`, "",
     `Dany Game Collection · ${entreprise.nom}`, entreprise.adresse, ...(numeros.length ? [`Numéros de taxes : ${numeros.join(" · ")}`] : [])].join("\n");
   return { sujet, html, texte };
 }
 
-module.exports = { construire, argent };
+module.exports = { construire, argent, estPeluche };

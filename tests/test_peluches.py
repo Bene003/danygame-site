@@ -1,0 +1,140 @@
+"""05/12 : les peluches Pop’nDance proposées avec les jeux et achetées dans le MÊME paiement Dany Game.
+Prix fixé par le serveur et qui suit la VRAIE promo de Pop’nDance (19,99 $ si active, sinon 24,95 $, et 24,95 $ si le
+compteur ne répond pas) ; livraison sur le sous-total jeux + peluches ; reçus client et boutique."""
+import unittest
+from urllib.parse import parse_qs
+
+from aide import js, lire
+from test_parcours import CLES, OUVERTE
+
+PEL = ["peluche-bamboo", "peluche-bongo", "peluche-leon", "peluche-missbella", "peluche-toby"]
+
+
+def faux_fetch(actif):
+    """Faux réseau : le compteur Pop’nDance répond `actif` (ou tombe si None) ; Stripe note la session créée."""
+    promo = "Promise.reject(new Error('réseau'))" if actif is None else \
+        "Promise.resolve({ ok: true, status: 200, headers: { get: function () { return null; } }, json: function () { return Promise.resolve({ actif: %s }); } })" % ("true" if actif else "false")
+    return r"""function (url, o) {
+  o = o || {}; APPELS.push({ url: String(url), corps: o.body || "" });
+  if (/popndance\.com\/api\/promo/.test(url)) return %s;
+  var d = /checkout\/sessions$/.test(url) ? { id: "cs_test_x", client_secret: "cs_test_secret" } : {};
+  return Promise.resolve({ ok: true, status: 200, headers: { get: function () { return null; } }, json: function () { return Promise.resolve(d); } });
+}""" % promo
+
+
+def payer(articles, actif):
+    r = js("""var r = faux_res();
+var x = attendre(require("./paiement.js")({ method: "POST", headers: { host: "x.app" }, body: { articles: %s } }, r));
+print(JSON.stringify({ statut: r.statut, appels: APPELS, e: x.e || null }))""" % articles, env=CLES,
+           remplacer={"_config.js": OUVERTE}, fetch=faux_fetch(actif))
+    stripe = [a for a in r["appels"] if "api.stripe.com" in a["url"]]
+    return r, ({k: v[0] for k, v in parse_qs(stripe[0]["corps"]).items()} if stripe else None)
+
+
+class TestCatalogue(unittest.TestCase):
+    def test_cinq_peluches(self):
+        cat = js('print(JSON.stringify(require("./_catalogue.js").CATALOGUE))')
+        self.assertEqual(sorted(k for k, v in cat.items() if v.get("type") == "peluche"), PEL)
+        for k in PEL:
+            self.assertEqual((cat[k]["prix"], cat[k]["promo"], cat[k]["stock"]), (2495, 1999, True), k)
+            self.assertTrue(cat[k]["nom"].startswith("Peluche "))
+        self.assertIn('"peluche-toby"', lire("assets/catalogue.js"))          # le panier les connaît aussi
+
+    def test_prix_selon_la_promo(self):
+        r = js("""var P = require("./_peluches.js"), C = require("./_catalogue.js").CATALOGUE;
+print(JSON.stringify([P.prixDe(C["peluche-toby"], true), P.prixDe(C["peluche-toby"], false), P.prixDe(C["dragonsdeal"], true)]))""")
+        self.assertEqual(r, [1999, 2495, 1895])                              # un jeu ne change jamais de prix
+
+    def test_promo_lue_et_jamais_supposee(self):
+        def lu(reponse):
+            return js("""var P = require("./_peluches.js"); P.oublier();
+var x = attendre(P.promoActive(function () { return %s; })); print(JSON.stringify(x.v))""" % reponse)
+        ok = "Promise.resolve({ ok: true, json: function () { return Promise.resolve(%s); } })"
+        self.assertTrue(lu(ok % "{ actif: true, restantes: 94 }"))
+        self.assertFalse(lu(ok % "{ actif: false, palier: 3 }"))             # promo finie → 24,95 $
+        self.assertFalse(lu(ok % "{}"))
+        self.assertFalse(lu("Promise.resolve({ ok: false, status: 503 })"))  # compteur indisponible
+        self.assertFalse(lu("Promise.reject(new Error('réseau'))"))
+
+
+class TestPaiement(unittest.TestCase):
+    def test_un_jeu_et_une_peluche_promo(self):
+        r, p = payer('[{ id: "dragonsdeal", qte: 1 }, { id: "peluche-toby", qte: 1, prix: 1 }]', actif=True)
+        self.assertEqual(r["statut"], 200, r)
+        self.assertEqual(p["line_items[1][price_data][unit_amount]"], "1999")   # le prix du navigateur (1) est ignoré
+        self.assertEqual(p["line_items[1][price_data][product_data][name]"], "Peluche Toby")
+        self.assertEqual(p["line_items[1][price_data][product_data][metadata][type]"], "peluche")
+        self.assertIn("Pop’nDance", p["line_items[1][price_data][product_data][description]"])
+        self.assertEqual(p["metadata[boutique]"], "danygame")
+        self.assertEqual(p["metadata[panier]"], "dragonsdeal-1.peluche-toby-1")
+        self.assertEqual(p["metadata[peluches]"], "1")
+        self.assertEqual(p["shipping_options[0][shipping_rate_data][fixed_amount][amount]"], "0")   # 38,94 $ ≥ 30 $
+
+    def test_promo_finie_ou_injoignable(self):
+        for actif in (False, None):
+            r, p = payer('[{ id: "peluche-bongo", qte: 2 }]', actif=actif)
+            self.assertEqual(r["statut"], 200, actif)
+            self.assertEqual(p["line_items[0][price_data][unit_amount]"], "2495", actif)
+            self.assertEqual(p["metadata[peluches]"], "2")
+
+    def test_sans_peluche_pas_d_appel_a_popndance(self):
+        r, p = payer('[{ id: "runner-100", qte: 1 }]', actif=True)
+        self.assertFalse([a for a in r["appels"] if "popndance" in a["url"]])
+        self.assertEqual(p["metadata[peluches]"], "0")
+
+    def test_livraison_mixte(self):
+        def port(articles, promo):
+            return js('print(JSON.stringify(require("./paiement.js").parametres(%s, "https://x", false, %s)["shipping_options[0][shipping_rate_data][fixed_amount][amount]"]))'
+                      % (articles, "true" if promo else "false"))
+        self.assertEqual(port('[{id:"peluche-toby",qte:1}]', True), "399")                        # 19,99 $ seule
+        self.assertEqual(port('[{id:"dragonsdeal",qte:1},{id:"peluche-toby",qte:1}]', True), "0")  # 38,94 $
+        self.assertEqual(port('[{id:"peluche-toby",qte:1}]', False), "399")                       # 24,95 $
+        r = js('var L = require("./_livraison.js"); print(JSON.stringify([L.frais(2999), L.frais(3000), L.frais(3894)]))')
+        self.assertEqual(r, [399, 0, 0])
+
+    def test_quantite_bornee(self):
+        n = js('print(JSON.stringify(require("./paiement.js").nettoyer([{"id":"peluche-leon","qte":50}])))')
+        self.assertEqual(n, {"articles": [{"id": "peluche-leon", "qte": 10}]})
+
+
+class TestPanier(unittest.TestCase):
+    def test_bloc_dans_le_panier(self):
+        p = lire("assets/panier.js")
+        self.assertIn("if (!Object.keys(art).some(function (k) { return !estPeluche(k); })) return \"\";", p)   # seulement avec un jeu
+        self.assertIn('id="peluches"', p)
+        self.assertIn("data-ajout", p)
+        self.assertIn("PEL = d.peluche", p)                                  # prix donné par le serveur
+        self.assertIn("estPeluche(k) && PEL ? PEL.prix : CAT[k].prix", p)
+        self.assertIn('href="/panier/#peluches"', lire("produit/dragonsdeal/index.html"))
+        # la quantité du panier reste visible (.qte > span cache l'étiquette « Quantité » de la fiche, pas ce nombre)
+        self.assertIn(".p-art .qte > span { position: static; left: auto; }", lire("assets/site.css"))
+
+
+COMMANDE = """{ numero: "DG-ABCD1234", session: "cs_test_x", date: 1796400000, prenom: "Alex", nom: "Alex T", courriel: "c@example.com",
+  articles: [{ id: "dragonsdeal", nom: "Dragons Deal", qte: 1, total: 1895 }, { id: "peluche-toby", nom: "Peluche Toby", qte: 2, total: 3998 }],
+  sous_total: 5893, livraison: 0, taxes: [{ nom: "TPS 5 %", montant: 295 }], total: 6188, adresse: ["Alex T", "1 rue Test"] }"""
+
+
+class TestRecus(unittest.TestCase):
+    def test_recu_client(self):
+        r = js("""var R = require("./_recu.js"); var x = R.construire({ commande: %s, site: "https://x", entreprise: { nom: "Ready Go Game", adresse: "Qc" } });
+print(JSON.stringify(x))""" % COMMANDE)
+        self.assertIn("Peluche Pop’nDance · Qté 2", r["html"])
+        self.assertIn("Jeu de société · Qté 1", r["html"])
+        self.assertIn("scannez le code QR de son étiquette", r["html"])
+        self.assertIn("scannez le code QR de son étiquette", r["texte"])
+        self.assertIn("2 × Peluche Toby", r["texte"])
+
+    def test_recu_client_sans_peluche(self):
+        r = js("""var R = require("./_recu.js"); var c = %s; c.articles = c.articles.slice(0, 1);
+print(JSON.stringify(R.construire({ commande: c, site: "https://x", entreprise: { nom: "R", adresse: "Q" } }).texte))""" % COMMANDE)
+        self.assertNotIn("code QR", r)
+
+    def test_recu_boutique_a_expedier(self):
+        r = js("""var B = require("./_recu_boutique.js");
+print(JSON.stringify([B.aExpedier(%s.articles), B.aExpedier([{ id: "runner-100", qte: 2 }]), B.aExpedier([{ id: "peluche-leon", qte: 1 }])]))""" % COMMANDE)
+        self.assertEqual(r, ["1 jeu + 2 peluches Pop’nDance", "2 jeux", "1 peluche Pop’nDance"])
+
+
+if __name__ == "__main__":
+    unittest.main()

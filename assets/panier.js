@@ -1,12 +1,17 @@
 /* Panier en deux étapes : 1. le panier (quantités, total), 2. le paiement Stripe intégré dans la page.
    Les prix affichés viennent de assets/catalogue.js ; les prix réels sont fixés par le serveur (api/paiement.js).
-   Tant que la vente n'est pas ouverte (api/_config.js : VENTE_OUVERTE=false), le bouton annonce « bientôt ». */
+   Tant que la vente n'est pas ouverte (api/_config.js : VENTE_OUVERTE=false), le bouton annonce « bientôt ».
+   05/12 : dès qu'il y a un jeu dans le panier, un bloc propose les peluches Pop’nDance (même paiement, même colis).
+   Leur prix affiché vient du serveur (GET /api/paiement → peluche) : 19,99 $ seulement si la promo est confirmée. */
 (function () {
   "use strict";
   var CAT = window.DG_CATALOGUE || {}, P = window.DGPanier, LIV = window.DG_LIVRAISON || { prix: 399, gratuit_des: 3000 };
   var zone = document.querySelector("[data-panier]");
   if (!zone || !P) return;
   var liste = zone.querySelector(".p-liste"), pay = zone.querySelector(".p-paiement"), checkout = null, ouverte = null;
+  var PEL = null;                                   // { prix, avant } donné par le serveur ; null tant qu'il n'a pas répondu
+  var estPeluche = function (k) { return CAT[k] && CAT[k].type === "peluche"; };
+  var prixDe = function (k) { return estPeluche(k) && PEL ? PEL.prix : CAT[k].prix; };
   var argent = function (c) { return (c / 100).toLocaleString("fr-CA", { style: "currency", currency: "CAD" }); };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
 
@@ -37,12 +42,13 @@
     }
     var total = 0;
     var h = cles.map(function (k) {
-      var c = CAT[k], s = c.prix * art[k]; total += s;
+      var c = CAT[k], s = prixDe(k) * art[k]; total += s;
       return '<div class="p-art" data-k="' + esc(k) + '"><img src="' + esc(c.image) + '" alt="" width="84" height="84">' +
         "<div><h3>" + esc(c.nom) + "</h3><div class=\"qte\"><button type=\"button\" data-a=\"-\" aria-label=\"Moins\">−</button><span>" + art[k] +
         '</span><button type="button" data-a="+" aria-label="Plus">+</button></div></div>' +
         '<div><b>' + argent(s) + '</b><br><button class="lien" type="button" data-a="x">Retirer</button></div></div>';
     }).join("");
+    h += blocPeluches(art);
     var port = total >= LIV.gratuit_des ? 0 : LIV.prix, manque = LIV.gratuit_des - total;
     h += '<div class="p-livr">' + (port ? "Plus que <b>" + argent(manque) + "</b> d’achat et la livraison est <b>gratuite</b>."
         : "🎉 La livraison est <b>gratuite</b>.") + '<div class="barre"><i style="width:' + Math.min(100, total / LIV.gratuit_des * 100) + '%"></i></div></div>';
@@ -51,6 +57,22 @@
       '<button class="btn" type="button" data-payer>Continuer vers le paiement →</button><p class="etat" role="status"></p>';
     liste.innerHTML = avis + h;
     if (ouverte === false) bientot();
+  }
+
+  // Le bloc des peluches : seulement s'il y a au moins un jeu dans le panier.
+  function blocPeluches(art) {
+    if (!Object.keys(art).some(function (k) { return !estPeluche(k); })) return "";
+    var pel = Object.keys(CAT).filter(estPeluche);
+    if (!pel.length) return "";
+    var px = PEL ? (PEL.avant ? '<s>' + argent(PEL.avant) + "</s> " : "") + "<b>" + argent(PEL.prix) + "</b>" : "";
+    return '<div class="p-pel" id="peluches"><h2>Ajoutez une peluche Pop’nDance</h2>' +
+      '<p class="sous">Elle prend vie dans l’appli Pop’nDance : histoires, jeux et chansons. Livrée dans le même colis.</p><div class="p-pel-g">' +
+      pel.map(function (k) {
+        var c = CAT[k], deja = art[k] ? '<span class="deja">✓ ' + art[k] + " dans le panier</span>" : "";
+        return '<div class="p-pel-c"><img src="' + esc(c.image) + '" alt="" width="96" height="96" loading="lazy"><b>' + esc(c.nom.replace(/^Peluche /, "")) +
+          "</b><small>" + esc(c.titre || "") + "</small>" + (px ? '<span class="px">' + px + "</span>" : "") +
+          '<button type="button" class="btn rose petit" data-ajout="' + esc(k) + '">Ajouter</button>' + deja + "</div>";
+      }).join("") + "</div></div>";
   }
 
   function bientot() {
@@ -62,6 +84,13 @@
   liste.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     if (b.hasAttribute("data-payer")) return payer(b);
+    if (b.dataset.ajout) {
+      var q = P.lire(), id = b.dataset.ajout;
+      q[id] = Math.min(10, (parseInt(q[id], 10) || 0) + 1); P.garder(q);
+      if (window.dgSuivi) window.dgSuivi("panier", { id: id, nb: 1 });
+      if (P.majNb) P.majNb();
+      return rendre();
+    }
     var ligne = b.closest(".p-art"); if (!ligne) return;
     var p = P.lire(), k = ligne.dataset.k;
     if (b.dataset.a === "+") p[k] = Math.min(10, (p[k] || 0) + 1);
@@ -82,7 +111,7 @@
     b.disabled = true; etat.textContent = "Ouverture du paiement sécurisé…";
     var articles = Object.keys(art).map(function (k) { return { id: k, qte: art[k] }; });
     if (window.dgSuivi) window.dgSuivi("paiement", { nb: articles.reduce(function (s, a) { return s + a.qte; }, 0),
-      montant: articles.reduce(function (s, a) { return s + CAT[a.id].prix * a.qte; }, 0) / 100 });
+      montant: articles.reduce(function (s, a) { return s + prixDe(a.id) * a.qte; }, 0) / 100 });
     fetch("/api/paiement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ articles: articles }) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, statut: r.status, d: d }; }); })
       .then(function (x) {
@@ -102,7 +131,11 @@
   });
 
   // la vente est-elle ouverte ? (GET léger, sans créer de session Stripe)
-  fetch("/api/paiement").then(function (r) { return r.json(); }).then(function (d) { ouverte = !!d.ouvert; if (!ouverte) bientot(); })
-    .catch(function () {});
+  fetch("/api/paiement").then(function (r) { return r.json(); }).then(function (d) {
+    ouverte = !!d.ouvert;
+    if (d.peluche && d.peluche.prix) { PEL = d.peluche; rendre(); }
+    if (!ouverte) bientot();
+    if (location.hash === "#peluches") { var e = document.getElementById("peluches"); if (e) e.scrollIntoView({ block: "start" }); }
+  }).catch(function () {});
   rendre();
 })();

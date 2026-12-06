@@ -297,7 +297,7 @@ def produit(p):
         achat = f"""<form class="achat-f" data-produit="{p['slug']}">
   <div class="qte"><span>Quantité</span><button type="button" data-q="-" aria-label="Moins">−</button><input type="number" name="qte" value="1" min="1" max="10" inputmode="numeric" aria-label="Quantité"><button type="button" data-q="+" aria-label="Plus">+</button></div>
   <button class="btn" type="submit">Ajouter au panier</button>
-</form><p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a></p>"""
+</form><p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a><br><a class="avec-peluche" href="/panier/#peluches">🧸 Une peluche Pop’nDance avec ça ?</a></p>"""
     else:
         achat = '<p class="rupture-f"><b>En rupture de stock</b> · Bientôt de retour</p>'
     docs = "".join(f'<a class="doc" href="{u}" target="_blank" rel="noopener">{E(n)} (PDF)</a>' for n, u in p["documents"])
@@ -435,6 +435,12 @@ def erreur404():
 def catalogue_js():
     """Le catalogue côté serveur (prix et stock qui font foi pour le paiement), généré depuis contenu.py."""
     cat = {p["slug"]: {"nom": p["nom"], "prix": p["prix"], "stock": p["stock"], "image": f"/img/{p['img']}-480.webp"} for p in C.PRODUITS}
+    # 05/12 : les peluches Pop’nDance se vendent aussi ici, avec les jeux. « prix » = prix habituel (24,95 $) ;
+    # « promo » = prix de la promo des 100 premiers (19,99 $), appliqué par le SERVEUR seulement si la promo
+    # Pop’nDance est active au moment du paiement (api/_peluches.js).
+    for x in C.PELUCHES:
+        cat["peluche-" + x["id"]] = {"nom": f"Peluche {x['nom']}", "titre": x["titre"], "type": "peluche", "prix": C.PELUCHE_AVANT,
+                                     "promo": C.PELUCHE_PRIX, "stock": True, "image": f"/img/{x['img']}-480.webp"}
     ecrire("api/_catalogue.js", "// GÉNÉRÉ par outils/construire.py depuis outils/contenu.py — ne pas modifier à la main.\n"
            "// Prix en cents (CAD). stock=false : affiché « bientôt de retour », refusé au paiement.\n"
            f"const CATALOGUE = {json.dumps(cat, ensure_ascii=False, indent=2)};\nmodule.exports = {{ CATALOGUE }};\n")

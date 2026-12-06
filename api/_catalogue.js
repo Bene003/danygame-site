@@ -24,6 +24,51 @@ const CATALOGUE = {
     "prix": 1895,
     "stock": true,
     "image": "/img/cucaracha-2026-logo-qc-480.webp"
+  },
+  "peluche-toby": {
+    "nom": "Peluche Toby",
+    "titre": "le chercheur de trésors",
+    "type": "peluche",
+    "prix": 2495,
+    "promo": 1999,
+    "stock": true,
+    "image": "/img/peluche-toby-480.webp"
+  },
+  "peluche-bongo": {
+    "nom": "Peluche Bongo",
+    "titre": "le rythmé",
+    "type": "peluche",
+    "prix": 2495,
+    "promo": 1999,
+    "stock": true,
+    "image": "/img/peluche-bongo-480.webp"
+  },
+  "peluche-leon": {
+    "nom": "Peluche Leon",
+    "titre": "le sage",
+    "type": "peluche",
+    "prix": 2495,
+    "promo": 1999,
+    "stock": true,
+    "image": "/img/peluche-leon-480.webp"
+  },
+  "peluche-bamboo": {
+    "nom": "Peluche Bamboo",
+    "titre": "le doux",
+    "type": "peluche",
+    "prix": 2495,
+    "promo": 1999,
+    "stock": true,
+    "image": "/img/peluche-bamboo-480.webp"
+  },
+  "peluche-missbella": {
+    "nom": "Peluche Miss NovaBella",
+    "titre": "la curieuse",
+    "type": "peluche",
+    "prix": 2495,
+    "promo": 1999,
+    "stock": true,
+    "image": "/img/peluche-missbella-480.webp"
   }
 };
 module.exports = { CATALOGUE };
