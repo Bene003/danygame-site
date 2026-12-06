@@ -109,7 +109,14 @@ class TestPanier(unittest.TestCase):
         self.assertIn("PEL = d.peluche", p)                                  # prix donné par le serveur
         self.assertIn("estPeluche(k) && PEL ? PEL.prix : CAT[k].prix", p)
         self.assertIn("esc(c.photo || c.image)", p)
-        self.assertEqual(p.count("esc(c.photo || c.image)"), 2)               # le bloc ET la ligne du panier (06/12)
+        # 06/12 : la ligne du panier montre la photo avec l'enfant ; dans le bloc, la peluche seule tant qu'elle n'est
+        # pas dans le panier, puis la photo avec l'enfant (fondu court au premier ajout), et seule à nouveau si on la retire
+        self.assertEqual(p.count("esc(c.photo || c.image)"), 1)
+        self.assertIn("var avec = !!(art[k] && c.photo);", p)
+        self.assertIn("esc(avec ? c.photo : c.image)", p)
+        self.assertIn("fondu = q[id] ? null : id;", p)
+        self.assertIn("@keyframes pel-fondu", lire("assets/site.css"))
+        self.assertIn("prefers-reduced-motion: reduce) { .p-pel-c img.fondu { animation: none; }", lire("assets/site.css"))
         self.assertIn(".p-art img.ph { object-fit: cover;", lire("assets/site.css"))
         self.assertIn('href="/panier/#peluches"', lire("produit/dragonsdeal/index.html"))
         # la quantité du panier reste visible (.qte > span cache l'étiquette « Quantité » de la fiche, pas ce nombre)

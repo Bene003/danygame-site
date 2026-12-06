@@ -10,6 +10,7 @@
   if (!zone || !P) return;
   var liste = zone.querySelector(".p-liste"), pay = zone.querySelector(".p-paiement"), checkout = null, ouverte = null;
   var PEL = null;                                   // { prix, avant } donné par le serveur ; null tant qu'il n'a pas répondu
+  var fondu = null;                                 // la peluche qui vient d'entrer dans le panier (sa photo arrive en fondu)
   var estPeluche = function (k) { return CAT[k] && CAT[k].type === "peluche"; };
   var prixDe = function (k) { return estPeluche(k) && PEL ? PEL.prix : CAT[k].prix; };
   var argent = function (c) { return (c / 100).toLocaleString("fr-CA", { style: "currency", currency: "CAD" }); };
@@ -70,7 +71,11 @@
       '<p class="sous">Elle prend vie dans l’appli Pop’nDance : histoires, jeux et chansons. Livrée dans le même colis.</p><div class="p-pel-g">' +
       pel.map(function (k) {
         var c = CAT[k], deja = art[k] ? '<span class="deja">✓ ' + art[k] + " dans le panier</span>" : "";
-        return '<div class="p-pel-c"><img src="' + esc(c.photo || c.image) + '" alt="" width="120" height="120" loading="lazy"><b>' + esc(c.nom.replace(/^Peluche /, "")) +
+        // 06/12 (l'utilisateur) : la peluche seule tant qu'elle n'est pas dans le panier ; dès qu'elle y est, la 2e photo
+        // de sa fiche Pop’nDance (avec un enfant), en fondu court ; retirée du panier, elle redevient seule.
+        var avec = !!(art[k] && c.photo);
+        return '<div class="p-pel-c"><img' + (avec ? ' class="ph' + (fondu === k ? " fondu" : "") + '"' : "") + ' src="' + esc(avec ? c.photo : c.image) +
+          '" alt="" width="120" height="120" loading="lazy"><b>' + esc(c.nom.replace(/^Peluche /, "")) +
           "</b><small>" + esc(c.titre || "") + "</small>" + (px ? '<span class="px">' + px + "</span>" : "") +
           '<button type="button" class="btn rose petit" data-ajout="' + esc(k) + '">Ajouter</button>' + deja + "</div>";
       }).join("") + "</div></div>";
@@ -87,10 +92,12 @@
     if (b.hasAttribute("data-payer")) return payer(b);
     if (b.dataset.ajout) {
       var q = P.lire(), id = b.dataset.ajout;
+      fondu = q[id] ? null : id;                    // le fondu seulement au premier ajout
       q[id] = Math.min(10, (parseInt(q[id], 10) || 0) + 1); P.garder(q);
       if (window.dgSuivi) window.dgSuivi("panier", { id: id, nb: 1 });
       if (P.majNb) P.majNb();
-      return rendre();
+      rendre(); fondu = null;
+      return;
     }
     var ligne = b.closest(".p-art"); if (!ligne) return;
     var p = P.lire(), k = ligne.dataset.k;
