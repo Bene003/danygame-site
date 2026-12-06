@@ -23,8 +23,11 @@ FAUX_STRIPE = r"""function (url, o) {
 }"""
 
 
-def parcours(code, boutique="danygame", env=CLES, config=OUVERTE):
-    return js(f'var BOUTIQUE_SESSION = "{boutique}";\n' + code, env=env, remplacer={"_config.js": config}, fetch=FAUX_STRIPE)
+def parcours(code, boutique="danygame", env=CLES, config=OUVERTE, catalogue=None):
+    r = {"_config.js": config}
+    if catalogue:
+        r["_catalogue.js"] = catalogue
+    return js(f'var BOUTIQUE_SESSION = "{boutique}";\n' + code, env=env, remplacer=r, fetch=FAUX_STRIPE)
 
 
 class TestJourJ(unittest.TestCase):
@@ -54,7 +57,8 @@ print(JSON.stringify({ statut: r.statut, corps: r.corps, appels: APPELS, e: x.e 
     def test_rupture_refusee_sans_appel(self):
         r = parcours("""var r = faux_res();
 attendre(require("./paiement.js")({ method: "POST", headers: { host: "x" }, body: { articles: [{ id: "poulet-bbq", qte: 1 }] } }, r));
-print(JSON.stringify({ statut: r.statut, corps: r.corps, n: APPELS.length }))""")
+print(JSON.stringify({ statut: r.statut, corps: r.corps, n: APPELS.length }))""", catalogue=lire("api/_catalogue.js").replace(
+            '"stock": true,\n    "image": "/img/poulet', '"stock": false,\n    "image": "/img/poulet'))
         self.assertEqual(r, {"statut": 400, "corps": {"erreur": "rupture"}, "n": 0})
 
     def test_get_dit_ouvert(self):

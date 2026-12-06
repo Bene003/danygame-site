@@ -72,7 +72,8 @@ class TestPages(unittest.TestCase):
                     self.assertTrue((RACINE / src.lstrip("/")).exists(), f"{a} : fichier manquant {src}")
 
     def test_produits(self):
-        for slug, stock in [("dragonsdeal", True), ("miss-cucaracha", True), ("runner-100", True), ("poulet-bbq", False)]:
+        # 05/12 (« mets tout en vente ») : les 4 jeux sont en vente, Poulet BBQ compris
+        for slug, stock in [("dragonsdeal", True), ("miss-cucaracha", True), ("runner-100", True), ("poulet-bbq", True)]:
             h = page(f"/produit/{slug}/")
             ld = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', h).group(1))
             with self.subTest(slug=slug):
@@ -81,8 +82,7 @@ class TestPages(unittest.TestCase):
                 self.assertEqual(ld["offers"]["availability"].endswith("InStock"), stock)
                 self.assertIn("18,95 $", h)
                 self.assertEqual('data-produit="' + slug + '"' in h, stock)     # pas de bouton d'achat en rupture
-                if not stock:
-                    self.assertIn("Bientôt de retour", h)
+                self.assertNotIn("Bientôt de retour", h)
 
     def test_videos_youtube(self):
         h = page("/videohowtoplay1/")

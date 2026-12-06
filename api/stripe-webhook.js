@@ -4,11 +4,14 @@
 // Pour une vente Dany Game payée :
 //   1) le reçu au client (une fois : metadata.recu_envoye sur le paiement) ;
 //   1 bis) le reçu boutique à COURRIEL_BOUTIQUE (une fois : recu_boutique ; jamais bloquant).
-//   Chit Chats (étiquette) : pas encore — les poids sont « À CONFIRMER » (api/_config.js).
+//   Chit Chats (étiquette) : NON pour Dany Game (05/12, l'utilisateur : « tout ce qui est colis on s'en occupe nous-mêmes »).
+//   Le reçu boutique sert de bon d'expédition (adresse, articles, quantités). CHITCHATS_ACTIF reste false.
 // Variables Vercel : STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET (le secret du point de webhook Dany Game, pas celui de
 // Pop’nDance), BREVO_API_KEY, BREVO_EXPEDITEUR, COURRIEL_BOUTIQUE, NUMERO_TPS, NUMERO_TVQ.
 const crypto = require("crypto");
 const { construire } = require("./_recu.js");
+const recuPop = require("./_recu_popndance.js");
+const { partager } = require("./_partage.js");
 const courriels = require("./_courriels.js");
 const boutique = require("./_recu_boutique.js");
 const { fetchReessai } = require("./_reessai.js");
@@ -72,7 +75,8 @@ function commande(s) {
   const articles = ((s.line_items && s.line_items.data) || []).map((l) => {
     const prod = l.price && typeof l.price.product === "object" ? l.price.product : {};
     return { id: (prod.metadata && prod.metadata.id) || "", nom: l.description || prod.name || "", qte: l.quantity || 1,
-             total: l.amount_subtotal != null ? l.amount_subtotal : l.amount_total };
+             total: l.amount_subtotal != null ? l.amount_subtotal : l.amount_total,
+             taxe: Number.isInteger(l.amount_tax) ? l.amount_tax : null };          // pour partager les reçus (05/12)
   });
   const td = s.total_details || {};
   let taxes = ((td.breakdown && td.breakdown.taxes) || []).filter((x) => x.amount > 0).map((x) => ({
@@ -85,6 +89,7 @@ function commande(s) {
     date: s.created || Math.floor(Date.now() / 1000),
     prenom: String(det.name || nom || "").trim().split(/\s+/)[0] || "",
     courriel: det.email,
+    telephone: det.phone || liv.phone || "",            // pour le transporteur (bon d'expédition seulement)
     nom: det.name || nom,
     province: a.state || "",
     pays: a.country || "",
@@ -149,31 +154,44 @@ module.exports = async (req, res) => {
     const expediteur = String(process.env.BREVO_EXPEDITEUR || "").trim();
     const reponse = boutique.BOUTIQUE() || expediteur;
     const entreprise = Object.assign({ tps: process.env.NUMERO_TPS, tvq: process.env.NUMERO_TVQ }, ENTREPRISE);
-    const recu = construire({ commande: c, site: SITE, entreprise });
+    const charge = pi && pi.latest_charge && typeof pi.latest_charge === "object" ? pi.latest_charge : null;
+    const lienSuivi = `${SITE}/suivi/?s=${encodeURIComponent(c.session)}`;
+    const colisComplet = boutique.aExpedier(c.articles);
 
-    // 1) Le client : son reçu, une seule fois.
-    if (!fait.recu_envoye && c.courriel) {
-      await brevo({
-        sender: { name: "Dany Game Collection", email: expediteur },
-        to: [{ email: c.courriel, name: c.nom || undefined }],
-        replyTo: { email: reponse, name: "Dany Game Collection" },
-        subject: recu.sujet, htmlContent: recu.html, textContent: recu.texte, tags: ["dg-recu"],
-      });
-      await noter("recu_envoye", Math.floor(Date.now() / 1000));
-      console.log("recu envoyé", c.numero);                       // jamais le courriel du client
-    }
-    // 1 bis) La boutique : sa copie du reçu, une seule fois, jamais bloquant.
-    if (!fait.recu_boutique && boutique.BOUTIQUE()) {
-      try {
-        const charge = pi && pi.latest_charge && typeof pi.latest_charge === "object" ? pi.latest_charge : null;
-        const b = boutique.recuBoutique({ commande: c, recu, paiement: pi && pi.id, recuStripe: charge && charge.receipt_url,
-          quand: s.created });
-        await brevo({ sender: { name: "Dany Game Collection · reçus", email: expediteur }, to: [{ email: boutique.BOUTIQUE() }],
-          subject: b.sujet, htmlContent: b.html, textContent: b.texte, tags: ["dg-recu-boutique"] });
-        await noter("recu_boutique", Math.floor(Date.now() / 1000));
-        console.log("recu boutique envoyé", c.numero);
-      } catch (e) {
-        console.error("recu boutique: non envoyé", c.numero, String(e.message || "").slice(0, 120));
+    // 05/12 : jeux + peluches = deux reçus (Dany Game et Pop’nDance), chacun avec ses marques « une seule fois ».
+    for (const part of partager(c)) {
+      const pop = part.marque === "popndance";
+      const k = pop ? "_nb" : "";                                   // recu_envoye / recu_envoye_nb, etc.
+      const nom = pop ? "Pop’nDance" : "Dany Game Collection";
+      const recu = pop
+        ? recuPop.construire({ commande: part.commande, lang: "fr", site: "https://www.popndance.com", entreprise, lienSuivi,
+            note: part.autre ? `Livrée dans le même colis que ta commande Dany Game ${part.autre}.` : null })
+        : construire({ commande: part.commande, site: SITE, entreprise,
+            note: part.autre ? `Vos peluches Pop’nDance (commande ${part.autre}) arrivent dans le même colis ; leur reçu suit dans un courriel séparé.` : null });
+
+      // 1) Le client : ce reçu, une seule fois.
+      if (!fait["recu_envoye" + k] && c.courriel) {
+        await brevo({
+          sender: { name: nom, email: expediteur },
+          to: [{ email: c.courriel, name: c.nom || undefined }],
+          replyTo: { email: reponse, name: nom },
+          subject: recu.sujet, htmlContent: recu.html, textContent: recu.texte, tags: [pop ? "dg-recu-nb" : "dg-recu"],
+        });
+        await noter("recu_envoye" + k, Math.floor(Date.now() / 1000));
+        console.log("recu envoyé", part.commande.numero);            // jamais le courriel du client
+      }
+      // 1 bis) La boutique : sa copie (= bon d'expédition), une seule fois, jamais bloquant.
+      if (!fait["recu_boutique" + k] && boutique.BOUTIQUE()) {
+        try {
+          const b = boutique.recuBoutique({ commande: part.commande, recu, paiement: pi && pi.id, recuStripe: charge && charge.receipt_url,
+            quand: s.created, memeColis: part.autre, colisComplet: part.autre ? colisComplet : null });
+          await brevo({ sender: { name: nom + " · reçus", email: expediteur }, to: [{ email: boutique.BOUTIQUE() }],
+            subject: b.sujet, htmlContent: b.html, textContent: b.texte, tags: [pop ? "dg-recu-boutique-nb" : "dg-recu-boutique"] });
+          await noter("recu_boutique" + k, Math.floor(Date.now() / 1000));
+          console.log("recu boutique envoyé", part.commande.numero);
+        } catch (e) {
+          console.error("recu boutique: non envoyé", part.commande.numero, String(e.message || "").slice(0, 120));
+        }
       }
     }
     return res.json({ ok: true });

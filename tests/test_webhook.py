@@ -24,13 +24,17 @@ print(JSON.stringify([w.pourNous({metadata:{boutique:"danygame"}}), w.pourNous({
 
     def test_marques_une_seule_fois(self):
         t = lire("api/stripe-webhook.js")
-        self.assertIn("if (!fait.recu_envoye && c.courriel)", t)
-        self.assertIn("if (!fait.recu_boutique && boutique.BOUTIQUE())", t)
-        self.assertIn('noter("recu_boutique"', t)
-        self.assertIn('console.log("recu envoyé", c.numero)', t)    # jamais le courriel du client dans les journaux
+        # 05/12 : une marque par reçu (Dany Game : recu_envoye / recu_boutique ; Pop’nDance : les mêmes + « _nb »)
+        self.assertIn('if (!fait["recu_envoye" + k] && c.courriel)', t)
+        self.assertIn('if (!fait["recu_boutique" + k] && boutique.BOUTIQUE())', t)
+        self.assertIn('noter("recu_boutique" + k', t)
+        self.assertIn('const k = pop ? "_nb" : "";', t)
+        self.assertIn('console.log("recu envoyé", part.commande.numero)', t)    # jamais le courriel du client dans les journaux
         self.assertNotRegex(t, r"console\.(log|error)\([^)]*c\.(courriel|nom|adresse)")
         self.assertNotIn("novabellax7", t)
-        self.assertNotIn("Pop’nDance\"", t)
+        # le nom « Pop’nDance » n'est l'expéditeur QUE du reçu des peluches (05/12 : reçus séparés)
+        self.assertIn('const nom = pop ? "Pop’nDance" : "Dany Game Collection";', t)
+        self.assertEqual(t.count('Pop’nDance"'), 1)
 
 
 SESSION = """{ id: "cs_live_abcdefgh12345678", created: 1796400000, amount_subtotal: 3790, amount_total: 4358,
@@ -66,7 +70,10 @@ var c = w.commande({SESSION}); var recu = R.construire({{ commande: c, site: "ht
 var b = B.recuBoutique({{ commande: c, recu: recu, paiement: "pi_1", recuStripe: "https://pay.stripe.com/r", quand: 1796400000 }});
 print(JSON.stringify({{ dest: B.BOUTIQUE(), sujet: b.sujet, html: b.html, texte: b.texte }}))""", env={"COURRIEL_BOUTIQUE": "boutique@example.com"})
         self.assertEqual(r["dest"], "boutique@example.com")
-        self.assertEqual(r["sujet"], "🧾 Reçu boutique · commande DG-12345678 · 43,58 $")
+        self.assertEqual(r["sujet"], "📦 À expédier · commande DG-12345678 · 2 jeux")     # 05/12 : c'est le bon d'expédition
+        self.assertIn("LIVRER À :", r["texte"])
+        self.assertIn("  [ ] 2 × Dragons Deal (jeu)", r["texte"])
+        self.assertIn("1 rue Test", r["texte"])
         self.assertNotIn("HORS Québec", r["texte"])                  # livraison partout au Canada (04/12)
         self.assertIn("https://dashboard.stripe.com/payments/pi_1", r["html"])
         self.assertIn("client@example.com", r["texte"])          # seulement dans ce courriel interne

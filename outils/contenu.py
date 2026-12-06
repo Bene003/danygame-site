@@ -77,7 +77,7 @@ PRODUITS = [
         "videos_page": "videohowtoplay2",
     },
     {
-        "slug": "poulet-bbq", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "_yJz-YwgDBw", "en": "MWBM-1k95HE", "es": "jJqNKhuvfNA"}, "video": None, "couleur": ("#f08a1c", "#fdebd4", "#b8471a"), "nom": "Poulet BBQ", "court": "Poulet BBQ", "prix": 1895, "stock": False, "age": "7 à 99 ans",
+        "slug": "poulet-bbq", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "_yJz-YwgDBw", "en": "MWBM-1k95HE", "es": "jJqNKhuvfNA"}, "video": None, "couleur": ("#f08a1c", "#fdebd4", "#b8471a"), "nom": "Poulet BBQ", "court": "Poulet BBQ", "prix": 1895, "stock": True, "age": "7 à 99 ans",
         "img": "poulet-2026-logo-qc", "galerie": ["poulet-2026-logo-qc", "poulet-couche", "poulet-back"],
         "accroche": "Un jeu haletant où mémoire, timing et audace sont indispensables pour relever les défis, flipper le poulet au bon moment et accumuler cinq jetons pour devenir Maître du Grill.",
         "intro": "Dans <b>Poulet BBQ</b>, survivez à la chaleur du grill en répondant aux demandes de température avec mémoire et précision. Si vous ne pouvez plus suivre le rythme, flippez le poulet avec agilité pour rester en jeu ! Accumulez 5 jetons Super Chef pour devenir le Maître du Grill dans ce jeu familial rapide et plein de rebondissements.",
@@ -196,7 +196,7 @@ FAQ = [
     ("Quel est le délai de livraison et quand ma commande sera-t-elle expédiée ?",
      ["Nous traitons et expédions les colis du lundi au vendredi. Une fois votre commande confirmée, elle est remise à Postes Canada dans un délai de 24 à 48 heures ouvrables.",
       "<b>Délai de livraison :</b> Le temps de transport dépend ensuite des standards de Postes Canada (généralement 2 à 5 jours ouvrables pour le Québec).",
-      "<b>Suivi :</b> Vous recevrez un numéro de suivi par courriel dès que votre jeu quitte notre entrepôt."]),
+      "<b>Suivi :</b> Si votre envoi a un numéro de suivi, nous vous l’envoyons par courriel dès que votre colis est parti."]),
     ("Où livrez-vous ?",
      ["Nous livrons partout au Canada, avec Postes Canada."] +
      ["<b>Frais de livraison :</b> 3,99 $ par commande, et la livraison est <b>gratuite dès 30 $ d’achat</b> (avant taxes). "

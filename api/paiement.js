@@ -77,7 +77,7 @@ function parametres(articles, hote, taxes, promo = false) {
     p[`line_items[${i}][price_data][unit_amount]`] = String(prix(a.id));
     p[`line_items[${i}][price_data][product_data][name]`] = c.nom;
     p[`line_items[${i}][price_data][product_data][description]`] = estPeluche(a.id)
-      ? "Peluche Pop’nDance : elle prend vie dans l’appli (code QR sur l’étiquette)" : "Jeu de société Dany Game Collection";
+      ? "Peluche Pop’nDance : elle prend vie dans l’appli (code QR sur la peluche)" : "Jeu de société Dany Game Collection";
     if (estPeluche(a.id)) p[`line_items[${i}][price_data][product_data][metadata][type]`] = "peluche";
     p[`line_items[${i}][price_data][product_data][metadata][id]`] = a.id;
     p[`line_items[${i}][price_data][product_data][metadata][boutique]`] = CONFIG.BOUTIQUE;

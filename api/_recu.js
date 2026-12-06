@@ -12,7 +12,7 @@ function jour(ts) {
 
 const ETAPES = [
   "Nous préparons votre colis et le remettons à Postes Canada dans un délai de 24 à 48 heures ouvrables (du lundi au vendredi).",
-  "Vous recevez votre numéro de suivi par courriel dès que votre colis quitte notre entrepôt.",
+  "Si votre envoi a un numéro de suivi, nous vous l’envoyons par courriel dès que votre colis est parti.",
   "Le transport prend généralement 2 à 5 jours ouvrables au Québec. Bonne partie!",
 ];
 
@@ -20,7 +20,7 @@ const ETAPES = [
 const estPeluche = (a) => /^peluche-/.test(String((a && a.id) || ""));
 const ETAPE_PELUCHE = "Pour votre peluche Pop’nDance : à l’arrivée, scannez le code QR de son étiquette. Elle prend vie dans l’appli (histoires, jeux et chansons).";
 
-function construire({ commande: c, site, entreprise }) {
+function construire({ commande: c, site, entreprise, note }) {
   const S = String(site || "").replace(/\/$/, "");
   const etapesCmd = (c.articles || []).some(estPeluche) ? ETAPES.concat([ETAPE_PELUCHE]) : ETAPES;
   const sujet = `Votre reçu Dany Game Collection · commande ${c.numero}`;
@@ -47,6 +47,7 @@ function construire({ commande: c, site, entreprise }) {
     <div style="display:inline-block;background:#3a2d12;color:#f6c25a;font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;border-radius:999px;padding:6px 12px">Commande ${esc(c.numero)}</div>
     <h1 style="margin:16px 0 6px;font-size:28px;line-height:1.15;color:#fff8e7">${esc(c.prenom ? `Merci ${c.prenom}!` : "Merci!")}</h1>
     <p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#b9b0a0">Votre commande est confirmée. Voici votre reçu.</p>
+    ${note ? `<p style="margin:-8px 0 18px;padding:10px 14px;background:#26241f;border-radius:12px;font-size:14px;line-height:1.45;color:#ece6da">📦 ${esc(note)}</p>` : ""}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#26241f;border-radius:14px"><tr>
       <td style="padding:14px 16px;font-size:13px;color:#b9b0a0">Date<br><b style="color:#fff8e7;font-size:15px">${esc(jour(c.date))}</b></td>
       <td style="padding:14px 16px;font-size:13px;color:#b9b0a0;text-align:right">Payé par carte<br><b style="color:#fff8e7;font-size:15px">${argent(c.total)}</b></td></tr></table>
@@ -69,7 +70,7 @@ function construire({ commande: c, site, entreprise }) {
   <tr><td style="padding:10px 10px 0;text-align:center;font-size:12px;color:#7d766a;line-height:1.6">
     Dany Game Collection · ${esc(entreprise.nom)}<br>${esc(entreprise.adresse)}${numeros.length ? `<br>Numéros de taxes : ${numeros.join(" · ")}` : ""}</td></tr>
 </table></td></tr></table></body></html>`;
-  const texte = [c.prenom ? `Merci ${c.prenom}!` : "Merci!", "Votre commande est confirmée. Voici votre reçu.", "",
+  const texte = [c.prenom ? `Merci ${c.prenom}!` : "Merci!", "Votre commande est confirmée. Voici votre reçu.", ...(note ? [note] : []), "",
     `Commande ${c.numero} · ${jour(c.date)}`, "",
     ...(c.articles || []).map((a) => `${a.qte} × ${a.nom} — ${argent(a.total)}`), "",
     `Sous-total : ${argent(c.sous_total)}`, `Livraison : ${c.livraison ? argent(c.livraison) : "gratuite"}`,

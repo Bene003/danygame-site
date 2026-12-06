@@ -20,7 +20,7 @@ class TestConfig(unittest.TestCase):
         jeux = {k: v for k, v in cat.items() if v.get("type") != "peluche"}
         self.assertEqual(sorted(jeux), ["dragonsdeal", "miss-cucaracha", "poulet-bbq", "runner-100"])
         self.assertTrue(all(v["prix"] == 1895 for v in jeux.values()))
-        self.assertFalse(cat["poulet-bbq"]["stock"])
+        self.assertTrue(all(v["stock"] for v in cat.values()))          # 05/12 : tout est en vente (Poulet BBQ compris)
 
 
 class TestLivraison(unittest.TestCase):
@@ -58,15 +58,24 @@ class TestLivraison(unittest.TestCase):
         self.assertIn('window.DG_LIVRAISON = {"prix": 399, "gratuit_des": 3000', lire("assets/catalogue.js"))
 
 
+# Un catalogue d'essai avec un jeu en rupture : le mécanisme reste testé même quand tout est en vente.
+RUPTURE = lire("api/_catalogue.js").replace('"stock": true,\n    "image": "/img/poulet', '"stock": false,\n    "image": "/img/poulet')
+
+
 class TestNettoyer(unittest.TestCase):
-    def n(self, articles):
-        return js(f'print(JSON.stringify(require("./paiement.js").nettoyer({articles})))')
+    def n(self, articles, catalogue=None):
+        return js(f'print(JSON.stringify(require("./paiement.js").nettoyer({articles})))',
+                  remplacer={"_catalogue.js": catalogue} if catalogue else None)
+
+    def test_rupture_refusee(self):
+        self.assertIn('"stock": false', RUPTURE)
+        self.assertEqual(self.n('[{"id":"poulet-bbq","qte":1}]', RUPTURE), {"erreur": "rupture", "id": "poulet-bbq"})
+        self.assertEqual(self.n('[{"id":"poulet-bbq","qte":1}]'), {"articles": [{"id": "poulet-bbq", "qte": 1}]})
 
     def test_cas(self):
         self.assertEqual(self.n('[{"id":"dragonsdeal","qte":2,"prix":1}]'), {"articles": [{"id": "dragonsdeal", "qte": 2}]})
         self.assertEqual(self.n('[{"id":"runner-100","qte":99}]'), {"articles": [{"id": "runner-100", "qte": 10}]})
         self.assertEqual(self.n('[{"id":"runner-100","qte":0},{"id":"x","qte":1},{"id":"runner-100","qte":1.5}]'), {"erreur": "panier vide"})
-        self.assertEqual(self.n('[{"id":"poulet-bbq","qte":1}]'), {"erreur": "rupture", "id": "poulet-bbq"})
         self.assertEqual(self.n('[{"id":"__proto__","qte":1},{"id":"toString","qte":1}]'), {"erreur": "panier vide"})
         self.assertEqual(self.n('[{"id":"miss-cucaracha","qte":1},{"id":"miss-cucaracha","qte":3}]'), {"articles": [{"id": "miss-cucaracha", "qte": 1}]})
         self.assertEqual(self.n('"pas un tableau"'), {"erreur": "panier vide"})
