@@ -1,6 +1,7 @@
 """05/12 : les peluches Pop’nDance proposées avec les jeux et achetées dans le MÊME paiement Dany Game.
 Prix fixé par le serveur et qui suit la VRAIE promo de Pop’nDance (19,99 $ si active, sinon 24,95 $, et 24,95 $ si le
 compteur ne répond pas) ; livraison sur le sous-total jeux + peluches ; reçus client et boutique."""
+import re
 import unittest
 from urllib.parse import parse_qs
 
@@ -118,9 +119,47 @@ class TestPanier(unittest.TestCase):
         self.assertIn("@keyframes pel-fondu", lire("assets/site.css"))
         self.assertIn("prefers-reduced-motion: reduce) { .p-pel-c img.fondu { animation: none; }", lire("assets/site.css"))
         self.assertIn(".p-art img.ph { object-fit: cover;", lire("assets/site.css"))
-        self.assertIn('href="/panier/#peluches"', lire("produit/dragonsdeal/index.html"))
+        self.assertNotIn("avec-peluche", lire("produit/dragonsdeal/index.html"))   # 06/12 : le bloc est sur la fiche
         # la quantité du panier reste visible (.qte > span cache l'étiquette « Quantité » de la fiche, pas ce nombre)
         self.assertIn(".p-art .qte > span { position: static; left: auto; }", lire("assets/site.css"))
+
+
+class TestFiche(unittest.TestCase):
+    """06/12 : les 5 peluches directement sur la fiche d'un jeu, sous « Ajouter au panier »."""
+
+    def test_bloc_sous_ajouter_au_panier(self):
+        for slug in ("dragonsdeal", "runner-100", "poulet-bbq", "miss-cucaracha"):
+            h = lire(f"produit/{slug}/index.html")
+            self.assertLess(h.index("Ajouter au panier"), h.index('<section class="fp" hidden'), slug)   # caché avant l'ajout du jeu
+            self.assertEqual(sorted(re.findall(r'data-pel="([^"]+)"', h)), PEL, slug)
+            self.assertEqual(len(re.findall(r'data-pel-ajout="peluche-', h)), 5)
+            for k in PEL:
+                self.assertIn(f'<img class="a" src="/img/{k}-480.webp"', h)
+                self.assertIn(f'<img class="b" src="/img/{k}-enfant-480.webp"', h)
+            imgs = re.findall(r'<img class="[ab]"[^>]*>', h)
+            self.assertEqual(len(imgs), 10)
+            self.assertTrue(all('loading="lazy"' in i and 'width="480"' in i for i in imgs))   # légères et différées
+            self.assertNotIn("19,99", h[h.index('<section class="fp"'):h.index("</section>", h.index('<section class="fp"'))])  # prix donné par le serveur
+
+    def test_alternance_et_ajout(self):
+        s = lire("assets/site.js")
+        self.assertIn("setInterval(function () { if (!pause && !document.hidden) carte.classList.toggle(\"alt\"); }, 1800);", s)
+        self.assertIn("400 + i * 360", s)                                    # décalées entre elles
+        # 06/12 (précision) : le bloc apparaît seulement après « Ajouter au panier » du jeu, en fondu, et la page y défile
+        self.assertIn("montrerPeluches();                                         // 06/12", s)
+        self.assertIn("fp.hidden = false;", s)
+        self.assertIn('scrollTo({ top: Math.max(0, fp.getBoundingClientRect().top + scrollY - h - 12), behavior: calme ? "auto" : "smooth" });', s)
+        self.assertIn(".fp.apparait { animation: fp-apparait", lire("assets/site.css"))
+        self.assertIn('if (calmeP) { carte.classList.add("alt"); return; }', s)   # moins d animations : photo 2 sans alternance
+        self.assertIn('"pointerenter"', s)
+        self.assertIn('"touchstart"', s)
+        self.assertIn("garder(p); deja(carte);", s)                          # sans quitter la page, compteur à jour (garder → majNb)
+        self.assertIn('"✓ " + n + " dans le panier"', s)
+        self.assertIn('fetch("/api/paiement")', s)
+        self.assertIn('addEventListener("pageshow", tousDeja);', s)          # retour arrière : « ✓ » à jour
+        c = lire("assets/site.css")
+        self.assertIn(".fp-c.alt .fp-ph .b { opacity: 1; }", c)
+        self.assertIn("transition: opacity .6s ease", c)
 
 
 COMMANDE = """{ numero: "DG-ABCD1234", session: "cs_test_x", date: 1796400000, prenom: "Alex", nom: "Alex T", courriel: "c@example.com",

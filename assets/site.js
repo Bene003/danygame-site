@@ -43,8 +43,59 @@
       if (window.dgSuivi) window.dgSuivi("panier", { id: id, nb: ajout });
       var msg = f.nextElementSibling;
       if (msg && msg.classList.contains("ajoute")) { msg.hidden = false; msg.firstChild.textContent = "Ajouté au panier (" + p[id] + ") · "; }
+      montrerPeluches();                                         // 06/12 : les peluches apparaissent APRÈS l'ajout du jeu
     });
   });
+
+  // 06/12 : les peluches Pop’nDance sur la fiche d'un jeu (photo seule ↔ photo avec un enfant, ajout sans quitter la page)
+  var fp = document.querySelector(".fp"), fpVu = false;
+  function montrerPeluches() {
+    if (!fp || fpVu) return;
+    fpVu = true;
+    var calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    fp.hidden = false;
+    if (!calme) fp.classList.add("apparait");
+    setTimeout(function () {                                    // le titre du bloc juste sous l'en-tête (qui reste en haut)
+      var tete = document.querySelector(".tete"), h = tete ? tete.getBoundingClientRect().height : 70;
+      scrollTo({ top: Math.max(0, fp.getBoundingClientRect().top + scrollY - h - 12), behavior: calme ? "auto" : "smooth" });
+    }, 60);
+    lancerPeluches();
+  }
+  function lancerPeluches() {
+    var cartesP = [].slice.call(fp.querySelectorAll(".fp-c"));
+    var calmeP = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var argentP = function (c) { return (c / 100).toFixed(2).replace(".", ",") + " $"; };
+    function prixP(d) {
+      var h = d && d.prix ? (d.avant ? "<s>" + argentP(d.avant) + "</s> " : "") + "<b>" + argentP(d.prix) + "</b>" : "<b>24,95 $</b>";
+      fp.querySelectorAll("[data-px]").forEach(function (e) { e.innerHTML = h; });
+    }
+    fetch("/api/paiement").then(function (r) { return r.json(); }).then(function (d) { prixP(d.peluche); }).catch(function () { prixP(null); });
+    function deja(carte) {
+      var n = parseInt(lire()[carte.dataset.pel], 10) || 0;
+      carte.querySelector(".deja").textContent = n ? "✓ " + n + " dans le panier" : "";
+    }
+    // le panier a pu changer ailleurs (autre onglet, retour arrière depuis le panier) : on remet les « ✓ » à jour
+    function tousDeja() { cartesP.forEach(deja); majNb(); }
+    addEventListener("storage", function (e) { if (e.key === CLE) tousDeja(); });
+    addEventListener("pageshow", tousDeja);
+    cartesP.forEach(function (carte, i) {
+      deja(carte);
+      carte.querySelector("[data-pel-ajout]").addEventListener("click", function () {
+        var p = lire(), id = carte.dataset.pel;
+        p[id] = Math.min(10, (parseInt(p[id], 10) || 0) + 1);
+        garder(p); deja(carte);
+        if (window.dgSuivi) window.dgSuivi("panier", { id: id, nb: 1 });
+      });
+      if (calmeP) { carte.classList.add("alt"); return; }       // moins d'animations : la photo avec l'enfant, sans alternance
+      var pause = false, reprise = null;
+      carte.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") pause = true; });
+      carte.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") pause = false; });
+      carte.addEventListener("touchstart", function () { pause = true; clearTimeout(reprise); reprise = setTimeout(function () { pause = false; }, 4000); }, { passive: true });
+      setTimeout(function () {                                   // cartes décalées : elles ne changent pas toutes ensemble
+        setInterval(function () { if (!pause && !document.hidden) carte.classList.toggle("alt"); }, 1800);
+      }, 400 + i * 360);
+    });
+  }
 
   // galerie de la fiche produit
   document.querySelectorAll("[data-galerie]").forEach(function (g) {

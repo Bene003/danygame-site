@@ -290,6 +290,21 @@ def bloc_video(p):
             f'<img src="{poster}" alt="" loading="lazy" width="1280" height="720"><span class="lire" aria-hidden="true"></span></button></figure></section>')
 
 
+def peluches_fiche():
+    """06/12 (l'utilisateur) : sous « Ajouter au panier », les 5 peluches Pop’nDance. Sur chaque carte, la photo 1 (peluche
+    seule) et la photo 2 (avec un enfant) alternent en fondu (assets/site.js), « Ajouter » met la peluche au panier sans
+    quitter la page. Le prix vient du serveur (GET /api/paiement → peluche : 19,99 $ seulement si la promo est confirmée)."""
+    cartes = "".join(f"""<div class="fp-c" data-pel="peluche-{x['id']}">
+    <div class="fp-ph"><img class="a" src="/img/{x['img']}-480.webp" alt="Peluche {E(x['nom'])}" width="480" height="480" loading="lazy" decoding="async"><img class="b" src="/img/peluche-{x['id']}-enfant-480.webp" alt="" width="480" height="480" loading="lazy" decoding="async"></div>
+    <b>{E(x['nom'])}</b><small>{E(x['titre'])}</small><span class="px" data-px></span>
+    <button type="button" class="btn rose petit" data-pel-ajout="peluche-{x['id']}">Ajouter</button><span class="deja" role="status"></span>
+  </div>""" for x in C.PELUCHES)
+    # 06/12 (précision) : caché tant que le jeu n'est pas ajouté au panier ; il apparaît alors en fondu (assets/site.js)
+    return f"""<section class="fp" hidden aria-label="Peluches Pop’nDance"><h2>Ajoutez une peluche Pop’nDance</h2>
+  <p class="sous">Elle prend vie dans l’appli Pop’nDance : histoires, jeux et chansons. Livrée dans le même colis.</p>
+  <div class="fp-g">{cartes}</div></section>"""
+
+
 def produit(p):
     gal = "".join(f'<button type="button" class="vig{" on" if i == 0 else ""}" data-i="{i}" aria-label="Image {i + 1}">{img(n, "", "80px")}</button>' for i, n in enumerate(p["galerie"]))
     grandes = "".join(f'<div class="g{" on" if i == 0 else ""}">{img(n, p["nom"] + ("" if i == 0 else f" – image {i + 1}"), "(max-width: 900px) 92vw, 540px", charge="eager" if i == 0 else "lazy")}</div>' for i, n in enumerate(p["galerie"]))
@@ -297,7 +312,7 @@ def produit(p):
         achat = f"""<form class="achat-f" data-produit="{p['slug']}">
   <div class="qte"><span>Quantité</span><button type="button" data-q="-" aria-label="Moins">−</button><input type="number" name="qte" value="1" min="1" max="10" inputmode="numeric" aria-label="Quantité"><button type="button" data-q="+" aria-label="Plus">+</button></div>
   <button class="btn" type="submit">Ajouter au panier</button>
-</form><p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a><br><a class="avec-peluche" href="/panier/#peluches">🧸 Une peluche Pop’nDance avec ça ?</a></p>"""
+</form><p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a></p>""" + peluches_fiche()
     else:
         achat = '<p class="rupture-f"><b>En rupture de stock</b> · Bientôt de retour</p>'
     docs = "".join(f'<a class="doc" href="{u}" target="_blank" rel="noopener">{E(n)} (PDF)</a>' for n, u in p["documents"])
