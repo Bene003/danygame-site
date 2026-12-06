@@ -32,7 +32,8 @@ const CATALOGUE = {
     "prix": 2495,
     "promo": 1999,
     "stock": true,
-    "image": "/img/peluche-toby-480.webp"
+    "image": "/img/peluche-toby-480.webp",
+    "photo": "/img/peluche-toby-enfant-480.webp"
   },
   "peluche-bongo": {
     "nom": "Peluche Bongo",
@@ -41,7 +42,8 @@ const CATALOGUE = {
     "prix": 2495,
     "promo": 1999,
     "stock": true,
-    "image": "/img/peluche-bongo-480.webp"
+    "image": "/img/peluche-bongo-480.webp",
+    "photo": "/img/peluche-bongo-enfant-480.webp"
   },
   "peluche-leon": {
     "nom": "Peluche Leon",
@@ -50,7 +52,8 @@ const CATALOGUE = {
     "prix": 2495,
     "promo": 1999,
     "stock": true,
-    "image": "/img/peluche-leon-480.webp"
+    "image": "/img/peluche-leon-480.webp",
+    "photo": "/img/peluche-leon-enfant-480.webp"
   },
   "peluche-bamboo": {
     "nom": "Peluche Bamboo",
@@ -59,7 +62,8 @@ const CATALOGUE = {
     "prix": 2495,
     "promo": 1999,
     "stock": true,
-    "image": "/img/peluche-bamboo-480.webp"
+    "image": "/img/peluche-bamboo-480.webp",
+    "photo": "/img/peluche-bamboo-enfant-480.webp"
   },
   "peluche-missbella": {
     "nom": "Peluche Miss NovaBella",
@@ -68,7 +72,8 @@ const CATALOGUE = {
     "prix": 2495,
     "promo": 1999,
     "stock": true,
-    "image": "/img/peluche-missbella-480.webp"
+    "image": "/img/peluche-missbella-480.webp",
+    "photo": "/img/peluche-missbella-enfant-480.webp"
   }
 };
 module.exports = { CATALOGUE };

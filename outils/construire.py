@@ -440,7 +440,10 @@ def catalogue_js():
     # Pop’nDance est active au moment du paiement (api/_peluches.js).
     for x in C.PELUCHES:
         cat["peluche-" + x["id"]] = {"nom": f"Peluche {x['nom']}", "titre": x["titre"], "type": "peluche", "prix": C.PELUCHE_AVANT,
-                                     "promo": C.PELUCHE_PRIX, "stock": True, "image": f"/img/{x['img']}-480.webp"}
+                                     "promo": C.PELUCHE_PRIX, "stock": True, "image": f"/img/{x['img']}-480.webp",
+                                     # 06/12 (l'utilisateur) : dans le bloc du panier, la 2e photo de sa fiche Pop’nDance
+                                     # (avec un enfant), recadrée en carré : img/peluche-<id>-enfant-480.webp
+                                     "photo": f"/img/peluche-{x['id']}-enfant-480.webp"}
     ecrire("api/_catalogue.js", "// GÉNÉRÉ par outils/construire.py depuis outils/contenu.py — ne pas modifier à la main.\n"
            "// Prix en cents (CAD). stock=false : affiché « bientôt de retour », refusé au paiement.\n"
            f"const CATALOGUE = {json.dumps(cat, ensure_ascii=False, indent=2)};\nmodule.exports = {{ CATALOGUE }};\n")

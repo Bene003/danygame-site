@@ -69,7 +69,7 @@
       '<p class="sous">Elle prend vie dans l’appli Pop’nDance : histoires, jeux et chansons. Livrée dans le même colis.</p><div class="p-pel-g">' +
       pel.map(function (k) {
         var c = CAT[k], deja = art[k] ? '<span class="deja">✓ ' + art[k] + " dans le panier</span>" : "";
-        return '<div class="p-pel-c"><img src="' + esc(c.image) + '" alt="" width="96" height="96" loading="lazy"><b>' + esc(c.nom.replace(/^Peluche /, "")) +
+        return '<div class="p-pel-c"><img src="' + esc(c.photo || c.image) + '" alt="" width="120" height="120" loading="lazy"><b>' + esc(c.nom.replace(/^Peluche /, "")) +
           "</b><small>" + esc(c.titre || "") + "</small>" + (px ? '<span class="px">' + px + "</span>" : "") +
           '<button type="button" class="btn rose petit" data-ajout="' + esc(k) + '">Ajouter</button>' + deja + "</div>";
       }).join("") + "</div></div>";

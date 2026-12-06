@@ -4,7 +4,7 @@ compteur ne répond pas) ; livraison sur le sous-total jeux + peluches ; reçus 
 import unittest
 from urllib.parse import parse_qs
 
-from aide import js, lire
+from aide import RACINE, js, lire
 from test_parcours import CLES, OUVERTE
 
 PEL = ["peluche-bamboo", "peluche-bongo", "peluche-leon", "peluche-missbella", "peluche-toby"]
@@ -38,6 +38,9 @@ class TestCatalogue(unittest.TestCase):
         for k in PEL:
             self.assertEqual((cat[k]["prix"], cat[k]["promo"], cat[k]["stock"]), (2495, 1999, True), k)
             self.assertTrue(cat[k]["nom"].startswith("Peluche "))
+            # 06/12 : le bloc du panier montre la 2e photo de la fiche Pop’nDance (avec un enfant)
+            self.assertEqual(cat[k]["photo"], f"/img/{k}-enfant-480.webp")
+            self.assertTrue((RACINE / cat[k]["photo"].lstrip("/")).is_file(), k)
         self.assertIn('"peluche-toby"', lire("assets/catalogue.js"))          # le panier les connaît aussi
 
     def test_prix_selon_la_promo(self):
@@ -105,6 +108,7 @@ class TestPanier(unittest.TestCase):
         self.assertIn("data-ajout", p)
         self.assertIn("PEL = d.peluche", p)                                  # prix donné par le serveur
         self.assertIn("estPeluche(k) && PEL ? PEL.prix : CAT[k].prix", p)
+        self.assertIn("esc(c.photo || c.image)", p)
         self.assertIn('href="/panier/#peluches"', lire("produit/dragonsdeal/index.html"))
         # la quantité du panier reste visible (.qte > span cache l'étiquette « Quantité » de la fiche, pas ce nombre)
         self.assertIn(".p-art .qte > span { position: static; left: auto; }", lire("assets/site.css"))
