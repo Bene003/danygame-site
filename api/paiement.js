@@ -103,6 +103,9 @@ function etatReglages() {
     brevo: a("BREVO_API_KEY") && a("BREVO_EXPEDITEUR"),
     courriel_boutique: a("COURRIEL_BOUTIQUE"),
     numeros_taxes: a("NUMERO_TPS") && a("NUMERO_TVQ"),
+    chitchats: a("CHITCHATS_CLIENT_ID") && a("CHITCHATS_ACCESS_TOKEN"),
+    chitchats_achat: ["manuel", "manual", "0", "false", "non"].includes(String(e.CHITCHATS_ACHAT || "").trim().toLowerCase()) ? "manuel" : "automatique",
+    adresses_boutique: String(e.COURRIEL_BOUTIQUE || "").split(/[,;]/).filter((x) => /@/.test(x)).length,
   };
 }
 

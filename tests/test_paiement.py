@@ -132,13 +132,15 @@ print(JSON.stringify({{ statut: r.statut, corps: r.corps, appels: APPELS, erreur
                "COURRIEL_BOUTIQUE": "boutique@x.y", "NUMERO_TPS": "1", "NUMERO_TVQ": "2"}
         r = self.appel("GET", env)
         self.assertEqual(r["corps"]["etat"], {"vente_ouverte": False, "cles_stripe": True, "mode_stripe": "reel", "taxes": True,
-                                              "webhook_secret": True, "brevo": True, "courriel_boutique": True, "numeros_taxes": True})
+                                              "webhook_secret": True, "brevo": True, "courriel_boutique": True, "numeros_taxes": True,
+                                              "chitchats": False, "chitchats_achat": "automatique", "adresses_boutique": 1})
         texte = json.dumps(r["corps"])
         for secret in ("SECRET", "sk_live", "whsec", "xkeysib", "boutique@x.y", "a@b.c", "pk_live"):
             self.assertNotIn(secret, texte)                             # vente fermée : pas même la clé publique
         r = self.appel("GET", {})
         self.assertEqual(r["corps"]["etat"], {"vente_ouverte": False, "cles_stripe": False, "mode_stripe": None, "taxes": False,
-                                              "webhook_secret": False, "brevo": False, "courriel_boutique": False, "numeros_taxes": False})
+                                              "webhook_secret": False, "brevo": False, "courriel_boutique": False, "numeros_taxes": False,
+                                              "chitchats": False, "chitchats_achat": "automatique", "adresses_boutique": 0})
 
     def test_merci_refuse_un_identifiant_bizarre(self):
         r = self.appel("GET", CLES, '{ session_id: "../../v1/charges" }')
