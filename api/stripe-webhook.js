@@ -314,3 +314,4 @@ module.exports.traiter = traiter;
 module.exports.stripe = stripe;
 module.exports.propre = propre;
 module.exports.adresseStripe = adresseStripe;
+module.exports.brevo = brevo;

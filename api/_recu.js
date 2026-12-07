@@ -25,8 +25,10 @@ function construire({ commande: c, site, entreprise, note }) {
   const etapesCmd = (c.articles || []).some(estPeluche) ? ETAPES.concat([ETAPE_PELUCHE]) : ETAPES;
   const sujet = `Votre reçu Dany Game Collection · commande ${c.numero}`;
   const lignes = (c.articles || []).map((a) => `
-      <tr><td style="padding:12px 0;border-bottom:1px solid #3a362e;color:#fff8e7;font-size:16px;font-weight:700">${esc(a.nom)}
-        <div style="font-size:13px;font-weight:400;color:#b9b0a0">${estPeluche(a) ? "Peluche Pop’nDance" : "Jeu de société"} · Qté ${a.qte}</div></td>
+      <tr><td style="padding:12px 0;border-bottom:1px solid #3a362e;color:#fff8e7;font-size:16px;font-weight:700">${/^https:\/\//.test(a.image || "") ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="width:59px;padding-right:12px;vertical-align:middle"><img src="${esc(a.image)}" width="59" height="80" alt="${esc(a.nom)}" style="display:block;border:0;width:59px;height:80px;border-radius:6px"></td>
+        <td style="vertical-align:middle;color:#fff8e7;font-size:16px;font-weight:700">` : ""}${esc(a.nom)}
+        <div style="font-size:13px;font-weight:400;color:#b9b0a0">${estPeluche(a) ? "Peluche Pop’nDance" : "Jeu de société"} · Qté ${a.qte}</div>${/^https:\/\//.test(a.image || "") ? "</td></tr></table>" : ""}</td>
       <td style="padding:12px 0;border-bottom:1px solid #3a362e;text-align:right;color:#fff8e7;font-weight:700;white-space:nowrap">${argent(a.total)}</td></tr>`).join("");
   const ligne = (lib, val, fort) => `<tr><td style="padding:5px 0;color:${fort ? "#fff8e7" : "#b9b0a0"};font-size:${fort ? 18 : 15}px;font-weight:${fort ? 800 : 500}">${esc(lib)}</td>
       <td style="padding:5px 0;text-align:right;color:${fort ? "#eea81f" : "#fff8e7"};font-size:${fort ? 20 : 15}px;font-weight:${fort ? 800 : 600};white-space:nowrap">${val}</td></tr>`;
