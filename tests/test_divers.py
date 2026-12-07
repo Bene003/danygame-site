@@ -58,7 +58,8 @@ class TestVercel(unittest.TestCase):
                           ("/wp-content/uploads/2026/03/POULET-REGLEMENTS.pdf", "/fichiers/poulet-reglements.pdf")]:
             self.assertEqual(self.r[src]["destination"], dest, src)
         for x in self.v["redirects"]:
-            self.assertNotIn("has", x)                             # une redirection sur la query bouclait (/?p=12 → /?p=12)
+            # une redirection sur la query bouclait (/?p=12 → /?p=12) ; seule la condition sur l'HÔTE est permise (bascule 301)
+            self.assertTrue(all(h.get("type") == "host" for h in x.get("has", [])), x)
             d = x["destination"]
             if d.startswith("/fichiers/"):
                 self.assertTrue((RACINE / d.lstrip("/")).exists(), d)

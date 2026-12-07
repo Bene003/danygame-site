@@ -2,6 +2,17 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
+      "source": "/:chemin((?!api/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        }
+      ],
+      "destination": "https://danygamecollection.com/:chemin",
+      "permanent": true
+    },
+    {
       "source": "/cart",
       "destination": "/panier/",
       "permanent": true
