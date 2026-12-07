@@ -211,10 +211,16 @@
   // vidéo héros : taille selon l'écran, jamais si l'utilisateur préfère moins d'animations ou économise les données
   var v = document.querySelector(".heros-v");
   if (v) {
-    var calme = matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator.connection && navigator.connection.saveData);
-    if (!calme) {
+    var cx = navigator.connection || {};
+    var calme = matchMedia("(prefers-reduced-motion: reduce)").matches || cx.saveData || /(^|-)(2g|3g)$/.test(cx.effectiveType || "");
+    // 07/12 (vitesse) : la vidéo (1,4 Mo) attend que la page soit chargée et au repos ; l'affiche est déjà là.
+    var lancer = function () {
       v.src = (innerWidth * (devicePixelRatio || 1) > 1100 && innerWidth > 700) ? v.dataset.src1280 : v.dataset.src720;
       v.play && v.play().catch(function () {});
+    };
+    var auRepos = function () { (window.requestIdleCallback || function (f) { setTimeout(f, 300); })(lancer, { timeout: 2500 }); };
+    if (!calme) {
+      if (document.readyState === "complete") auRepos(); else addEventListener("load", auRepos, { once: true });
     }
   }
 })();

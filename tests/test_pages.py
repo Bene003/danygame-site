@@ -60,7 +60,7 @@ class TestPages(unittest.TestCase):
                 self.assertRegex(h, r'<meta name="description" content="[^"]{20,}">')
                 self.assertIn(f'<link rel="canonical" href="https://danygamecollection.com{a}">', h)
                 self.assertIn('lang="fr-CA"', h)
-                self.assertIn("/img/logo-240.png", h)
+                self.assertIn("/img/logo-164.webp", h)
                 self.assertIn('href="/panier/"', h)
                 self.assertIn("Fièrement Québécois!", h)
                 self.assertNotIn("wp-content", h)

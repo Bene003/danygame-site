@@ -86,7 +86,7 @@ def entete(actif):
             liens.append(f'<li><a href="{href}"{cur}>{E(nom)}</a></li>')
     return f"""<a class="saut" href="#contenu">Aller au contenu</a>
 <header class="tete"><div class="w">
-  <a class="logo" href="/" aria-label="Dany Game Collection, accueil"><img src="/img/logo-240.png" alt="Dany Game Collection" width="240" height="238"></a>
+  <a class="logo" href="/" aria-label="Dany Game Collection, accueil"><img src="/img/logo-164.webp" alt="Dany Game Collection" width="164" height="163"></a>
   <nav class="menu" aria-label="Menu principal"><ul>{''.join(liens)}</ul></nav>
   <a class="sac" href="/panier/" aria-label="Panier">{SAC}<em data-panier-nb></em></a>
   <button class="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false"><span></span><span></span><span></span></button>

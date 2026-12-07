@@ -29,6 +29,8 @@ def main(src):
     # logo : PNG 512 pour le favicon et les courriels, et 180 pour l'icône Apple
     logo = Image.open(os.path.join(src, "Logo-DanyGame-1.png")).convert("RGBA")
     logo.resize((240, round(logo.height * 240 / logo.width)), Image.LANCZOS).save(os.path.join(out, "logo-240.png"), optimize=True)
+    # en-tête du site (07/12, vitesse) : WebP 164 px (82 px affichés × 2), 10 fois plus léger que le PNG 240
+    logo.resize((164, round(logo.height * 164 / logo.width)), Image.LANCZOS).save(os.path.join(out, "logo-164.webp"), "WEBP", quality=85, method=6)
     carre = Image.open(os.path.join(src, "cropped-Logo-DanyGame-1.png")).convert("RGBA")
     carre.resize((180, 180), Image.LANCZOS).save(os.path.join(RACINE, "apple-touch-icon.png"), optimize=True)
     carre.resize((48, 48), Image.LANCZOS).save(os.path.join(RACINE, "favicon.png"), optimize=True)
