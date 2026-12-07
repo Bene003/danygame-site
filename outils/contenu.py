@@ -1,7 +1,7 @@
 """Contenu du site Dany Game Collection, repris TEL QUEL de danygamecollection.com (WordPress) le 04/12/2026.
 Pour changer un texte : le modifier ici, puis relancer `python3 outils/construire.py`."""
 
-SITE = "https://danygamecollection.com"
+SITE = "https://www.danygamecollection.com"
 
 # Livraison (décisions de l'utilisateur, 04/12/2026) : PARTOUT AU CANADA, 3,99 $ par commande, GRATUITE dès 30 $ d'achat
 # (sous-total avant taxes), comme Pop’nDance. Ce réglage est recopié dans api/_livraison.js et assets/catalogue.js.

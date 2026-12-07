@@ -22,7 +22,7 @@ const chitchats = require("./_chitchats.js");
 const colis = require("./_colis.js");
 
 const ENTREPRISE = { nom: "Ready Go Game (10985139 Canada Inc.)", adresse: "1008, rue des Fabricants, Terrebonne (Québec) J6Y 2A6" };
-const SITE = "https://danygamecollection.com";
+const SITE = "https://www.danygamecollection.com";
 
 function corpsBrut(req) {
   return new Promise((ok, ko) => {

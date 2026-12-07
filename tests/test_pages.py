@@ -58,7 +58,7 @@ class TestPages(unittest.TestCase):
             with self.subTest(a=a):
                 self.assertRegex(h, r"<title>[^<]+</title>")
                 self.assertRegex(h, r'<meta name="description" content="[^"]{20,}">')
-                self.assertIn(f'<link rel="canonical" href="https://danygamecollection.com{a}">', h)
+                self.assertIn(f'<link rel="canonical" href="https://www.danygamecollection.com{a}">', h)
                 self.assertIn('lang="fr-CA"', h)
                 self.assertIn("/img/logo-164.webp", h)
                 self.assertIn('href="/panier/"', h)
@@ -129,7 +129,7 @@ class TestPages(unittest.TestCase):
     def test_plan_du_site(self):
         s = lire("sitemap.xml")
         for a in ADRESSES:
-            self.assertIn(f"<loc>https://danygamecollection.com{a}</loc>", s)
+            self.assertIn(f"<loc>https://www.danygamecollection.com{a}</loc>", s)
         self.assertIn("Disallow: /panier/", lire("robots.txt"))
 
 

@@ -9,7 +9,7 @@
           "value": ".*\\.vercel\\.app"
         }
       ],
-      "destination": "https://danygamecollection.com/:chemin",
+      "destination": "https://www.danygamecollection.com/:chemin",
       "permanent": true
     },
     {

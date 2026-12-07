@@ -3,4 +3,4 @@ Disallow: /panier/
 Disallow: /merci/
 Disallow: /api/
 
-Sitemap: https://danygamecollection.com/sitemap.xml
+Sitemap: https://www.danygamecollection.com/sitemap.xml
