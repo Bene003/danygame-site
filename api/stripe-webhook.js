@@ -4,8 +4,10 @@
 // Pour une vente Dany Game payée :
 //   1) le reçu au client (une fois : metadata.recu_envoye sur le paiement) ;
 //   1 bis) le reçu boutique à COURRIEL_BOUTIQUE (une fois : recu_boutique ; jamais bloquant).
-//   Chit Chats (étiquette) : NON pour Dany Game (05/12, l'utilisateur : « tout ce qui est colis on s'en occupe nous-mêmes »).
-//   Le reçu boutique sert de bon d'expédition (adresse, articles, quantités). CHITCHATS_ACTIF reste false.
+//   2) 07/12 : Chit Chats, comme Pop’nDance : UN envoi pour le colis (jeux + peluches, api/_colis.js), l'étiquette achetée
+//      (ou pas : CHITCHATS_ACHAT=manuel) et JOINTE au reçu boutique ; si elle arrive plus tard, « 🖨️ Étiquette prête ».
+//      Une seule fois (metadata.chitchats, chitchats_etiquette, etiquette_envoyee). Si Chit Chats ne répond pas, tout
+//      le reste est fait et le webhook répond 500 : Stripe renverra l'événement, seule cette étape sera reprise.
 // Variables Vercel : STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET (le secret du point de webhook Dany Game, pas celui de
 // Pop’nDance), BREVO_API_KEY, BREVO_EXPEDITEUR, COURRIEL_BOUTIQUE, NUMERO_TPS, NUMERO_TVQ.
 const crypto = require("crypto");
@@ -16,6 +18,8 @@ const courriels = require("./_courriels.js");
 const boutique = require("./_recu_boutique.js");
 const { fetchReessai } = require("./_reessai.js");
 const CONFIG = require("./_config.js");
+const chitchats = require("./_chitchats.js");
+const colis = require("./_colis.js");
 
 const ENTREPRISE = { nom: "Ready Go Game (10985139 Canada Inc.)", adresse: "1008, rue des Fabricants, Terrebonne (Québec) J6Y 2A6" };
 const SITE = "https://danygamecollection.com";
@@ -62,6 +66,13 @@ async function stripe(chemin, params, methode = "GET") {
 
 function pourcentage(p) {
   return String(Math.round(Number(p) * 1000) / 1000).replace(".", ",") + " %";
+}
+
+// L'adresse brute de Stripe (pour Chit Chats).
+function adresseStripe(s) {
+  const det = s.customer_details || {};
+  const liv = s.shipping_details || (s.collected_information && s.collected_information.shipping_details) || {};
+  return { a: liv.address || det.address || {}, nom: liv.name || det.name || "", telephone: det.phone || liv.phone || "" };
 }
 
 // La session Stripe → la commande du reçu.
@@ -151,6 +162,44 @@ async function traiter(sessionId, options) {
     const lienSuivi = `${SITE}/suivi/?s=${encodeURIComponent(c.session)}`;
     const colisComplet = boutique.aExpedier(c.articles);
 
+    // 2) Chit Chats : l'envoi du colis (une seule fois), et son étiquette.
+    let envoiCC = fait.chitchats ? { id: fait.chitchats } : null, erreurCC = "";
+    if (CONFIG.CHITCHATS_ACTIF === true && chitchats.actif()) {
+      try {
+        const { a, nom, telephone } = adresseStripe(s);
+        const corps = colis.envoi(c, a, nom, telephone);
+        const taille = { weight_unit: "g", weight: corps.weight, size_unit: "cm", size_x: corps.size_x, size_y: corps.size_y,
+          size_z: corps.size_z, package_type: "parcel" };
+        if (!envoiCC) {
+          envoiCC = await chitchats.creerEnvoi(corps, (id) => noter("chitchats", id));
+          etapes.push("Chit Chats : envoi créé n° " + envoiCC.id);
+        } else if (fait.chitchats_etiquette) {
+          // étiquette déjà achetée : on la RELIT seulement (jamais un 2e achat), si elle doit encore partir quelque part
+          if (!fait.etiquette_envoyee || !fait.suivi_envoye) {
+            const e = await chitchats.lireEnvoi(fait.chitchats);
+            envoiCC = { id: fait.chitchats, etiquette: e.postage_label_pdf_url || e.postage_label_png_url || "", numero: chitchats.numeroSuivi(e),
+              suivi: e.tracking_url || "", tarif: e.postage_description || e.postage_type || "" };
+          }
+        } else if (fait.chitchats !== "cree" && chitchats.achatAuto()) {
+          envoiCC = await chitchats.acheter(fait.chitchats, taille);   // l'envoi existe, son étiquette reste à acheter
+        }
+        if (envoiCC.etiquette && !fait.chitchats_etiquette) await noter("chitchats_etiquette", envoiCC.tarif || "achetee");
+        if (envoiCC.etiquette) etapes.push("Chit Chats : étiquette prête" + (envoiCC.tarif ? " (" + envoiCC.tarif + ")" : ""));
+        if (envoiCC.erreurAchat) { erreurCC = envoiCC.erreurAchat; etapes.push("Chit Chats : étiquette pas encore achetée : " + propre(erreurCC)); }
+      } catch (e) {
+        erreurCC = e.message; etapes.push("Chit Chats : envoi pas encore créé : " + propre(e.message));
+      }
+    }
+    const etiquette = !envoiCC ? null : {
+      pdf: envoiCC.etiquette || "", lien: envoiCC.lien || "",
+      texte: envoiCC.etiquette ? "✅ Étiquette Chit Chats jointe à ce courriel" + (envoiCC.tarif ? " (" + envoiCC.tarif + (envoiCC.prix ? ", " + envoiCC.prix + " $" : "") + ")" : "") + " : imprime-la, colle-la et dépose le colis."
+        : chitchats.achatAuto() ? "⏳ Envoi Chit Chats n° " + envoiCC.id + " créé, étiquette pas encore achetée : nouvel essai automatique ; un courriel « Étiquette prête » suivra."
+        : "Envoi Chit Chats n° " + envoiCC.id + " créé : choisis le tarif et paie l'étiquette dans Chit Chats (CHITCHATS_ACHAT=manuel).",
+    };
+    const pieceJointe = envoiCC && envoiCC.etiquette
+      ? [{ url: envoiCC.etiquette, name: "etiquette-" + c.numero + (/\.png(\?|$)/i.test(envoiCC.etiquette) ? ".png" : ".pdf") }] : null;
+    let etiquetteJointe = false;
+
     if (!c.courriel) etapes.push("pas de courriel client dans la session : pas de reçu client");
     if (!boutique.BOUTIQUE()) etapes.push("COURRIEL_BOUTIQUE absent : pas de bon d'expédition");
     // 05/12 : jeux + peluches = deux reçus (Dany Game et Pop’nDance), chacun avec ses marques « une seule fois ».
@@ -179,10 +228,16 @@ async function traiter(sessionId, options) {
       // 1 bis) La boutique : sa copie (= bon d'expédition), une seule fois, jamais bloquant.
       if (!fait["recu_boutique" + k] && boutique.BOUTIQUE()) {
         try {
+          const avecEtiquette = !pop;                              // l'étiquette du colis va avec le bon Dany Game
           const b = boutique.recuBoutique({ commande: part.commande, recu, paiement: pi && pi.id, recuStripe: charge && charge.receipt_url,
-            quand: s.created, memeColis: part.autre, colisComplet: part.autre ? colisComplet : null });
-          await brevo({ sender: { name: nom + " · reçus", email: expediteur }, to: [{ email: boutique.BOUTIQUE() }],
-            subject: b.sujet, htmlContent: b.html, textContent: b.texte, tags: [pop ? "dg-recu-boutique-nb" : "dg-recu-boutique"] });
+            quand: s.created, memeColis: part.autre, colisComplet: part.autre ? colisComplet : null,
+            etiquette: avecEtiquette ? etiquette : (etiquette && { texte: "voir le bon d'expédition " + part.autre + " (même colis)" }) });
+          const message = { sender: { name: nom + " · reçus", email: expediteur }, to: boutique.BOUTIQUES().map((email) => ({ email })),
+            subject: b.sujet, htmlContent: b.html, textContent: b.texte, tags: [pop ? "dg-recu-boutique-nb" : "dg-recu-boutique"] };
+          if (avecEtiquette && pieceJointe) {
+            try { await brevo(Object.assign({}, message, { attachment: pieceJointe })); etiquetteJointe = true; }
+            catch (e) { console.error("recu boutique: étiquette non jointe", propre(e.message)); await brevo(message); }
+          } else await brevo(message);
           await noter("recu_boutique" + k, Math.floor(Date.now() / 1000));
           console.log("recu boutique envoyé", part.commande.numero);
           etapes.push("reçu boutique envoyé " + part.commande.numero);
@@ -193,7 +248,25 @@ async function traiter(sessionId, options) {
       }
     }
     if (fait.recu_envoye && fait.recu_boutique) etapes.push("reçus déjà envoyés (marques posées)");
-    return { numero: c.numero, etapes };
+
+    // 3) L'étiquette arrivée APRÈS le reçu boutique : « 🖨️ Étiquette prête », une seule fois, avec l'étiquette jointe.
+    if (etiquetteJointe) await noter("etiquette_envoyee", Math.floor(Date.now() / 1000));
+    else if (pieceJointe && fait.recu_boutique && !fait.etiquette_envoyee && boutique.BOUTIQUES().length) {
+      const sujet = "🖨️ Étiquette prête · commande " + c.numero;
+      const texte = [sujet, "", "À expédier : " + colisComplet, "Livrer à :", ...c.adresse, "", etiquette.texte, etiquette.pdf ? "Imprimer : " + etiquette.pdf : ""].join("\n");
+      try {
+        await brevo({ sender: { name: "Dany Game Collection · reçus", email: expediteur }, to: boutique.BOUTIQUES().map((email) => ({ email })),
+          subject: sujet, textContent: texte, attachment: pieceJointe, tags: ["dg-etiquette"] });
+        await noter("etiquette_envoyee", Math.floor(Date.now() / 1000));
+        etapes.push("étiquette prête envoyée " + c.numero);
+      } catch (e) { etapes.push("étiquette prête NON envoyée : " + propre(e.message)); }
+    }
+    // 4) Le client : son numéro de suivi, dès que l'étiquette est achetée (une fois).
+    if (envoiCC && envoiCC.etiquette && envoiCC.numero && !fait.suivi_envoye) {
+      const r = await envoyerSuivi({ c, numero: envoiCC.numero, fait, noter }).catch((e) => "erreur " + propre(e.message));
+      etapes.push("suivi client : " + r);
+    }
+    return { numero: c.numero, etapes, erreurCC };
   }
 }
 
@@ -222,7 +295,9 @@ module.exports = async (req, res) => {
     const r = await traiter(objet.id);
     if (r.ignore) return res.json({ ok: true, ignore: r.ignore });
     console.log("webhook: fini", r.numero, r.etapes.join(" | "));
-    // le détail (sans donnée personnelle) apparaît dans Stripe → Webhooks → l'événement → « Réponse »
+    // le détail (sans donnée personnelle) apparaît dans Stripe → Webhooks → l'événement → « Réponse ».
+    // Chit Chats en retard : tout le reste est fait et noté ; 500 pour que Stripe renvoie (seule l'étiquette est reprise).
+    if (r.erreurCC) return res.status(500).json({ erreur: "chitchats", reessai: true, numero: r.numero, etapes: r.etapes });
     return res.json({ ok: true, numero: r.numero, etapes: r.etapes });
   } catch (e) {
     console.error("recu:", propre(e.message));
@@ -238,3 +313,4 @@ module.exports.envoyerSuivi = envoyerSuivi;
 module.exports.traiter = traiter;
 module.exports.stripe = stripe;
 module.exports.propre = propre;
+module.exports.adresseStripe = adresseStripe;

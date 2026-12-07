@@ -17,7 +17,7 @@ class TestConfig(unittest.TestCase):
         for env, attendu in (({}, False), ({"VENTE_OUVERTE": "false"}, False), ({"VENTE_OUVERTE": "0"}, False),
                              ({"VENTE_OUVERTE": "true"}, True), ({"VENTE_OUVERTE": " 1 "}, True), ({"VENTE_OUVERTE": "TRUE"}, True)):
             self.assertEqual(js('print(JSON.stringify(require("./_config.js").VENTE_OUVERTE))', env), attendu, env)
-        self.assertGreaterEqual(c.count("À CONFIRMER"), 3)
+        self.assertIn("À AJUSTER", c)                                       # 07/12 : les poids du colis Chit Chats
         self.assertEqual(js('print(JSON.stringify(require("./_config.js")))')["BOUTIQUE"], "danygame")
 
     def test_catalogue(self):

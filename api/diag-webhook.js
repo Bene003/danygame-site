@@ -70,7 +70,8 @@ async function etat(req) {
       const m = (s.payment_intent && s.payment_intent.metadata) || {};
       return { numero: numero(s.id), session: s.id, statut: s.status, payee: s.payment_status === "paid",
         cree_le: new Date((s.created || 0) * 1000).toISOString(),
-        recu_client: !!m.recu_envoye, recu_boutique: !!m.recu_boutique, recu_client_popndance: !!m.recu_envoye_nb, recu_boutique_popndance: !!m.recu_boutique_nb };
+        recu_client: !!m.recu_envoye, recu_boutique: !!m.recu_boutique, recu_client_popndance: !!m.recu_envoye_nb, recu_boutique_popndance: !!m.recu_boutique_nb,
+        chitchats_envoi: m.chitchats || null, chitchats_etiquette: !!m.chitchats_etiquette, etiquette_envoyee: !!m.etiquette_envoyee, suivi_client: !!m.suivi_envoye };
     });
   } catch (e) { sortie.ventes = { erreur: W.propre(e.message) }; }
   try {
@@ -79,6 +80,9 @@ async function etat(req) {
       .map((e) => ({ numero: numero(e.data.object.id), en_attente_de_livraison: e.pending_webhooks || 0, cree_le: new Date((e.created || 0) * 1000).toISOString() }));
   } catch (e) { sortie.evenements = { erreur: W.propre(e.message) }; }
   sortie.brevo = await brevoEtat();
+  const cc = require("./_chitchats.js");
+  sortie.chitchats = { actif_config: CONFIG.CHITCHATS_ACTIF === true, cles: cc.actif(), achat: cc.achatAuto() ? "automatique (étiquette payée)" : "manuel (rien n'est payé)" };
+  sortie.boutique = { adresses: require("./_recu_boutique.js").BOUTIQUES().length };
   return sortie;
 }
 

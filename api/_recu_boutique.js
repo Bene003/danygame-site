@@ -5,7 +5,11 @@
 // Fonction pure : recuBoutique({ commande, recu, paiement, recuStripe, quand }) → { sujet, html, texte }.
 // Données personnelles (nom, adresse, courriel du client) : seulement dans ce courriel interne, jamais dans les journaux.
 
-const BOUTIQUE = () => String(process.env.COURRIEL_BOUTIQUE || "").trim();
+// 07/12 : COURRIEL_BOUTIQUE peut contenir PLUSIEURS adresses séparées par des virgules (ou des points-virgules) :
+// chaque reçu boutique part à toutes. BOUTIQUE() = la première (adresse de réponse des reçus clients).
+const BOUTIQUES = () => String(process.env.COURRIEL_BOUTIQUE || "").split(/[,;]/).map((x) => x.trim())
+  .filter((x) => /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(x)).filter((x, i, l) => l.indexOf(x) === i).slice(0, 5);
+const BOUTIQUE = () => BOUTIQUES()[0] || "";
 
 const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 const dollars = (cents) => ((cents || 0) / 100).toFixed(2).replace(".", ",") + " $";
@@ -28,7 +32,7 @@ function aExpedier(articles) {
     .filter(Boolean).join(" + ") || "—";
 }
 
-function recuBoutique({ commande: c, recu, paiement, recuStripe, quand, memeColis, colisComplet }) {
+function recuBoutique({ commande: c, recu, paiement, recuStripe, quand, memeColis, colisComplet, etiquette }) {
   const taxes = (c.taxes || []).reduce((s, t) => s + (t.montant || 0), 0);
   const lienStripe = paiement ? "https://dashboard.stripe.com/payments/" + encodeURIComponent(paiement) : "";
   const colis = (c.articles || []).map((a) => [a.qte, a.nom, /^peluche-/.test(String(a.id || "")) ? "peluche Pop’nDance" : "jeu"]);
@@ -43,8 +47,10 @@ function recuBoutique({ commande: c, recu, paiement, recuStripe, quand, memeColi
     ["Taxes", dollars(taxes)],
     ["Total payé", dollars(c.total)],
     ["Client", [c.nom, c.courriel].filter(Boolean).join(" · ")],
+    ...(etiquette && etiquette.texte ? [["Étiquette", etiquette.texte]] : []),
   ];
-  const liens = [lienStripe && ["Voir le paiement dans Stripe", lienStripe], recuStripe && ["Reçu Stripe", recuStripe]].filter(Boolean);
+  const liens = [etiquette && etiquette.pdf && ["🖨️ Imprimer l'étiquette", etiquette.pdf], etiquette && etiquette.lien && ["Ouvrir dans Chit Chats", etiquette.lien],
+    lienStripe && ["Voir le paiement dans Stripe", lienStripe], recuStripe && ["Reçu Stripe", recuStripe]].filter(Boolean);
   const texte = [`Bon d'expédition · commande ${c.numero}`, ...(memeColis ? [`⚠️ MÊME COLIS QUE LA COMMANDE ${memeColis}` + (colisComplet ? ` (colis complet : ${colisComplet})` : "")] : []), "", "LIVRER À :", ...adresse.map((l) => "  " + l), "",
     "DANS LE COLIS :", ...colis.map((x) => `  [ ] ${x[0]} × ${x[1]} (${x[2]})`), "",
     ...lignes.map((l) => `${l[0]} : ${l[1]}`), "",
@@ -71,4 +77,4 @@ ${liens.length ? `<p style="margin:10px 0 0">${liens.map((l) => `<a href="${esc(
   return { sujet: `📦 À expédier · commande ${c.numero} · ${aExpedier(c.articles)}` + (memeColis ? ` · même colis que ${memeColis}` : ""), html, texte };
 }
 
-module.exports = { BOUTIQUE, recuBoutique, quandTexte, aExpedier };
+module.exports = { BOUTIQUE, BOUTIQUES, recuBoutique, quandTexte, aExpedier };

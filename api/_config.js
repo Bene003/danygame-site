@@ -20,19 +20,28 @@ module.exports = {
   // réglée dans outils/contenu.py (LIVRAISON), recopiée dans api/_livraison.js.
   LIVRAISON: Object.assign({ pays: ["CA"] }, require("./_livraison.js")),
 
-  // Poids d'une boîte de jeu, en grammes, pour l'étiquette Chit Chats. Source : Store API WooCommerce (weight « .150 » kg,
-  // dimensions 31 × 25 × 1.9 cm), relevé le 04/12/2026 sur le site d'origine. À CONFIRMER : le poids de l'EMBALLAGE
-  // (enveloppe ou boîte d'envoi) n'y est pas ; il s'ajoute au moment de créer l'étiquette.
+  // Poids d'une boîte de jeu (Store API WooCommerce, 04/12 : weight « .150 » kg, 31 × 25 × 1.9 cm).
   POIDS_G: { dragonsdeal: 150, "runner-100": 150, "poulet-bbq": 150, "miss-cucaracha": 150 },
   DIMENSIONS_CM: [31, 25, 1.9],
 
-  // Stock : outils/contenu.py, d'après la Store API (is_in_stock) le 04/12 : Poulet BBQ en rupture, les 3 autres en stock.
-  // WooCommerce ne gère aucune quantité (low_stock_remaining vide) : pas de compteur de stock en ligne ici non plus.
+  // Stock : pas de compteur en ligne (« on fabrique tout nous-mêmes », 06/12) ; tout est en vente.
   STOCK_SUIVI: false,
 
-  // À CONFIRMER : Chit Chats (étiquettes, numéro de suivi). Tant que c'est false, la page /suivi/ montre seulement
-  // « en préparation » et aucun courriel de suivi ne part. Passer à true seulement avec les poids confirmés.
-  CHITCHATS_ACTIF: false,
+  // 07/12 (l'utilisateur) : l'étiquette Chit Chats, comme Pop’nDance (même compte : CHITCHATS_CLIENT_ID et
+  // CHITCHATS_ACCESS_TOKEN dans Vercel). À chaque vente : UN envoi pour tout le colis (jeux + peluches), l'étiquette
+  // achetée (le moins cher avec suivi) et jointe au reçu boutique. CHITCHATS_ACHAT=manuel dans Vercel : l'envoi est
+  // créé SANS acheter l'étiquette (rien n'est payé ; on la paie dans Chit Chats), utile pour un essai.
+  // Sans les variables Chit Chats dans Vercel, rien n'est créé (comme avant).
+  CHITCHATS_ACTIF: true,
+
+  // Le colis (api/_colis.js). ⚠️ À AJUSTER après une vraie pesée : le poids de l'emballage surtout.
+  COLIS: {
+    poids_jeu_g: 150,                   // boîte de jeu (Store API)
+    poids_peluche_g: 60,                // une peluche, comme Pop’nDance (fiche technique)
+    emballage_g: 50,                    // l'emballage, comme Pop’nDance
+    boite_jeu_cm: [31, 25, 1.9],        // une boîte de jeu ; les jeux s'empilent (épaisseur × nombre)
+    peluche: { haut_cm: 13, cote_cm: 9, marge_cm: 2, par_rangee: 3 },   // la boîte des peluches de Pop’nDance
+  },
 
   MAX_PAR_JEU: 10,
 };

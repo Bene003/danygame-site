@@ -126,7 +126,7 @@ print(JSON.stringify(P.partager(c).map(function (x) {
 
 class TestTextesSansEtiquetteAuto(unittest.TestCase):
     def test_plus_de_promesse_automatique(self):
-        self.assertIn("CHITCHATS_ACTIF: false", lire("api/_config.js"))
+        self.assertIn("CHITCHATS_ACTIF: true", lire("api/_config.js"))    # 07/12 : étiquette Chit Chats, comme Pop’nDance
         for f in ("faq/index.html", "api/_recu.js", "api/_recu_popndance.js"):
             t = lire(f)
             self.assertNotIn("dès que votre jeu quitte", t, f)

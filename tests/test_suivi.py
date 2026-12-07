@@ -40,16 +40,18 @@ class TestSuiviCommande(unittest.TestCase):
         self.assertIn('<meta name="robots" content="noindex">', h)
         self.assertIn("/assets/commande.js", h)
 
-    def test_inactif_par_defaut(self):
-        self.assertIn("CHITCHATS_ACTIF: false,", lire("api/_config.js"))
+    def test_inactif_si_coupe(self):
+        # 07/12 : Chit Chats est actif (étiquette comme Pop’nDance) ; si on le recoupe, aucun courriel de suivi ne part
+        self.assertIn("CHITCHATS_ACTIF: true,", lire("api/_config.js"))
+        coupe = lire("api/_config.js").replace("CHITCHATS_ACTIF: true,", "CHITCHATS_ACTIF: false,")
         r = js("""var w = require("./stripe-webhook.js"), n = [];
 var x = attendre(w.envoyerSuivi({ c: { courriel: "a@b.ca", session: "cs_x", numero: "DG-1", prenom: "A" }, numero: "123", fait: {},
   noter: function (k) { n.push(k); return Promise.resolve(); } }));
-print(JSON.stringify([x.v, n, APPELS]))""")
+print(JSON.stringify([x.v, n, APPELS]))""", remplacer={"_config.js": coupe})
         self.assertEqual(r, ["inactif", [], []])
 
     def test_actif_une_seule_fois(self):
-        config = lire("api/_config.js").replace("CHITCHATS_ACTIF: false,", "CHITCHATS_ACTIF: true,")
+        config = lire("api/_config.js")
         code = """var w = require("./stripe-webhook.js"), n = [];
 var c = { courriel: "a@b.ca", session: "cs_test_x", numero: "DG-ABCD1234", prenom: "Lou" };
 var a = attendre(w.envoyerSuivi({ c: c, numero: "1234567890", fait: {}, noter: function (k) { n.push(k); return Promise.resolve(); } }));
