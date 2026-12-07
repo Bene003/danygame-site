@@ -128,26 +128,19 @@ async function envoyerSuivi({ c, numero, fait, noter }) {
   return "envoyé";
 }
 
-module.exports = async (req, res) => {
-  if (req.method !== "POST") return res.status(405).json({ erreur: "méthode" });
-  const brut = await corpsBrut(req);
-  if (!signatureValide(brut, req.headers["stripe-signature"], process.env.STRIPE_WEBHOOK_SECRET)) {
-    return res.status(400).json({ erreur: "signature" });
-  }
-  let ev;
-  try { ev = JSON.parse(brut.toString("utf8")); } catch (e) { return res.status(400).json({ erreur: "json" }); }
-  const objet = ev.data && ev.data.object;
-  if (!pourNous(objet)) return res.json({ ok: true, ignore: "autre boutique" });   // Pop’nDance : son webhook s'en charge
-  const paye = (ev.type === "checkout.session.completed" && objet.payment_status === "paid") ||
-               ev.type === "checkout.session.async_payment_succeeded";
-  if (!paye) return res.json({ ok: true, ignore: ev.type });
-
-  try {
-    const s = await stripe("checkout/sessions/" + encodeURIComponent(objet.id), [
+// 07/12 : le traitement d'une session payée, séparé du webhook pour pouvoir le REJOUER sans nouveau paiement
+// (api/diag-webhook.js). Les marques « une seule fois » (metadata du paiement) empêchent tout doublon.
+// Renvoie { numero, etapes } (sans donnée personnelle) ou { ignore }.
+async function traiter(sessionId, options) {
+  const forcer = !!(options && options.forcer);       // diagnostic seulement : renvoyer même si la marque dit « déjà envoyé »
+  const etapes = [];
+  {
+    const s = await stripe("checkout/sessions/" + encodeURIComponent(sessionId), [
       ["expand[]", "line_items.data.price.product"], ["expand[]", "total_details.breakdown"], ["expand[]", "payment_intent.latest_charge"]]);
-    if (!pourNous(s)) return res.json({ ok: true, ignore: "autre boutique" });
+    if (!pourNous(s)) return { ignore: "autre boutique" };
     const pi = s.payment_intent && typeof s.payment_intent === "object" ? s.payment_intent : null;
-    const fait = (pi && pi.metadata) || {};
+    const fait = forcer ? {} : (pi && pi.metadata) || {};
+    if (forcer) etapes.push("renvoi forcé (marques ignorées)");
     const noter = (cle, valeur) => pi ? stripe("payment_intents/" + pi.id, { [`metadata[${cle}]`]: String(valeur) }, "POST")
       .catch((e) => console.error("commande: marque non posée", cle, e.message)) : Promise.resolve();
     const c = commande(s);
@@ -158,6 +151,8 @@ module.exports = async (req, res) => {
     const lienSuivi = `${SITE}/suivi/?s=${encodeURIComponent(c.session)}`;
     const colisComplet = boutique.aExpedier(c.articles);
 
+    if (!c.courriel) etapes.push("pas de courriel client dans la session : pas de reçu client");
+    if (!boutique.BOUTIQUE()) etapes.push("COURRIEL_BOUTIQUE absent : pas de bon d'expédition");
     // 05/12 : jeux + peluches = deux reçus (Dany Game et Pop’nDance), chacun avec ses marques « une seule fois ».
     for (const part of partager(c)) {
       const pop = part.marque === "popndance";
@@ -179,6 +174,7 @@ module.exports = async (req, res) => {
         });
         await noter("recu_envoye" + k, Math.floor(Date.now() / 1000));
         console.log("recu envoyé", part.commande.numero);            // jamais le courriel du client
+        etapes.push("reçu client envoyé " + part.commande.numero);
       }
       // 1 bis) La boutique : sa copie (= bon d'expédition), une seule fois, jamais bloquant.
       if (!fait["recu_boutique" + k] && boutique.BOUTIQUE()) {
@@ -189,14 +185,47 @@ module.exports = async (req, res) => {
             subject: b.sujet, htmlContent: b.html, textContent: b.texte, tags: [pop ? "dg-recu-boutique-nb" : "dg-recu-boutique"] });
           await noter("recu_boutique" + k, Math.floor(Date.now() / 1000));
           console.log("recu boutique envoyé", part.commande.numero);
+          etapes.push("reçu boutique envoyé " + part.commande.numero);
         } catch (e) {
-          console.error("recu boutique: non envoyé", part.commande.numero, String(e.message || "").slice(0, 120));
+          console.error("recu boutique: non envoyé", part.commande.numero, propre(e.message));
+          etapes.push("reçu boutique NON envoyé " + part.commande.numero + " : " + propre(e.message));
         }
       }
     }
-    return res.json({ ok: true });
+    if (fait.recu_envoye && fait.recu_boutique) etapes.push("reçus déjà envoyés (marques posées)");
+    return { numero: c.numero, etapes };
+  }
+}
+
+// Un message d'erreur sans adresse courriel (Brevo peut citer l'adresse refusée).
+function propre(m) { return String(m || "").replace(/[^\s@<>"']+@[^\s@<>"']+/g, "[courriel]").slice(0, 160); }
+
+module.exports = async (req, res) => {
+  if (req.method !== "POST") return res.status(405).json({ erreur: "méthode" });
+  const brut = await corpsBrut(req);
+  if (!signatureValide(brut, req.headers["stripe-signature"], process.env.STRIPE_WEBHOOK_SECRET)) {
+    console.error("webhook: signature refusée", req.headers["stripe-signature"] ? "(en-tête présent)" : "(pas d'en-tête)");
+    return res.status(400).json({ erreur: "signature" });
+  }
+  let ev;
+  try { ev = JSON.parse(brut.toString("utf8")); } catch (e) { return res.status(400).json({ erreur: "json" }); }
+  const objet = ev.data && ev.data.object;
+  if (!pourNous(objet)) {
+    console.log("webhook:", ev.type, "ignoré : boutique =", JSON.stringify(String((objet && objet.metadata && objet.metadata.boutique) || "").slice(0, 20)));
+    return res.json({ ok: true, ignore: "autre boutique" });   // Pop’nDance : son webhook s'en charge
+  }
+  const paye = (ev.type === "checkout.session.completed" && objet.payment_status === "paid") ||
+               ev.type === "checkout.session.async_payment_succeeded";
+  console.log("webhook:", ev.type, "DG-" + String(objet.id || "").slice(-8).toUpperCase(), paye ? "payée" : "pas encore payée");
+  if (!paye) return res.json({ ok: true, ignore: ev.type, paiement: objet.payment_status || null });
+  try {
+    const r = await traiter(objet.id);
+    if (r.ignore) return res.json({ ok: true, ignore: r.ignore });
+    console.log("webhook: fini", r.numero, r.etapes.join(" | "));
+    // le détail (sans donnée personnelle) apparaît dans Stripe → Webhooks → l'événement → « Réponse »
+    return res.json({ ok: true, numero: r.numero, etapes: r.etapes });
   } catch (e) {
-    console.error("recu:", e.message);
+    console.error("recu:", propre(e.message));
     return res.status(500).json({ erreur: "reçu non envoyé" });     // Stripe réessaiera
   }
 };
@@ -206,3 +235,6 @@ module.exports.signatureValide = signatureValide;
 module.exports.pourNous = pourNous;
 module.exports.commande = commande;
 module.exports.envoyerSuivi = envoyerSuivi;
+module.exports.traiter = traiter;
+module.exports.stripe = stripe;
+module.exports.propre = propre;

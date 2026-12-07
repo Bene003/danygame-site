@@ -16,11 +16,11 @@ print(JSON.stringify([w.pourNous({metadata:{boutique:"danygame"}}), w.pourNous({
     def test_ignore_avant_tout_appel(self):
         t = lire("api/stripe-webhook.js")
         t = t[t.index("module.exports = async (req, res) =>"):]          # le gestionnaire du webhook
-        i = t.index('if (!pourNous(objet)) return res.json({ ok: true, ignore: "autre boutique" });')
+        i = t.index("if (!pourNous(objet)) {")
         self.assertLess(t.index("signatureValide(brut"), i)
-        self.assertLess(i, t.index('await stripe("checkout/sessions/'))
-        self.assertLess(i, t.index("await brevo("))
-        self.assertIn("if (!pourNous(s)) return", t)              # revérifié sur la session relue chez Stripe
+        self.assertLess(i, t.index("await traiter(objet.id)"))          # 07/12 : le traitement est une fonction (rejouable)
+        self.assertNotIn("await brevo(", t)                               # aucun envoi dans le gestionnaire lui-même
+        self.assertIn('if (!pourNous(s)) return { ignore: "autre boutique" };', lire("api/stripe-webhook.js"))   # revérifié sur la session relue chez Stripe
 
     def test_marques_une_seule_fois(self):
         t = lire("api/stripe-webhook.js")
