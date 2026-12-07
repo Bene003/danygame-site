@@ -113,7 +113,7 @@ def page(chemin, titre, desc, corps, actif=None, jsonld=None, extra_tete="", scr
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
     robots = "" if index else '<meta name="robots" content="noindex">'
     # 07/12 : le panneau panier (assets/panneau.js) sur TOUTES les pages, comme Pop’nDance
-    js = "".join(f'<script src="/assets/{s}?v={VERSION}" defer></script>' for s in ("suivi.js", "site.js", "catalogue.js", "panneau.js") + tuple(scripts))
+    js = "".join(f'<script src="/assets/{s}?v={VERSION}" defer></script>' for s in ("suivi.js", "site.js", "catalogue.js", "reco.js", "panneau.js") + tuple(scripts))
     t = titre + (" – Dany Game Collection" if titre != "Dany Game Collection" else "")
     return f"""<!doctype html>
 <html lang="fr-CA">
@@ -292,19 +292,16 @@ def bloc_video(p):
 
 
 def peluches_fiche():
-    """06/12 (l'utilisateur) : sous « Ajouter au panier », les 5 peluches Pop’nDance. Sur chaque carte, la photo 1 (peluche
-    seule) et la photo 2 (avec un enfant) alternent en fondu (assets/site.js), « Ajouter » met la peluche au panier sans
-    quitter la page. Le prix vient du serveur (GET /api/paiement → peluche : 19,99 $ seulement si la promo est confirmée)."""
-    cartes = "".join(f"""<div class="fp-c" data-pel="peluche-{x['id']}">
-    <div class="fp-ph"><img class="a" src="/img/{x['img']}-480.webp" alt="Peluche {E(x['nom'])}" width="480" height="480" loading="lazy" decoding="async"><img class="b" src="/img/peluche-{x['id']}-enfant-480.webp" alt="" width="480" height="480" loading="lazy" decoding="async"></div>
-    <b>{E(x['nom'])}</b><small>{E(x['titre'])}</small><span class="px" data-px></span>
-    <button type="button" class="btn rose petit" data-pel-ajout="peluche-{x['id']}">Ajouter</button><span class="deja" role="status"></span>
-  </div>""" for x in C.PELUCHES)
-    # 06/12 (précision) : caché tant que le jeu n'est pas ajouté au panier ; il apparaît alors en fondu (assets/site.js)
-    return f"""<section class="fp" hidden aria-label="Peluches Pop’nDance"><div class="rang-tete"><h2>Ajoutez une peluche Pop’nDance</h2>
-  <span class="rang-nav"><button type="button" data-rang="-1" aria-label="Précédentes">‹</button><button type="button" data-rang="1" aria-label="Suivantes">›</button></span></div>
-  <p class="sous">Elle prend vie dans l’appli Pop’nDance : histoires, jeux et chansons. Livrée dans le même colis.</p>
-  <div class="fp-g rang-h">{cartes}</div></section>"""
+    """06/12 puis 07/12 (l'utilisateur) : sous « Ajouter au panier », après l'ajout du jeu, une rangée qui MÉLANGE peluches
+    Pop’nDance et autres jeux (peluche, jeu, peluche…), sans ce qui est déjà dans le panier. Elle est construite dans le
+    navigateur (assets/reco.js + assets/site.js), parce qu'elle dépend du panier. Sur les peluches, la photo 1 (seule) et
+    la photo 2 (avec un enfant) alternent ; au survol ou au toucher, la photo 2 tout de suite. Prix des peluches donné
+    par le serveur (promo réelle)."""
+    # caché tant que le jeu n'est pas ajouté au panier ; il apparaît alors en fondu (assets/site.js)
+    return """<section class="fp" hidden aria-label="Complétez votre commande"><div class="rang-tete"><h2>Complétez votre commande</h2>
+  <span class="rang-nav"><button type="button" data-rang="-1" aria-label="Précédents">‹</button><button type="button" data-rang="1" aria-label="Suivants">›</button></span></div>
+  <p class="sous">Une peluche Pop’nDance, qui prend vie dans l’appli, ou un autre jeu : tout part dans le même colis.</p>
+  <div class="fp-g rang-h"></div></section>"""
 
 
 def produit(p):

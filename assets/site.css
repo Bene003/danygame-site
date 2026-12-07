@@ -225,6 +225,17 @@ p { margin: 0 0 1em; }
 .fp-ph .a { object-fit: contain; }
 .fp-ph .b { object-fit: cover; opacity: 0; transition: opacity .8s ease; }   /* 07/12 : fondu doux 0,8 s */
 .fp-c.alt .fp-ph .b { opacity: 1; }
+/* 07/12 : au survol (souris) ou au toucher (téléphone), la photo avec l'enfant TOUT DE SUITE ; retour à l'alternance après */
+@media (hover: hover) { .fp-c.pel:hover .fp-ph .b { opacity: 1; transition-duration: .2s; } }
+.fp-c.pel.voir2 .fp-ph .b { opacity: 1; transition-duration: .2s; }
+/* 07/12 : photo et nom mènent à la fiche (jeu : Dany Game ; peluche : popndance.com) ; « Voir » pour le dire */
+a.fp-ph { display: block; cursor: pointer; }
+a.fp-nom { color: inherit; text-decoration: none; }
+a.fp-nom:hover b { text-decoration: underline; }
+.fp-c .voir { font-size: 12px; font-weight: 700; color: #c23b6c; text-decoration: underline; }
+.fp-c.jeu .voir { color: #8a5a00; }
+.fp-c.jeu .fp-ph .a { object-fit: contain; }
+.pn .fp-c { background: #fff; border-radius: 14px; padding: 8px 6px 10px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; color: var(--encre); }
 .fp-c b { font-size: 14px; }
 .fp-c small { color: var(--encre2); font-size: 11px; line-height: 1.2; }
 .fp-c .px { color: #c23b6c; font-size: 13px; min-height: 1.3em; white-space: nowrap; }

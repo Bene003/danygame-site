@@ -80,26 +80,15 @@
       (bientot ? '<p class="pn-preco">La boutique en ligne ouvre très bientôt. En attendant, nos jeux sont en vente dans nos points de vente.</p>' : "");
   }
 
-  // La rangée horizontale (06/12) : les 5 peluches, puis les autres jeux en vente pas encore dans le panier.
+  // La rangée horizontale : MÉLANGE ALTERNÉ peluche / jeu (assets/reco.js), sans ce qui est déjà dans le panier.
   function recommandations(art) {
-    var pel = Object.keys(CAT).filter(estPeluche);
-    var jeux = Object.keys(CAT).filter(function (k) { return !estPeluche(k) && CAT[k].stock && !art[k]; });
-    if (!pel.length && !jeux.length) return "";
-    var px = PEL ? (PEL.avant ? "<s>" + argent(PEL.avant) + "</s> " : "") + "<b>" + argent(PEL.prix) + "</b>" : "";
-    var cartes = pel.map(function (k) {
-      var c = CAT[k], avec = !!(art[k] && c.photo);
-      return '<div class="p-pel-c"><img' + (avec ? ' class="ph' + (fondu === k ? " fondu" : "") + '"' : "") + ' src="' + esc(avec ? c.photo : c.image) +
-        '" alt="" width="120" height="120" loading="lazy"><b>' + esc(c.nom.replace(/^Peluche /, "")) + "</b><small>" + esc(c.titre || "") + "</small>" +
-        (px ? '<span class="px">' + px + "</span>" : "") + '<button type="button" class="btn rose petit" data-ajout="' + esc(k) + '">Ajouter</button>' +
-        (art[k] ? '<span class="deja">✓ ' + art[k] + " dans le panier</span>" : "") + "</div>";
-    }).concat(jeux.map(function (k) {
-      var c = CAT[k];
-      return '<div class="p-pel-c jeu"><img src="' + esc(c.image) + '" alt="" width="120" height="120" loading="lazy"><b>' + esc(c.nom) +
-        '</b><small>Jeu de société</small><span class="px"><b>' + argent(c.prix) + '</b></span><button type="button" class="btn petit" data-ajout="' + esc(k) + '">Ajouter</button></div>';
-    }));
+    var R = window.DGReco; if (!R) return "";
+    var ids = R.ordre(CAT, art);
+    if (!ids.length) return "";
     return '<div class="p-pel pn-reco" id="peluches"><div class="rang-tete"><h3>Complétez votre commande</h3>' +
       '<span class="rang-nav"><button type="button" data-rang="-1" aria-label="Précédents">‹</button><button type="button" data-rang="1" aria-label="Suivants">›</button></span></div>' +
-      '<p class="sous">Les peluches Pop’nDance prennent vie dans l’appli. Tout part dans le même colis.</p><div class="p-pel-g rang-h">' + cartes.join("") + "</div></div>";
+      '<p class="sous">Les peluches Pop’nDance prennent vie dans l’appli. Tout part dans le même colis.</p><div class="p-pel-g rang-h">' +
+      ids.map(function (k) { return R.carte(k, CAT, PEL); }).join("") + "</div></div>";
   }
 
   // ---- clics dans le panneau
@@ -108,7 +97,7 @@
     if (b.classList.contains("pn-x")) return fermer();
     if (b === retour) { etape = 1; demonter(); return rendre(); }
     if (b.classList.contains("pn-go") && !b.disabled) return payer();
-    if (b.dataset.ajout) return ajouter(b.dataset.ajout, false);
+    if (b.dataset.recoAjout) return ajouter(b.dataset.recoAjout, false);
     var l = b.closest(".pn-art"); if (!l) return;
     var p = P.lire(), k = l.dataset.k;
     if (b.dataset.a === "+") p[k] = Math.min(10, (p[k] || 0) + 1);

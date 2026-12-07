@@ -106,20 +106,16 @@ class TestPanier(unittest.TestCase):
         p = lire("assets/panneau.js")
         self.assertIn("h += recommandations(art);", p)                       # 07/12 : la rangée dans le panneau, sous les articles
         self.assertIn('id="peluches"', p)
-        self.assertIn("data-ajout", p)
+        # 07/12 : mélange alterné peluche / jeu (assets/reco.js), sans les articles déjà dans le panier
+        self.assertIn("var ids = R.ordre(CAT, art);", p)
+        self.assertIn("return R.carte(k, CAT, PEL);", p)
+        self.assertIn("if (b.dataset.recoAjout) return ajouter(b.dataset.recoAjout, false);", p)
         self.assertIn("PEL = d.peluche", p)                                  # prix donné par le serveur
         self.assertIn("estPeluche(k) && PEL ? PEL.prix : CAT[k].prix", p)
-        self.assertIn("esc(c.photo || c.image)", p)
-        # 06/12 : la ligne du panier montre la photo avec l'enfant ; dans le bloc, la peluche seule tant qu'elle n'est
-        # pas dans le panier, puis la photo avec l'enfant (fondu court au premier ajout), et seule à nouveau si on la retire
+        # la ligne du panier montre la photo avec l'enfant (06/12)
         self.assertEqual(p.count("esc(c.photo || c.image)"), 1)
-        self.assertIn("avec = !!(art[k] && c.photo);", p)
-        self.assertIn("esc(avec ? c.photo : c.image)", p)
-        self.assertIn("fondu = estPeluche(k) && p[k] === (qte || 1) ? k : null;", p)
-        self.assertIn("@keyframes pel-fondu", lire("assets/site.css"))
-        self.assertIn("prefers-reduced-motion: reduce) { .p-pel-c img.fondu { animation: none; }", lire("assets/site.css"))
-        self.assertIn(".p-art img.ph { object-fit: cover;", lire("assets/site.css"))
-        self.assertNotIn("avec-peluche", lire("produit/dragonsdeal/index.html"))   # 06/12 : le bloc est sur la fiche
+        self.assertIn(".pn-art .im.ph img { object-fit: cover; }", lire("assets/site.css"))
+        self.assertNotIn("avec-peluche", lire("produit/dragonsdeal/index.html"))
         # la quantité du panier reste visible (.qte > span cache l'étiquette « Quantité » de la fiche, pas ce nombre)
         self.assertIn(".p-art .qte > span { position: static; left: auto; }", lire("assets/site.css"))
 
@@ -135,8 +131,7 @@ class TestRangee(unittest.TestCase):
         self.assertIn(".rang-h > * { flex-basis: 42%; }", c)                 # téléphone : un bout de la carte suivante
         p = lire("assets/panneau.js")
         self.assertIn('<div class="p-pel-g rang-h">', p)
-        self.assertIn("return !estPeluche(k) && CAT[k].stock && !art[k];", p)   # les autres jeux en vente
-        self.assertIn('<div class="fp-g rang-h">', lire("produit/dragonsdeal/index.html"))
+        self.assertIn('<div class="fp-g rang-h"></div>', lire("produit/dragonsdeal/index.html"))   # remplie dans le navigateur
         self.assertIn('closest("[data-rang]")', lire("assets/site.js"))     # flèches ‹ › sur ordinateur
 
 
@@ -147,15 +142,34 @@ class TestFiche(unittest.TestCase):
         for slug in ("dragonsdeal", "runner-100", "poulet-bbq", "miss-cucaracha"):
             h = lire(f"produit/{slug}/index.html")
             self.assertLess(h.index("Ajouter au panier"), h.index('<section class="fp" hidden'), slug)   # caché avant l'ajout du jeu
-            self.assertEqual(sorted(re.findall(r'data-pel="([^"]+)"', h)), PEL, slug)
-            self.assertEqual(len(re.findall(r'data-pel-ajout="peluche-', h)), 5)
-            for k in PEL:
-                self.assertIn(f'<img class="a" src="/img/{k}-480.webp"', h)
-                self.assertIn(f'<img class="b" src="/img/{k}-enfant-480.webp"', h)
-            imgs = re.findall(r'<img class="[ab]"[^>]*>', h)
-            self.assertEqual(len(imgs), 10)
-            self.assertTrue(all('loading="lazy"' in i and 'width="480"' in i for i in imgs))   # légères et différées
-            self.assertNotIn("19,99", h[h.index('<section class="fp"'):h.index("</section>", h.index('<section class="fp"'))])  # prix donné par le serveur
+            self.assertIn("Complétez votre commande", h)
+            self.assertIn("/assets/reco.js", h)
+        s = lire("assets/site.js")
+        # 07/12 : rangée construite dans le navigateur (elle dépend du panier) : mélange alterné, sans le jeu de la fiche
+        self.assertIn("window.DGReco.ordre(window.DG_CATALOGUE, lire(), form && form.dataset.produit)", s)
+        self.assertIn('fp.querySelectorAll(".fp-c.pel [data-px]")', s)       # le prix serveur ne touche que les peluches
+
+    def test_carte_et_liens(self):
+        """07/12 : photo et nom cliquables (jeu : sa fiche Dany Game ; peluche : popndance.com, nouvel onglet), « Voir »,
+        « Ajouter » à part ; images légères et différées ; les jeux ne changent pas de photo."""
+        pel, jeu = js(lire("assets/reco.js") + """
+var C = require("./_catalogue.js").CATALOGUE;
+print(JSON.stringify([DGReco.carte("peluche-toby", C, { prix: 1999, avant: 2495 }), DGReco.carte("runner-100", C, null)]))""")
+        self.assertIn('<img class="a" src="/img/peluche-toby-480.webp"', pel)
+        self.assertIn('<img class="b" src="/img/peluche-toby-enfant-480.webp"', pel)
+        self.assertIn("<s>24,95 $</s> <b>19,99 $</b>", pel)
+        self.assertEqual(pel.count('href="https://www.popndance.com/compagnon-toby.html" target="_blank" rel="noopener"'), 3)
+        self.assertIn(">Voir ↗</a>", pel)
+        self.assertNotIn('class="b"', jeu)
+        self.assertEqual(jeu.count('href="/produit/runner-100/"'), 3)       # photo, nom et « Voir »
+        self.assertNotIn("_blank", jeu)
+        self.assertIn('data-reco-ajout="runner-100"', jeu)
+        self.assertIn("<b>18,95 $</b>", jeu)
+        self.assertTrue(all('loading="lazy"' in i for i in re.findall(r"<img[^>]*>", pel + jeu)))
+        s = lire("assets/site.js")
+        # téléphone : 1er toucher sur la photo d'une peluche = 2e image ; 2e toucher (ou le nom) = la fiche
+        self.assertIn('a.classList.contains("fp-ph") && !c.classList.contains("voir2")', s)
+        self.assertIn('if (a.target !== "_blank" && window.DGPanneau) window.DGPanneau.fermer();', s)
 
     def test_alternance_et_ajout(self):
         s = lire("assets/site.js")
@@ -171,6 +185,9 @@ class TestFiche(unittest.TestCase):
         self.assertIn(".fp.apparait { animation: fp-apparait", lire("assets/site.css"))
         self.assertIn('if (calmeP) { carte.classList.add("alt"); return; }', s)   # moins d animations : photo 2 sans alternance
         self.assertIn('"pointerenter"', s)
+        # 07/12 : survol (souris) ou toucher (téléphone) : la photo avec l'enfant tout de suite, puis l'alternance reprend
+        self.assertIn("@media (hover: hover) { .fp-c.pel:hover .fp-ph .b { opacity: 1; transition-duration: .2s; } }", lire("assets/site.css"))
+        self.assertIn(".fp-c.pel.voir2 .fp-ph .b { opacity: 1;", lire("assets/site.css"))
         self.assertIn('"touchstart"', s)
         self.assertIn("garder(p); deja(carte);", s)                          # sans quitter la page, compteur à jour (garder → majNb)
         self.assertIn('"✓ " + n + " dans le panier"', s)

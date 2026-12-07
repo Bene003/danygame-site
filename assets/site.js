@@ -67,12 +67,19 @@
     lancerPeluches();
   }
   function lancerPeluches() {
+    // 07/12 : la rangée est construite ici (assets/reco.js) : MÉLANGE ALTERNÉ peluche / jeu, sans ce qui est déjà dans
+    // le panier ni le jeu de cette fiche ; ordre stable, en commençant par une peluche.
+    var g = fp.querySelector(".fp-g"), form = document.querySelector("form.achat-f");
+    if (g && window.DGReco && window.DG_CATALOGUE) {
+      g.innerHTML = window.DGReco.ordre(window.DG_CATALOGUE, lire(), form && form.dataset.produit)
+        .map(function (k) { return window.DGReco.carte(k, window.DG_CATALOGUE, null); }).join("");
+    }
     var cartesP = [].slice.call(fp.querySelectorAll(".fp-c"));
     var calmeP = matchMedia("(prefers-reduced-motion: reduce)").matches;
     var argentP = function (c) { return (c / 100).toFixed(2).replace(".", ",") + " $"; };
-    function prixP(d) {
+    function prixP(d) {                                         // le prix des peluches vient du serveur (promo réelle)
       var h = d && d.prix ? (d.avant ? "<s>" + argentP(d.avant) + "</s> " : "") + "<b>" + argentP(d.prix) + "</b>" : "<b>24,95 $</b>";
-      fp.querySelectorAll("[data-px]").forEach(function (e) { e.innerHTML = h; });
+      fp.querySelectorAll(".fp-c.pel [data-px]").forEach(function (e) { e.innerHTML = h; });
     }
     fetch("/api/paiement").then(function (r) { return r.json(); }).then(function (d) { prixP(d.peluche); }).catch(function () { prixP(null); });
     function deja(carte) {
@@ -85,22 +92,45 @@
     addEventListener("pageshow", tousDeja);
     cartesP.forEach(function (carte, i) {
       deja(carte);
-      carte.querySelector("[data-pel-ajout]").addEventListener("click", function () {
+      carte.querySelector("[data-reco-ajout]").addEventListener("click", function () {
         var p = lire(), id = carte.dataset.pel;
         p[id] = Math.min(10, (parseInt(p[id], 10) || 0) + 1);
         garder(p); deja(carte);
         if (window.dgSuivi) window.dgSuivi("panier", { id: id, nb: 1 });
       });
+    });
+    // les peluches seulement : photo 1 ↔ photo 2 qui alternent, décalées entre elles
+    cartesP.filter(function (c) { return c.classList.contains("pel"); }).forEach(function (carte, i) {
       if (calmeP) { carte.classList.add("alt"); return; }       // moins d'animations : la photo avec l'enfant, sans alternance
-      var pause = false, reprise = null;
+      var pause = false;
       carte.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") pause = true; });
       carte.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") pause = false; });
-      carte.addEventListener("touchstart", function () { pause = true; clearTimeout(reprise); reprise = setTimeout(function () { pause = false; }, 4000); }, { passive: true });
+      carte.addEventListener("touchstart", function () { pause = true; setTimeout(function () { pause = false; }, 4000); }, { passive: true });
       setTimeout(function () {                                   // cartes décalées : elles ne changent pas toutes ensemble
         setInterval(function () { if (!pause && !document.hidden) carte.classList.toggle("alt"); }, ALTERNANCE_MS);
       }, 600 + i * DECALAGE_MS);
     });
   }
+
+  // 07/12 (l'utilisateur) : au toucher d'une carte de peluche (téléphone), la photo avec l'enfant tout de suite, comme
+  // au survol de la souris (assets/site.css). Sur la PHOTO d'une peluche, le 1er toucher montre la 2e image et le 2e
+  // ouvre la fiche ; un toucher sur le nom ouvre la fiche tout de suite. Délégué : panneau (redessiné) et fiche.
+  var toucheTimer = null, dernierTouch = false;
+  document.addEventListener("pointerdown", function (e) { dernierTouch = e.pointerType === "touch"; }, true);
+  function voir2(c) {
+    document.querySelectorAll(".fp-c.voir2").forEach(function (x) { if (x !== c) x.classList.remove("voir2"); });
+    c.classList.add("voir2"); clearTimeout(toucheTimer);
+    toucheTimer = setTimeout(function () { c.classList.remove("voir2"); }, 3500);
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[data-fiche]"); if (!a) return;
+    var c = a.closest(".fp-c");
+    if (dernierTouch && c && c.classList.contains("pel") && a.classList.contains("fp-ph") && !c.classList.contains("voir2")) {
+      e.preventDefault(); voir2(c); return;                      // 1er toucher sur la photo : la 2e image
+    }
+    // vers la fiche d'un jeu (même onglet) : on ferme le panneau proprement ; le panier reste gardé dans le navigateur
+    if (a.target !== "_blank" && window.DGPanneau) window.DGPanneau.fermer();
+  });
 
   // 06/12 : flèches ‹ › des rangées horizontales (ordinateur) : une carte à la fois. Délégué : marche aussi dans le
   // panier, qui redessine son contenu.
