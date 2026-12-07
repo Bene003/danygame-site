@@ -58,7 +58,7 @@ class TestLivraison(unittest.TestCase):
         self.assertIn("Livraison partout au Canada", lire("index.html"))
         self.assertNotIn("horsQuebec", lire("api/stripe-webhook.js") + lire("api/_recu_boutique.js"))
         self.assertIn("gratuite dès 30 $ d’achat</b> (avant taxes)", lire("faq/index.html"))
-        p = lire("assets/panier.js")
+        p = lire("assets/panneau.js")
         self.assertIn("var port = total >= LIV.gratuit_des ? 0 : LIV.prix", p)
         self.assertIn('window.DG_LIVRAISON = {"prix": 399, "gratuit_des": 3000', lire("assets/catalogue.js"))
 
@@ -148,11 +148,11 @@ print(JSON.stringify({{ statut: r.statut, corps: r.corps, appels: APPELS, erreur
 
 class TestPanierNavigateur(unittest.TestCase):
     def test_panier_js(self):
-        p = lire("assets/panier.js")
+        p = lire("assets/panneau.js")
         self.assertIn('fetch("/api/paiement"', p)
         self.assertIn("https://js.stripe.com/v3/", p)
         self.assertIn("initEmbeddedCheckout", p)
-        self.assertRegex(p, r"if \(x\.statut === 503\)")
+        self.assertIn('e.erreur === "bientot"', p)                       # vente fermée : message, pas de paiement
 
 
 if __name__ == "__main__":

@@ -112,7 +112,8 @@ def page(chemin, titre, desc, corps, actif=None, jsonld=None, extra_tete="", scr
     canon = C.SITE + chemin
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
     robots = "" if index else '<meta name="robots" content="noindex">'
-    js = "".join(f'<script src="/assets/{s}?v={VERSION}" defer></script>' for s in ("suivi.js", "site.js") + tuple(scripts))
+    # 07/12 : le panneau panier (assets/panneau.js) sur TOUTES les pages, comme Pop’nDance
+    js = "".join(f'<script src="/assets/{s}?v={VERSION}" defer></script>' for s in ("suivi.js", "site.js", "catalogue.js", "panneau.js") + tuple(scripts))
     t = titre + (" – Dany Game Collection" if titre != "Dany Game Collection" else "")
     return f"""<!doctype html>
 <html lang="fr-CA">
@@ -413,13 +414,12 @@ def legal():
 
 
 def panier_et_merci():
+    # 07/12 : le panier est un PANNEAU (assets/panneau.js) ; /panier/ reste une adresse de secours qui l'ouvre.
     corps = """<section class="w etroit titre-page"><h1>Votre panier</h1>
-<ol class="etapes" aria-label="Étapes"><li class="on" data-e="1">Panier</li><li data-e="2">Paiement</li></ol></section>
-<section class="w etroit panier" data-panier>
-  <div class="p-liste"><p class="etat">Chargement…</p></div>
-  <div class="p-paiement" hidden><div id="checkout"></div><button class="lien" type="button" data-retour>← Retour au panier</button></div>
-</section>"""
-    ecrire("panier/index.html", page("/panier/", "Panier", "Votre panier Dany Game Collection.", corps, index=False, scripts=("catalogue.js", "panier.js")))
+<p>Votre panier s’ouvre par-dessus la page. <button class="btn" type="button" data-ouvrir-panier>Ouvrir le panier</button></p>
+<noscript><p>Le panier a besoin de JavaScript. Activez-le, ou écrivez-nous depuis la page Contact.</p></noscript>
+<p><a href="/shop/">← Retour à la boutique</a></p></section>"""
+    ecrire("panier/index.html", page("/panier/", "Panier", "Votre panier Dany Game Collection.", corps, index=False))
     corps = f"""<section class="w etroit titre-page merci"><h1>Merci pour votre commande!</h1>
 <p data-merci>Votre paiement est confirmé. Vous recevrez votre reçu par courriel dans quelques minutes.</p>
 <p>Une question? Écrivez-nous à {MAIL}.</p>

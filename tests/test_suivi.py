@@ -25,7 +25,7 @@ class TestStatistiques(unittest.TestCase):
             h = lire(f)
             self.assertLess(h.index("/assets/suivi.js"), h.index("/assets/site.js"), f)
         self.assertIn('window.dgSuivi("panier", { id: id, nb: ajout })', lire("assets/site.js"))
-        self.assertIn('window.dgSuivi("paiement"', lire("assets/panier.js"))
+        self.assertIn('window.dgSuivi("paiement"', lire("assets/panneau.js"))
         self.assertIn('window.dgSuivi("achat"', lire("assets/merci.js"))
         self.assertIn('localStorage.setItem("dg-achat-"', lire("assets/merci.js"))   # un achat compté une fois
 

@@ -43,19 +43,24 @@
       if (window.dgSuivi) window.dgSuivi("panier", { id: id, nb: ajout });
       var msg = f.nextElementSibling;
       if (msg && msg.classList.contains("ajoute")) { msg.hidden = false; msg.firstChild.textContent = "Ajouté au panier (" + p[id] + ") · "; }
-      montrerPeluches();                                         // 06/12 : les peluches apparaissent APRÈS l'ajout du jeu
+      // 07/12 : comme Pop’nDance, l'ajout ouvre le panneau panier (étape 1). Le bloc des peluches de la fiche apparaît
+      // aussi (06/12), derrière le panneau, sans faire défiler la page.
+      if (window.DGPanneau) { window.DGPanneau.ouvrir(1); montrerPeluches(true); } else montrerPeluches();
     });
   });
 
   // 06/12 : les peluches Pop’nDance sur la fiche d'un jeu (photo seule ↔ photo avec un enfant, ajout sans quitter la page)
+  // 07/12 (l'utilisateur : « trop vite ») : chaque photo reste ~3,5 s, fondu de 0,8 s (assets/site.css, .fp-ph .b).
+  // Réglages ici : la durée d'une photo, et le décalage entre deux cartes voisines.
+  var ALTERNANCE_MS = 3500, DECALAGE_MS = 700;
   var fp = document.querySelector(".fp"), fpVu = false;
-  function montrerPeluches() {
+  function montrerPeluches(sansDefiler) {
     if (!fp || fpVu) return;
     fpVu = true;
     var calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
     fp.hidden = false;
     if (!calme) fp.classList.add("apparait");
-    setTimeout(function () {                                    // le titre du bloc juste sous l'en-tête (qui reste en haut)
+    if (!sansDefiler) setTimeout(function () {                  // le titre du bloc juste sous l'en-tête (qui reste en haut)
       var tete = document.querySelector(".tete"), h = tete ? tete.getBoundingClientRect().height : 70;
       scrollTo({ top: Math.max(0, fp.getBoundingClientRect().top + scrollY - h - 12), behavior: calme ? "auto" : "smooth" });
     }, 60);
@@ -92,8 +97,8 @@
       carte.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") pause = false; });
       carte.addEventListener("touchstart", function () { pause = true; clearTimeout(reprise); reprise = setTimeout(function () { pause = false; }, 4000); }, { passive: true });
       setTimeout(function () {                                   // cartes décalées : elles ne changent pas toutes ensemble
-        setInterval(function () { if (!pause && !document.hidden) carte.classList.toggle("alt"); }, 1800);
-      }, 400 + i * 360);
+        setInterval(function () { if (!pause && !document.hidden) carte.classList.toggle("alt"); }, ALTERNANCE_MS);
+      }, 600 + i * DECALAGE_MS);
     });
   }
 
@@ -104,6 +109,11 @@
     var bloc = b.closest(".fp, .p-pel"), r = bloc && bloc.querySelector(".rang-h"); if (!r || !r.firstElementChild) return;
     var pas = r.firstElementChild.getBoundingClientRect().width + 10;
     r.scrollBy({ left: (+b.dataset.rang) * pas, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+
+  // /panier/ : le bouton de secours ouvre le panneau
+  document.querySelectorAll("[data-ouvrir-panier]").forEach(function (b) {
+    b.addEventListener("click", function () { if (window.DGPanneau) window.DGPanneau.ouvrir(1); });
   });
 
   // galerie de la fiche produit

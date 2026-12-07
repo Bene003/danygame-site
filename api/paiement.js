@@ -52,6 +52,9 @@ function parametres(articles, hote, taxes, promo = false) {
     mode: "payment",
     ui_mode: "embedded_page",
     locale: "fr-CA",
+    // 07/12 : le paiement se termine DANS le panneau (onComplete, assets/panneau.js) ; /merci/ ne sert que si un moyen
+    // de paiement exige une redirection.
+    redirect_on_completion: "if_required",
     return_url: hote + "/merci/?session_id={CHECKOUT_SESSION_ID}",
     "shipping_options[0][shipping_rate_data][type]": "fixed_amount",
     "shipping_options[0][shipping_rate_data][fixed_amount][amount]": String(port),

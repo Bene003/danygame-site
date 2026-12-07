@@ -109,11 +109,15 @@ print(JSON.stringify(r.statut))""", boutique="")
 class TestNavigateur(unittest.TestCase):
     """Le code du navigateur appelle bien ces adresses dans cet ordre."""
     def test_panier_puis_merci(self):
-        p, m = lire("assets/panier.js"), lire("assets/merci.js")
+        p, m = lire("assets/panneau.js"), lire("assets/merci.js")
         self.assertIn('fetch("/api/paiement", { method: "POST"', p)
         self.assertIn('return { id: k, qte: art[k] }', p)
         self.assertIn('fetch("/api/paiement?session_id=" + encodeURIComponent(id))', m)
         self.assertIn('d.statut === "complete" && window.DGPanier', m)          # le panier n'est vidé qu'une fois payé
+        # 07/12 : le paiement se termine DANS le panneau (onComplete) : merci et panier vidé sans changer de page
+        self.assertIn("onComplete: function () { fini(secret); }", p)
+        self.assertIn("demonter(); P.garder({}); etape = 3; rendre();", p)
+        self.assertIn('String(secret || "").split("_secret_")[0]', p)
 
 
 if __name__ == "__main__":

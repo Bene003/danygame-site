@@ -103,8 +103,8 @@ class TestPaiement(unittest.TestCase):
 
 class TestPanier(unittest.TestCase):
     def test_bloc_dans_le_panier(self):
-        p = lire("assets/panier.js")
-        self.assertIn("if (!Object.keys(art).some(function (k) { return !estPeluche(k); })) return \"\";", p)   # seulement avec un jeu
+        p = lire("assets/panneau.js")
+        self.assertIn("h += recommandations(art);", p)                       # 07/12 : la rangée dans le panneau, sous les articles
         self.assertIn('id="peluches"', p)
         self.assertIn("data-ajout", p)
         self.assertIn("PEL = d.peluche", p)                                  # prix donné par le serveur
@@ -113,9 +113,9 @@ class TestPanier(unittest.TestCase):
         # 06/12 : la ligne du panier montre la photo avec l'enfant ; dans le bloc, la peluche seule tant qu'elle n'est
         # pas dans le panier, puis la photo avec l'enfant (fondu court au premier ajout), et seule à nouveau si on la retire
         self.assertEqual(p.count("esc(c.photo || c.image)"), 1)
-        self.assertIn("var avec = !!(art[k] && c.photo);", p)
+        self.assertIn("avec = !!(art[k] && c.photo);", p)
         self.assertIn("esc(avec ? c.photo : c.image)", p)
-        self.assertIn("fondu = q[id] ? null : id;", p)
+        self.assertIn("fondu = estPeluche(k) && p[k] === (qte || 1) ? k : null;", p)
         self.assertIn("@keyframes pel-fondu", lire("assets/site.css"))
         self.assertIn("prefers-reduced-motion: reduce) { .p-pel-c img.fondu { animation: none; }", lire("assets/site.css"))
         self.assertIn(".p-art img.ph { object-fit: cover;", lire("assets/site.css"))
@@ -133,7 +133,7 @@ class TestRangee(unittest.TestCase):
         self.assertIn("scroll-snap-type: x mandatory", c)
         self.assertIn(".rang-h > * { flex: 0 0 var(--carte, 150px); scroll-snap-align: start; }", c)   # même taille
         self.assertIn(".rang-h > * { flex-basis: 42%; }", c)                 # téléphone : un bout de la carte suivante
-        p = lire("assets/panier.js")
+        p = lire("assets/panneau.js")
         self.assertIn('<div class="p-pel-g rang-h">', p)
         self.assertIn("return !estPeluche(k) && CAT[k].stock && !art[k];", p)   # les autres jeux en vente
         self.assertIn('<div class="fp-g rang-h">', lire("produit/dragonsdeal/index.html"))
@@ -159,10 +159,13 @@ class TestFiche(unittest.TestCase):
 
     def test_alternance_et_ajout(self):
         s = lire("assets/site.js")
-        self.assertIn("setInterval(function () { if (!pause && !document.hidden) carte.classList.toggle(\"alt\"); }, 1800);", s)
-        self.assertIn("400 + i * 360", s)                                    # décalées entre elles
+        # 07/12 (« trop vite ») : ~3,5 s par photo, fondu 0,8 s, cartes décalées ; réglable par des constantes
+        self.assertIn("var ALTERNANCE_MS = 3500, DECALAGE_MS = 700;", s)
+        self.assertIn("carte.classList.toggle(\"alt\"); }, ALTERNANCE_MS);", s)
+        self.assertIn("600 + i * DECALAGE_MS", s)
         # 06/12 (précision) : le bloc apparaît seulement après « Ajouter au panier » du jeu, en fondu, et la page y défile
-        self.assertIn("montrerPeluches();                                         // 06/12", s)
+        # 07/12 : l'ajout ouvre le panneau ; le bloc de la fiche apparaît derrière, sans faire défiler la page
+        self.assertIn("if (window.DGPanneau) { window.DGPanneau.ouvrir(1); montrerPeluches(true); } else montrerPeluches();", s)
         self.assertIn("fp.hidden = false;", s)
         self.assertIn('scrollTo({ top: Math.max(0, fp.getBoundingClientRect().top + scrollY - h - 12), behavior: calme ? "auto" : "smooth" });', s)
         self.assertIn(".fp.apparait { animation: fp-apparait", lire("assets/site.css"))
@@ -175,7 +178,7 @@ class TestFiche(unittest.TestCase):
         self.assertIn('addEventListener("pageshow", tousDeja);', s)          # retour arrière : « ✓ » à jour
         c = lire("assets/site.css")
         self.assertIn(".fp-c.alt .fp-ph .b { opacity: 1; }", c)
-        self.assertIn("transition: opacity .6s ease", c)
+        self.assertIn("transition: opacity .8s ease", c)
 
 
 COMMANDE = """{ numero: "DG-ABCD1234", session: "cs_test_x", date: 1796400000, prenom: "Alex", nom: "Alex T", courriel: "c@example.com",
