@@ -1,14 +1,20 @@
 // Réglages de la boutique Dany Game Collection.
 // ⚠️ Tout ce qui est marqué « À CONFIRMER » attend la réponse de l'utilisateur (livraison, poids, stock, DNS).
 // Tant que VENTE_OUVERTE vaut false : aucune session Stripe n'est créée, le panier affiche « bientôt disponible ».
+// 07/12 : VENTE_OUVERTE se règle dans Vercel (variable VENTE_OUVERTE = true ou 1, puis Redeploy). Sans la variable : FERMÉE.
+
+// Le seul interrupteur de la vente : la variable d'environnement Vercel, fermée par défaut.
+function venteOuverte() {
+  return ["true", "1", "oui"].includes(String(process.env.VENTE_OUVERTE || "").trim().toLowerCase());
+}
 
 module.exports = {
   // Marque posée sur chaque session Stripe (même compte Stripe que Pop’nDance) : sépare les ventes, les reçus,
   // les compteurs et les statistiques. Le webhook Dany Game ignore toute session qui ne la porte pas.
   BOUTIQUE: "danygame",
 
-  // À CONFIRMER : ouvrir la vente seulement après les réponses de l'utilisateur ET le paiement d'essai remboursé.
-  VENTE_OUVERTE: false,
+  // Ouverte seulement si Vercel a VENTE_OUVERTE=true (ou 1). Lu au démarrage de la fonction.
+  VENTE_OUVERTE: venteOuverte(),
 
   // Livraison (décidé le 04/12) : partout au Canada, 3,99 $, gratuite dès 30 $ d'achat (sous-total avant taxes) —
   // réglée dans outils/contenu.py (LIVRAISON), recopiée dans api/_livraison.js.

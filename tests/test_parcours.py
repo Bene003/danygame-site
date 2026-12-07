@@ -6,8 +6,9 @@ from urllib.parse import parse_qs
 
 from aide import js, lire
 
-CLES = {"STRIPE_SECRET_KEY": "sk_faux", "STRIPE_PUBLISHABLE_KEY": "pk_faux", "STRIPE_TAXES": "1"}
-OUVERTE = lire("api/_config.js").replace("VENTE_OUVERTE: false,", "VENTE_OUVERTE: true,")
+# 07/12 : la vente s'ouvre par la variable Vercel VENTE_OUVERTE (le fichier de réglages ne change plus)
+CLES = {"STRIPE_SECRET_KEY": "sk_faux", "STRIPE_PUBLISHABLE_KEY": "pk_faux", "STRIPE_TAXES": "1", "VENTE_OUVERTE": "true"}
+OUVERTE = lire("api/_config.js")
 
 # Faux Stripe : il note (url, méthode, corps, en-têtes) et répond comme Stripe.
 FAUX_STRIPE = r"""function (url, o) {
@@ -64,7 +65,8 @@ print(JSON.stringify({ statut: r.statut, corps: r.corps, n: APPELS.length }))"""
     def test_get_dit_ouvert(self):
         r = parcours("""var r = faux_res(); attendre(require("./paiement.js")({ method: "GET", query: {}, headers: {} }, r));
 print(JSON.stringify(r.corps))""")
-        self.assertEqual(r, {"ouvert": True, "cle": "pk_faux", "peluche": {"prix": 2495, "avant": None}})
+        self.assertEqual({k: v for k, v in r.items() if k != "etat"}, {"ouvert": True, "cle": "pk_faux", "peluche": {"prix": 2495, "avant": None}})
+        self.assertTrue(r["etat"]["vente_ouverte"])
 
     def test_ouverte_mais_sans_cles(self):
         r = parcours("""var r = faux_res(); attendre(require("./paiement.js")({ method: "POST", headers: {}, body: {} }, r));

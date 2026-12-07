@@ -86,6 +86,23 @@ function parametres(articles, hote, taxes, promo = false) {
   return p;
 }
 
+// 07/12 : ce que la fonction VOIT dans les réglages Vercel, en oui/non seulement (jamais une valeur ni un bout de clé),
+// pour vérifier la configuration sans rien afficher de secret. « mode » dit si les clés Stripe sont de test ou réelles.
+function etatReglages() {
+  const e = process.env, a = (k) => !!String(e[k] || "").trim();
+  const sk = String(e.STRIPE_SECRET_KEY || "").trim();
+  return {
+    vente_ouverte: CONFIG.VENTE_OUVERTE === true,
+    cles_stripe: a("STRIPE_SECRET_KEY") && a("STRIPE_PUBLISHABLE_KEY"),
+    mode_stripe: /^sk_live_/.test(sk) || /^rk_live_/.test(sk) ? "reel" : /^(sk|rk)_test_/.test(sk) ? "test" : null,
+    taxes: ["1", "true"].includes(String(e.STRIPE_TAXES || "").trim().toLowerCase()),
+    webhook_secret: a("STRIPE_WEBHOOK_SECRET"),
+    brevo: a("BREVO_API_KEY") && a("BREVO_EXPEDITEUR"),
+    courriel_boutique: a("COURRIEL_BOUTIQUE"),
+    numeros_taxes: a("NUMERO_TPS") && a("NUMERO_TVQ"),
+  };
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const cles = !!(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PUBLISHABLE_KEY);
@@ -103,7 +120,8 @@ module.exports = async (req, res) => {
       const promo = await PELUCHES.promoActive();     // le prix des peluches à afficher dans le panier
       const exemple = Object.values(CATALOGUE).find((c) => c.type === "peluche");
       return res.json({ ouvert, cle: ouvert ? process.env.STRIPE_PUBLISHABLE_KEY : null,
-        peluche: exemple ? { prix: PELUCHES.prixDe(exemple, promo), avant: promo ? exemple.prix : null } : null });
+        peluche: exemple ? { prix: PELUCHES.prixDe(exemple, promo), avant: promo ? exemple.prix : null } : null,
+        etat: etatReglages() });
     }
     if (req.method !== "POST") return res.status(405).json({ erreur: "méthode" });
     if (!ouvert) return res.status(503).json({ erreur: "bientot" });
@@ -129,3 +147,4 @@ module.exports = async (req, res) => {
 };
 module.exports.nettoyer = nettoyer;
 module.exports.parametres = parametres;
+module.exports.etatReglages = etatReglages;

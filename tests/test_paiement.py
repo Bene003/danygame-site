@@ -1,5 +1,6 @@
 """Panier → paiement : prix du catalogue seulement, rupture refusée, quantités bornées, marque boutique=danygame,
 et AUCUNE session Stripe tant que la vente n'est pas ouverte."""
+import json
 import re
 import unittest
 
@@ -11,7 +12,11 @@ CLES = {"STRIPE_SECRET_KEY": "sk_x", "STRIPE_PUBLISHABLE_KEY": "pk_x", "STRIPE_T
 class TestConfig(unittest.TestCase):
     def test_vente_fermee_et_a_confirmer(self):
         c = lire("api/_config.js")
-        self.assertRegex(c, r"VENTE_OUVERTE: false,")
+        # 07/12 : réglée dans Vercel (VENTE_OUVERTE=true ou 1) ; sans la variable, la vente est FERMÉE
+        self.assertIn("VENTE_OUVERTE: venteOuverte(),", c)
+        for env, attendu in (({}, False), ({"VENTE_OUVERTE": "false"}, False), ({"VENTE_OUVERTE": "0"}, False),
+                             ({"VENTE_OUVERTE": "true"}, True), ({"VENTE_OUVERTE": " 1 "}, True), ({"VENTE_OUVERTE": "TRUE"}, True)):
+            self.assertEqual(js('print(JSON.stringify(require("./_config.js").VENTE_OUVERTE))', env), attendu, env)
         self.assertGreaterEqual(c.count("À CONFIRMER"), 3)
         self.assertEqual(js('print(JSON.stringify(require("./_config.js")))')["BOUTIQUE"], "danygame")
 
@@ -117,7 +122,23 @@ print(JSON.stringify({{ statut: r.statut, corps: r.corps, appels: APPELS, erreur
 
     def test_get_dit_ferme_sans_cle(self):
         r = self.appel("GET", CLES)
-        self.assertEqual(r["corps"], {"ouvert": False, "cle": None, "peluche": {"prix": 2495, "avant": None}})   # promo non confirmée : prix habituel
+        self.assertEqual({k: v for k, v in r["corps"].items() if k != "etat"},
+                         {"ouvert": False, "cle": None, "peluche": {"prix": 2495, "avant": None}})   # promo non confirmée : prix habituel
+
+    def test_etat_sans_secret(self):
+        """07/12 : /api/paiement dit ce que la fonction voit dans Vercel, en oui/non, sans jamais une valeur."""
+        env = {"STRIPE_SECRET_KEY": "sk_live_SECRET123", "STRIPE_PUBLISHABLE_KEY": "pk_live_PUB", "STRIPE_TAXES": "1",
+               "STRIPE_WEBHOOK_SECRET": "whsec_SECRET", "BREVO_API_KEY": "xkeysib-SECRET", "BREVO_EXPEDITEUR": "a@b.c",
+               "COURRIEL_BOUTIQUE": "boutique@x.y", "NUMERO_TPS": "1", "NUMERO_TVQ": "2"}
+        r = self.appel("GET", env)
+        self.assertEqual(r["corps"]["etat"], {"vente_ouverte": False, "cles_stripe": True, "mode_stripe": "reel", "taxes": True,
+                                              "webhook_secret": True, "brevo": True, "courriel_boutique": True, "numeros_taxes": True})
+        texte = json.dumps(r["corps"])
+        for secret in ("SECRET", "sk_live", "whsec", "xkeysib", "boutique@x.y", "a@b.c", "pk_live"):
+            self.assertNotIn(secret, texte)                             # vente fermée : pas même la clé publique
+        r = self.appel("GET", {})
+        self.assertEqual(r["corps"]["etat"], {"vente_ouverte": False, "cles_stripe": False, "mode_stripe": None, "taxes": False,
+                                              "webhook_secret": False, "brevo": False, "courriel_boutique": False, "numeros_taxes": False})
 
     def test_merci_refuse_un_identifiant_bizarre(self):
         r = self.appel("GET", CLES, '{ session_id: "../../v1/charges" }')
