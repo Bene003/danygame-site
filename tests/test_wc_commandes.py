@@ -73,7 +73,10 @@ class TestRecus(unittest.TestCase):
         self.assertEqual((r["statut"], r["appels"]), (400, []))                # total faux : rien ne part
         for n in ("4177", "4173"):
             r = appel({"action": "recu", "commande": commande(numero=n)})
-            self.assertEqual((r["statut"], r["appels"]), (409, []), n)       # exclues d'office
+            self.assertEqual((r["statut"], r["appels"]), (409, []), n)       # pas de reçu : déjà envoyé (4177), test (4173)
+        self.assertEqual(appel({"action": "preparer", "commande": commande(numero="4173")})["statut"], 409)
+        r = appel({"action": "preparer", "commande": commande(numero="4177")})
+        self.assertEqual(r["corps"]["etat"], "envoi créé, PAS acheté")        # 4177 : son étiquette, oui
 
 
 class TestEtiquettes(unittest.TestCase):

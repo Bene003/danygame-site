@@ -23,7 +23,8 @@ const colis = require("./_colis.js");
 const courriels = require("./_courriels.js");
 const { fetchReessai, attendre } = require("./_reessai.js");
 
-const EXCLUES = { "4173": "test de Daniel", "4177": "reçu déjà envoyé" };
+const EXCLUES = { "4173": "test de Daniel" };
+const SANS_RECU = { "4177": "reçu déjà envoyé" };        // 08/12 : 4177 a besoin d'une ÉTIQUETTE, pas d'un 2e reçu
 const ETIQUETTE_FAITE = { "4194": 1, "4187": 1, "4173": 1 };
 const ENTREPRISE = { nom: "Ready Go Game (10985139 Canada Inc.)", adresse: "1008, rue des Fabricants, Terrebonne (Québec) J6Y 2A6" };
 const IMAGES = "https://danygame-site.vercel.app";
@@ -174,7 +175,10 @@ module.exports = async (req, res) => {
   if (l.erreur) return res.status(l.exclue ? 409 : 400).json({ erreur: l.erreur, calcule: l.calcule, paye: l.paye });
   const n = l.c.numero;
   try {
-    if (b.action === "recu") return res.json(Object.assign({ numero: n }, await recu(l.c)));
+    if (b.action === "recu") {
+      if (SANS_RECU[n]) return res.status(409).json({ numero: n, erreur: "exclue : " + SANS_RECU[n] });
+      return res.json(Object.assign({ numero: n }, await recu(l.c)));
+    }
     if (!chitchats.actif()) return res.status(503).json({ numero: n, erreur: "Chit Chats pas configuré" });
     if (b.action === "preparer") return res.json(Object.assign({ numero: n }, await preparer(l.c, l.brute)));
     if (b.action === "acheter") return res.json(Object.assign({ numero: n }, await acheter(l.c, String(b.id || ""), b.prix_max)));
