@@ -596,3 +596,7 @@ a.fp-nom:hover b { text-decoration: underline; }
   .pn .rang-h > * { flex-basis: 42%; }
 }
 @media (prefers-reduced-motion: reduce) { .pn, .pn-voile, .pn-toast { transition: none; } }
+
+/* 08/12 (Lucas) : le lien vers le site des peluches (menu et panier) ; le panier suit */
+.lien-peluches{white-space:nowrap;font-weight:700}
+.pn-autre-site{text-align:center;margin:14px 0 4px}.pn-autre-site a{font-weight:700;color:inherit;text-decoration:underline;text-underline-offset:3px}

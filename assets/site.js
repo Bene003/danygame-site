@@ -3,8 +3,13 @@
 (function () {
   "use strict";
   var CLE = "dg_panier";
+  var VERSION = ((document.currentScript && document.currentScript.src) || "").split("?")[1] || "";   // ?v=… (cache d'un an)
   function lire() { try { var p = JSON.parse(localStorage.getItem(CLE) || "{}"); return p && typeof p === "object" ? p : {}; } catch (e) { return {}; } }
-  function garder(p) { try { localStorage.setItem(CLE, JSON.stringify(p)); } catch (e) {} majNb(); }
+  function garder(p) {
+    try { localStorage.setItem(CLE, JSON.stringify(p)); } catch (e) {}
+    majNb();
+    if (window.PanierCommun) window.PanierCommun.changement();        // 08/12 : le panier commun avec popndance
+  }
   function nb() { var p = lire(); return Object.keys(p).reduce(function (s, k) { return s + (parseInt(p[k], 10) || 0); }, 0); }
   function majNb() { var n = nb(); document.querySelectorAll("[data-panier-nb]").forEach(function (e) { e.textContent = n ? String(n) : ""; }); }
   // 08/12 (l'utilisateur) : l'ajout n'ouvre PLUS le panier. Signe discret que ça a marché : le compteur du panier
@@ -22,6 +27,40 @@
   window.DGPanier = { lire: lire, garder: garder, nb: nb, majNb: majNb, bondir: bondir, ajoute: ajoute };
   majNb();
   addEventListener("storage", function (e) { if (e.key === CLE) majNb(); });
+
+  // 08/12 (Lucas) : le PANIER COMMUN avec popndance.com (assets/panier-commun.js). Ici une peluche s'appelle
+  // « peluche-toby », là-bas « toby » : le panier commun utilise les noms de popndance (les jeux ont le même nom).
+  var adaptateur = {
+    site: "danygame",
+    lire: function () {
+      var p = lire(), c = {};
+      Object.keys(p).forEach(function (k) { var n = parseInt(p[k], 10) || 0; if (n > 0) c[k.indexOf("peluche-") === 0 ? k.slice(8) : k] = n; });
+      return c;
+    },
+    ecrire: function (c) {
+      var cat = window.DG_CATALOGUE || {}, p = {};
+      Object.keys(c || {}).forEach(function (k) {
+        var ici = cat["peluche-" + k] ? "peluche-" + k : k;
+        if (cat[ici] && cat[ici].stock !== false && c[k] > 0) p[ici] = Math.min(10, c[k]);
+      });
+      try { localStorage.setItem(CLE, JSON.stringify(p)); } catch (e) {}
+      majNb();
+      if (window.DGPanneau) window.DGPanneau.rendre();
+    }
+  };
+  if (window.PanierCommun) window.PanierCommun.brancher(adaptateur);
+  else {
+    window.PanierCommunAdaptateur = adaptateur;
+    var sc = document.createElement("script"); sc.src = "/assets/panier-commun.js" + (VERSION ? "?" + VERSION : ""); sc.defer = true;
+    document.head.appendChild(sc);
+  }
+  // le lien visible vers le site des peluches, dans le menu de toutes les pages
+  var ul = document.querySelector(".menu > ul");
+  if (ul && !ul.querySelector(".lien-peluches")) {
+    var li = document.createElement("li");
+    li.innerHTML = '<a class="lien-peluches" href="https://www.popndance.com/compagnons.html">Nos peluches compagnons →</a>';
+    ul.appendChild(li);
+  }
 
   // menu (téléphone) et sous-menu « Comment jouer à »
   var burger = document.querySelector(".burger"), menu = document.querySelector(".menu");

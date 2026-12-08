@@ -55,7 +55,8 @@
     var avis = r.retire.length ? '<p class="pn-msg">Retiré du panier : ' + esc(r.retire.join(" · ")) + "</p>" : "";
     if (!cles.length) {
       corps.innerHTML = avis + '<div class="pn-vide"><b>Votre panier est vide</b>Choisissez un jeu pour commencer.</div>' +
-        '<p style="text-align:center"><a class="btn" href="/shop/">Voir nos jeux</a></p>';
+        '<p style="text-align:center"><a class="btn" href="/shop/">Voir nos jeux</a></p>' +
+        '<p class="pn-autre-site"><a href="https://www.popndance.com/compagnons.html">Nos peluches compagnons →</a></p>';             // 08/12 (Lucas) : le panier suit (panier commun)
       pied.innerHTML = '<button type="button" class="pn-go" disabled>Continuer vers le paiement</button>';
       return;
     }
@@ -72,6 +73,7 @@
     h += '<div class="pn-livr">' + (port ? "Plus que <b>" + argent(manque) + "</b> d’achat et la livraison est <b>gratuite</b>." : "🎉 La livraison est <b>gratuite</b>.") +
       '<div class="barre"><i style="width:' + Math.min(100, total / LIV.gratuit_des * 100) + '%"></i></div></div>';
     h += recommandations(art);
+    h += '<p class="pn-autre-site"><a href="https://www.popndance.com/compagnons.html">Nos peluches compagnons →</a></p>';   // 08/12 (Lucas) : le lien vers les peluches ; le panier suit
     corps.innerHTML = avis + h;
     var bientot = ouverte === false;
     pied.innerHTML = '<div class="pn-tot"><span>Sous-total</span><span>' + argent(total) + "</span><span>Livraison</span><span>" + (port ? argent(port) : "Gratuite") +
