@@ -173,22 +173,30 @@ print(JSON.stringify([DGReco.carte("peluche-toby", C, { prix: 1999, avant: 2495 
 
     def test_alternance_et_ajout(self):
         s = lire("assets/site.js")
-        # 07/12 (« trop vite ») : ~3,5 s par photo, fondu 0,8 s, cartes décalées ; réglable par des constantes
-        self.assertIn("var ALTERNANCE_MS = 3500, DECALAGE_MS = 700;", s)
-        self.assertIn("carte.classList.toggle(\"alt\"); }, ALTERNANCE_MS);", s)
-        self.assertIn("600 + i * DECALAGE_MS", s)
-        # 06/12 (précision) : le bloc apparaît seulement après « Ajouter au panier » du jeu, en fondu, et la page y défile
-        # 07/12 : l'ajout ouvre le panneau ; le bloc de la fiche apparaît derrière, sans faire défiler la page
-        self.assertIn("if (window.DGPanneau) { window.DGPanneau.ouvrir(1); montrerPeluches(true); } else montrerPeluches();", s)
+        r = lire("assets/reco.js")
+        # 07/12 (« trop vite ») : ~3,5 s par photo, fondu 0,8 s, cartes décalées ; réglable par des constantes.
+        # 08/12 (l'utilisateur : la fiche PAREILLE au panier) : UNE horloge dans assets/reco.js, pour la fiche ET le panneau.
+        self.assertIn("var ALTERNANCE_MS = 3500, DECALAGE_MS = 700, horloge = null;", r)
+        self.assertIn('c.matches(":hover") || c.classList.contains("voir2")', r)       # pas pendant le survol
+        self.assertIn('if (calme) { c.classList.add("alt"); return; }', r)            # moins d'animations : photo 2 fixe
+        self.assertIn("window.DGReco.animer();", s)
+        self.assertIn("window.DGReco.animer();", lire("assets/panneau.js"))
+        self.assertNotIn("setInterval", s.split("// vidéo héros")[0])                  # plus d'horloge propre à la fiche
+        # 08/12 (l'utilisateur) : l'ajout n'ouvre PLUS le panier ; « Ajouté ✓ » 2 s sur le bouton et le compteur bondit ;
+        # le bloc des recommandations apparaît sans faire défiler la page
+        self.assertIn("ajoute(f.querySelector(\"[type=submit]\")); bondir();\n      montrerPeluches(true);", s)
+        self.assertNotIn("window.DGPanneau.ouvrir(1); montrerPeluches", s)
+        self.assertIn('b.textContent = "Ajouté ✓"', s)
+        self.assertIn("}, 2000);", s)
+        self.assertIn("garder(p); deja(carte); ajoute(this); bondir();", s)
+        self.assertIn(".sac em.bondit { animation: bondit", lire("assets/site.css"))
         self.assertIn("fp.hidden = false;", s)
         self.assertIn('scrollTo({ top: Math.max(0, fp.getBoundingClientRect().top + scrollY - h - 12), behavior: calme ? "auto" : "smooth" });', s)
         self.assertIn(".fp.apparait { animation: fp-apparait", lire("assets/site.css"))
-        self.assertIn('if (calmeP) { carte.classList.add("alt"); return; }', s)   # moins d animations : photo 2 sans alternance
-        self.assertIn('"pointerenter"', s)
         # 07/12 : survol (souris) ou toucher (téléphone) : la photo avec l'enfant tout de suite, puis l'alternance reprend
         self.assertIn("@media (hover: hover) { .fp-c.pel:hover .fp-ph .b { opacity: 1; transition-duration: .2s; } }", lire("assets/site.css"))
         self.assertIn(".fp-c.pel.voir2 .fp-ph .b { opacity: 1;", lire("assets/site.css"))
-        self.assertIn('"touchstart"', s)
+        self.assertIn('c.classList.add("voir2")', s)                         # toucher : la photo 2 tout de suite (l'horloge attend)
         self.assertIn("garder(p); deja(carte);", s)                          # sans quitter la page, compteur à jour (garder → majNb)
         self.assertIn('"✓ " + n + " dans le panier"', s)
         self.assertIn('fetch("/api/paiement")', s)

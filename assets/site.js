@@ -7,7 +7,19 @@
   function garder(p) { try { localStorage.setItem(CLE, JSON.stringify(p)); } catch (e) {} majNb(); }
   function nb() { var p = lire(); return Object.keys(p).reduce(function (s, k) { return s + (parseInt(p[k], 10) || 0); }, 0); }
   function majNb() { var n = nb(); document.querySelectorAll("[data-panier-nb]").forEach(function (e) { e.textContent = n ? String(n) : ""; }); }
-  window.DGPanier = { lire: lire, garder: garder, nb: nb, majNb: majNb };
+  // 08/12 (l'utilisateur) : l'ajout n'ouvre PLUS le panier. Signe discret que ça a marché : le compteur du panier
+  // bondit, et le bouton cliqué affiche « Ajouté ✓ » pendant 2 s.
+  function bondir() {
+    document.querySelectorAll("[data-panier-nb]").forEach(function (e) {
+      e.classList.remove("bondit"); void e.offsetWidth; e.classList.add("bondit");
+    });
+  }
+  function ajoute(b) {
+    if (!b || b.dataset.texte) return;
+    b.dataset.texte = b.innerHTML; b.textContent = "Ajouté ✓"; b.classList.add("fait");
+    setTimeout(function () { b.innerHTML = b.dataset.texte; delete b.dataset.texte; b.classList.remove("fait"); }, 2000);
+  }
+  window.DGPanier = { lire: lire, garder: garder, nb: nb, majNb: majNb, bondir: bondir, ajoute: ajoute };
   majNb();
   addEventListener("storage", function (e) { if (e.key === CLE) majNb(); });
 
@@ -43,16 +55,17 @@
       if (window.dgSuivi) window.dgSuivi("panier", { id: id, nb: ajout });
       var msg = f.nextElementSibling;
       if (msg && msg.classList.contains("ajoute")) { msg.hidden = false; msg.firstChild.textContent = "Ajouté au panier (" + p[id] + ") · "; }
-      // 07/12 : comme Pop’nDance, l'ajout ouvre le panneau panier (étape 1). Le bloc des peluches de la fiche apparaît
-      // aussi (06/12), derrière le panneau, sans faire défiler la page.
-      if (window.DGPanneau) { window.DGPanneau.ouvrir(1); montrerPeluches(true); } else montrerPeluches();
+      // 08/12 (l'utilisateur) : le panier ne s'ouvre PLUS tout seul (le client clique sur l'icône du panier). Signe
+      // discret : « Ajouté ✓ » sur le bouton et le compteur qui bondit. Le bloc des recommandations apparaît (06/12),
+      // sans faire défiler la page.
+      ajoute(f.querySelector("[type=submit]")); bondir();
+      montrerPeluches(true);
     });
   });
 
   // 06/12 : les peluches Pop’nDance sur la fiche d'un jeu (photo seule ↔ photo avec un enfant, ajout sans quitter la page)
   // 07/12 (l'utilisateur : « trop vite ») : chaque photo reste ~3,5 s, fondu de 0,8 s (assets/site.css, .fp-ph .b).
-  // Réglages ici : la durée d'une photo, et le décalage entre deux cartes voisines.
-  var ALTERNANCE_MS = 3500, DECALAGE_MS = 700;
+  // 08/12 : la durée et le décalage sont réglés dans assets/reco.js (DGReco.animer), pareils pour la fiche et le panier.
   var fp = document.querySelector(".fp"), fpVu = false;
   function montrerPeluches(sansDefiler) {
     if (!fp || fpVu) return;
@@ -68,14 +81,13 @@
   }
   function lancerPeluches() {
     // 07/12 : la rangée est construite ici (assets/reco.js) : MÉLANGE ALTERNÉ peluche / jeu, sans ce qui est déjà dans
-    // le panier ni le jeu de cette fiche ; ordre stable, en commençant par une peluche.
+    // le panier ni le jeu de cette fiche, en commençant par une peluche ; 08/12 : les jeux dans un ordre tiré au hasard.
     var g = fp.querySelector(".fp-g"), form = document.querySelector("form.achat-f");
     if (g && window.DGReco && window.DG_CATALOGUE) {
       g.innerHTML = window.DGReco.ordre(window.DG_CATALOGUE, lire(), form && form.dataset.produit)
         .map(function (k) { return window.DGReco.carte(k, window.DG_CATALOGUE, null); }).join("");
     }
     var cartesP = [].slice.call(fp.querySelectorAll(".fp-c"));
-    var calmeP = matchMedia("(prefers-reduced-motion: reduce)").matches;
     var argentP = function (c) { return (c / 100).toFixed(2).replace(".", ",") + " $"; };
     function prixP(d) {                                         // le prix des peluches vient du serveur (promo réelle)
       var h = d && d.prix ? (d.avant ? "<s>" + argentP(d.avant) + "</s> " : "") + "<b>" + argentP(d.prix) + "</b>" : "<b>24,95 $</b>";
@@ -95,21 +107,12 @@
       carte.querySelector("[data-reco-ajout]").addEventListener("click", function () {
         var p = lire(), id = carte.dataset.pel;
         p[id] = Math.min(10, (parseInt(p[id], 10) || 0) + 1);
-        garder(p); deja(carte);
+        garder(p); deja(carte); ajoute(this); bondir();
         if (window.dgSuivi) window.dgSuivi("panier", { id: id, nb: 1 });
       });
     });
-    // les peluches seulement : photo 1 ↔ photo 2 qui alternent, décalées entre elles
-    cartesP.filter(function (c) { return c.classList.contains("pel"); }).forEach(function (carte, i) {
-      if (calmeP) { carte.classList.add("alt"); return; }       // moins d'animations : la photo avec l'enfant, sans alternance
-      var pause = false;
-      carte.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") pause = true; });
-      carte.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") pause = false; });
-      carte.addEventListener("touchstart", function () { pause = true; setTimeout(function () { pause = false; }, 4000); }, { passive: true });
-      setTimeout(function () {                                   // cartes décalées : elles ne changent pas toutes ensemble
-        setInterval(function () { if (!pause && !document.hidden) carte.classList.toggle("alt"); }, ALTERNANCE_MS);
-      }, 600 + i * DECALAGE_MS);
-    });
+    // les peluches : photo 1 ↔ photo 2, la même horloge que la rangée du panier (assets/reco.js)
+    if (window.DGReco && window.DGReco.animer) window.DGReco.animer();
   }
 
   // 07/12 (l'utilisateur) : au toucher d'une carte de peluche (téléphone), la photo avec l'enfant tout de suite, comme

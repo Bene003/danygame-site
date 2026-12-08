@@ -149,7 +149,9 @@
     fondu = estPeluche(k) && p[k] === (qte || 1) ? k : null;
     P.garder(p);
     if (window.dgSuivi) window.dgSuivi("panier", { id: k, nb: qte || 1 });
+    // 08/12 (l'utilisateur) : un ajout n'ouvre plus le panneau tout seul ; le compteur du panier bondit.
     if (ouvre) ouvrir(1); else if (pn.classList.contains("ouvert")) rendre();
+    if (P.bondir) P.bondir();
     fondu = null;
     toast.textContent = "✓ " + (CAT[k] ? CAT[k].nom : "Article") + " · dans le panier"; toast.classList.add("vis");
     clearTimeout(ajouter.t); ajouter.t = setTimeout(function () { toast.classList.remove("vis"); }, 1800);
@@ -230,4 +232,5 @@
   if (/^\/panier\/?$/.test(location.pathname) || location.hash === "#panier") ouvrir(1);
   window.DGPanneau = { ouvrir: ouvrir, fermer: fermer, ajouter: ajouter, rendre: rendre };
   lireInfos();
+  if (window.DGReco && window.DGReco.animer) window.DGReco.animer();   // 08/12 : les photos changent comme sur la fiche
 })();
