@@ -33,7 +33,8 @@ class TestRejouer(unittest.TestCase):
 print(JSON.stringify({ r: x.v || null, e: x.e || null, appels: APPELS }))""", ENV, fetch=faux())
         self.assertIsNone(r["e"])
         self.assertEqual(r["r"]["numero"], "DG-12345678")
-        self.assertEqual(r["r"]["etapes"], ["reçu client envoyé DG-12345678", "reçu boutique envoyé DG-12345678"])
+        self.assertEqual(r["r"]["etapes"], ["reçu client envoyé DG-12345678", "reçu boutique envoyé DG-12345678",
+                                            "registre : REGISTRE_CLE absente"])      # 08/12 : registre, sans clé = rien
         brevo = [a for a in r["appels"] if "brevo" in a["url"]]
         self.assertEqual(len(brevo), 2)
         marques = [a["corps"] for a in r["appels"] if "payment_intents/pi_1" in a["url"]]
@@ -51,7 +52,7 @@ print(JSON.stringify({ e: x.e || null, appels: APPELS }))""", ENV, fetch=faux(40
         f = faux().replace(SESSION, deja)
         r = js("""var x = attendre(require("./stripe-webhook.js").traiter("cs_live_abcdefgh12345678"));
 print(JSON.stringify(x.v))""", ENV, fetch=f)
-        self.assertEqual(r["etapes"], ["reçus déjà envoyés (marques posées)"])   # normal : rien n'est renvoyé
+        self.assertEqual(r["etapes"], ["reçus déjà envoyés (marques posées)", "registre : REGISTRE_CLE absente"])   # rien n'est renvoyé
         r = js("""var x = attendre(require("./stripe-webhook.js").traiter("cs_live_abcdefgh12345678", { forcer: true }));
 print(JSON.stringify(x.v))""", ENV, fetch=f)
         self.assertEqual(r["etapes"][:3], ["renvoi forcé (marques ignorées)", "reçu client envoyé DG-12345678", "reçu boutique envoyé DG-12345678"])

@@ -14,6 +14,7 @@ const crypto = require("crypto");
 const { construire } = require("./_recu.js");
 const recuPop = require("./_recu_popndance.js");
 const { partager } = require("./_partage.js");
+const { ajouterAuRegistre } = require("./_registre_client.js");
 const courriels = require("./_courriels.js");
 const boutique = require("./_recu_boutique.js");
 const { fetchReessai } = require("./_reessai.js");
@@ -266,6 +267,10 @@ async function traiter(sessionId, options) {
       const r = await envoyerSuivi({ c, numero: envoiCC.numero, fait, noter }).catch((e) => "erreur " + propre(e.message));
       etapes.push("suivi client : " + r);
     }
+    // 5) 08/12 (Sara) : le registre des commandes (Google Sheet). Ne lève jamais d'erreur, au plus 3 s, et ne change
+    // JAMAIS la réponse du webhook ; un oubli est rattrapé par le cron quotidien du registre.
+    const reg = await ajouterAuRegistre({ session_id: s.id || sessionId });
+    etapes.push("registre : " + (reg.ok ? reg.action || "ok" : reg.raison));
     return { numero: c.numero, etapes, erreurCC };
   }
 }
