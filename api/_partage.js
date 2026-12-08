@@ -21,12 +21,18 @@ function repartir(montant, poids) {
   return parts;
 }
 
+// 08/12 (l'utilisateur, il ANNULE les reçus séparés du 05/12) : jeux ET peluches dans la même commande = UN SEUL reçu
+// Dany Game, avec tous les articles, les taxes et la livraison combinée, et UNE étiquette. RECUS_SEPARES = false.
+// Le découpage en deux (plus bas) reste là, au cas où on y reviendrait : il suffit de remettre true.
+const RECUS_SEPARES = false;
+
 function partager(c) {
   const jeux = (c.articles || []).filter((a) => !estPeluche(a));
   const peluches = (c.articles || []).filter(estPeluche);
   const suffixe = String(c.numero || "").replace(/^DG-/, "");
   if (!peluches.length) return [{ marque: "danygame", commande: c, autre: null }];
   if (!jeux.length) return [{ marque: "popndance", commande: Object.assign({}, c, { numero: "NB-" + suffixe }), autre: null }];
+  if (!RECUS_SEPARES) return [{ marque: "danygame", commande: c, autre: null }];
 
   const sousD = somme(jeux, (a) => a.total), sousP = somme(peluches, (a) => a.total);
   const taxes = c.taxes || [];
@@ -52,4 +58,4 @@ function partager(c) {
   ];
 }
 
-module.exports = { partager, repartir, estPeluche };
+module.exports = { partager, repartir, estPeluche, RECUS_SEPARES };

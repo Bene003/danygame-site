@@ -65,7 +65,7 @@ class TestColis(unittest.TestCase):
             (200, [31, 25, 1.9]),                    # 1 jeu : 150 g + 50 g d'emballage
             (350, [31, 25, 3.8]),                    # 2 jeux empilés
             (110, [15, 11, 11]),                     # 1 peluche : la boîte de Pop’nDance
-            (320, [31, 25, 12.9])])                  # jeu posé sur la boîte de 2 peluches (15 × 20 × 11)
+            (320, [31, 25, 11])])                    # 08/12 : un seul colis normal, la plus grande mesure de chaque côté
 
 
 class TestEtiquette(unittest.TestCase):
@@ -75,7 +75,7 @@ class TestEtiquette(unittest.TestCase):
         cc = [a for a in envois(r, "chitchats.com") if a["methode"] == "POST"]
         self.assertEqual(len(cc), 1)                                         # UN envoi pour tout le colis
         corps = json.loads(cc[0]["corps"])
-        self.assertEqual((corps["weight"], corps["size_x"], corps["size_y"], corps["size_z"]), (260, 31, 25, 12.9))
+        self.assertEqual((corps["weight"], corps["size_x"], corps["size_y"], corps["size_z"]), (260, 31, 25, 11))
         self.assertEqual(corps["order_id"], "DG-12345678")
         self.assertTrue(corps["description"].startswith("Dany Game Collection : 1 × Dragons Deal, 1 × Peluche Toby"))
         self.assertEqual(corps["postage_type"], "unknown")                   # créé sans tarif : l'achat se fait à part
@@ -87,8 +87,11 @@ class TestEtiquette(unittest.TestCase):
         self.assertEqual(boutique[0]["sender"]["email"], "info@novabellax7.com")
         self.assertEqual(boutique[0]["attachment"], [{"url": "https://chitchats.com/label/777.pdf", "name": "etiquette-DG-12345678.pdf"}])
         self.assertIn("Étiquette Chit Chats jointe", boutique[0]["textContent"])
-        nb = [b for b in brevo if "dg-recu-boutique-nb" in b["tags"]]
-        self.assertNotIn("attachment", nb[0])                                # l'étiquette va avec le bon Dany Game seulement
+        self.assertFalse([b for b in brevo if "dg-recu-boutique-nb" in b["tags"] or "nb-recu" in str(b["tags"])])   # 08/12 : UN seul reçu
+        clients = [b for b in brevo if "dg-recu" in b["tags"]]
+        self.assertEqual(len(clients), 1)
+        self.assertIn("Peluche Toby", clients[0]["textContent"])             # le reçu Dany Game liste aussi la peluche
+        self.assertIn("Dragons Deal", clients[0]["textContent"])
         marques = " ".join(a["corps"] for a in envois(r, "payment_intents/pi_1"))
         for m in ("chitchats", "chitchats_etiquette", "etiquette_envoyee", "suivi_envoye"):
             self.assertIn("metadata%5B" + m + "%5D", marques, m)

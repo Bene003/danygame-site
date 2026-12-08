@@ -1,4 +1,6 @@
-"""05/12 (l'utilisateur) : « tu feras par contre des reçus séparés, et ça partira sûrement dans le même colis ».
+"""08/12 (l'utilisateur) : il ANNULE les reçus séparés — jeux + peluches = UN SEUL reçu Dany Game (TestRecuUnique).
+Le découpage en deux reste dans _partage.js (RECUS_SEPARES = false) ; les tests plus bas le vérifient en le rallumant.
+05/12 (l'utilisateur) : « tu feras par contre des reçus séparés, et ça partira sûrement dans le même colis ».
 Jeux + peluches = UN paiement Stripe, DEUX reçus : Dany Game (jeux + livraison, DG-…) et Pop’nDance (peluches, NB-…).
 Chacun a son sous-total et sa part de TPS/TVQ ; les deux totaux additionnés = le montant payé, au cent près."""
 import itertools
@@ -20,8 +22,12 @@ def commande(articles, livraison=0, taxes=None, total=None):
             "adresse": ["Alex T", "1 rue Test", "Laval (QC) H7A 1A1", "Canada"]}
 
 
-def partager(c):
-    return js('print(JSON.stringify(require("./_partage.js").partager(%s)))' % json.dumps(c, ensure_ascii=False))
+SEPARES = {"_partage.js": lire("api/_partage.js").replace("const RECUS_SEPARES = false;", "const RECUS_SEPARES = true;")}
+
+
+def partager(c, separes=True):
+    return js('print(JSON.stringify(require("./_partage.js").partager(%s)))' % json.dumps(c, ensure_ascii=False),
+              remplacer=SEPARES if separes else None)
 
 
 JEU = {"id": "dragonsdeal", "nom": "Dragons Deal", "qte": 1, "total": 1895}
@@ -67,7 +73,8 @@ class TestPartage(unittest.TestCase):
             arts = [dict(JEU, qte=nj, total=1895 * nj), dict(TOBY, qte=np_, total=1999 * np_)]
             base = 1895 * nj + 1999 * np_ + liv
             cas.append(commande(arts, livraison=liv, taxes=[{"nom": f"T{i}", "montant": round(base * t)} for i, t in enumerate(taux)]))
-        r = js('var P = require("./_partage.js"); print(JSON.stringify(%s.map(function (c) { return [c.total, P.partager(c)]; })))' % json.dumps(cas))
+        r = js('var P = require("./_partage.js"); print(JSON.stringify(%s.map(function (c) { return [c.total, P.partager(c)]; })))' % json.dumps(cas),
+               remplacer=SEPARES)
         self.assertEqual(len(r), 72)
         for total, (d, p) in r:
             self.assertEqual(d["commande"]["total"] + p["commande"]["total"], total)
@@ -83,7 +90,7 @@ class TestPartage(unittest.TestCase):
 
 
 class TestDeuxRecus(unittest.TestCase):
-    def recus(self, c):
+    def recus(self, c, separes=True):
         return js("""var P = require("./_partage.js"), R = require("./_recu.js"), N = require("./_recu_popndance.js"), B = require("./_recu_boutique.js");
 var c = %s, colis = B.aExpedier(c.articles);
 print(JSON.stringify(P.partager(c).map(function (x) {
@@ -92,7 +99,7 @@ print(JSON.stringify(P.partager(c).map(function (x) {
     : R.construire({ commande: x.commande, site: "https://danygamecollection.com", entreprise: %s, note: x.autre ? "Vos peluches Pop’nDance (commande " + x.autre + ") arrivent dans le même colis ; leur reçu suit dans un courriel séparé." : null });
   var b = B.recuBoutique({ commande: x.commande, recu: recu, quand: 1796400000, memeColis: x.autre, colisComplet: x.autre ? colis : null });
   return { marque: x.marque, recu: recu, b: b };
-})))""" % (json.dumps(c, ensure_ascii=False), ENT, ENT))
+})))""" % (json.dumps(c, ensure_ascii=False), ENT, ENT), remplacer=SEPARES if separes else None)
 
     def test_recus_client(self):
         d, p = self.recus(commande([JEU, TOBY]))
@@ -132,6 +139,31 @@ class TestTextesSansEtiquetteAuto(unittest.TestCase):
             self.assertNotIn("dès que votre jeu quitte", t, f)
             self.assertNotIn("dès que ton étiquette est prête", t, f)
         self.assertIn("Si votre envoi a un numéro de suivi", lire("faq/index.html"))
+
+
+class TestRecuUnique(TestDeuxRecus):
+    """08/12 : jeux + peluches = UN reçu Dany Game (tous les articles, taxes, livraison combinée) et UN bon d'expédition."""
+    def test_reglage(self):
+        self.assertIn("const RECUS_SEPARES = false;", lire("api/_partage.js"))
+
+    def test_un_recu_avec_tout(self):
+        c = commande([dict(JEU, qte=2, total=3790), TOBY], livraison=0)
+        r = partager(c, separes=False)
+        self.assertEqual([(x["marque"], x["commande"]["numero"], x["autre"]) for x in r], [("danygame", "DG-ABCD1234", None)])
+        self.assertEqual(r[0]["commande"], c)                               # la commande entière, au cent près
+        (d,) = self.recus(c, separes=False)
+        t = d["recu"]["texte"]
+        self.assertEqual(d["recu"]["sujet"], "Votre reçu Dany Game Collection · commande DG-ABCD1234")
+        for x in ("2 × Dragons Deal", "1 × Peluche Toby", "Total payé : 66,55 $", "TPS 5 %", "TVQ 9,975 %"):
+            self.assertIn(x, t)
+        self.assertNotIn("NB-", t)                                          # plus de 2e reçu ni de renvoi
+        self.assertNotIn("courriel séparé", t)
+        self.assertIn("Peluche Pop’nDance", d["recu"]["html"])             # la ligne de la peluche est nommée comme telle
+        b = d["b"]["texte"]
+        self.assertEqual(d["b"]["sujet"], "📦 À expédier · commande DG-ABCD1234 · 2 jeux + 1 peluche Pop’nDance")
+        self.assertIn("[ ] 2 × Dragons Deal", b)
+        self.assertIn("[ ] 1 × Peluche Toby (peluche Pop’nDance)", b)
+        self.assertNotIn("même colis que", b)
 
 
 if __name__ == "__main__":

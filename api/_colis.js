@@ -18,8 +18,8 @@ function boitePeluches(n) {
 // Poids (g) et taille (cm) du colis.
 //  - jeux seuls : la boîte de jeu (31 × 25 cm), épaisseur × nombre de jeux (empilés) ;
 //  - peluches seules : la boîte de Pop’nDance ;
-//  - les deux : les jeux posés à plat sur la boîte des peluches (la plus grande longueur et largeur, épaisseurs
-//    additionnées). Un jeu de 31 × 25 cm n'entre pas dans la petite boîte de Pop’nDance (15 × 11 × 11 cm).
+//  - les deux : 08/12 (l'utilisateur) « un seul colis normal, sans additionner deux boîtes » : le poids total, et pour la
+//    taille la plus grande mesure de chaque côté (boîte de jeux ou boîte des peluches), sans empiler les deux.
 function mesures(articles) {
   const C = CONFIG.COLIS;
   let jeux = 0, peluches = 0;
@@ -31,7 +31,7 @@ function mesures(articles) {
   else if (!jeux) taille = boitePeluches(peluches);
   else {
     const b = boitePeluches(peluches);
-    taille = [Math.max(jx, b[0]), Math.max(jy, b[1]), arrondi(jz * jeux + b[2])];
+    taille = [Math.max(jx, b[0]), Math.max(jy, b[1]), Math.max(arrondi(jz * jeux), b[2])];
   }
   return { poids_g: poids, taille_cm: taille, jeux, peluches };
 }
