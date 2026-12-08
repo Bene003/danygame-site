@@ -27,6 +27,23 @@ async function brevoEnvoyes(depuis) {
   return tous;
 }
 
+// 08/12 : ?boutique=1 — ce que Brevo a fait des courriels envoyés aux adresses de la boutique (copies des reçus) :
+// tous les événements (envoyé, remis, rejeté, bloqué, indésirable…) avec la raison, pour savoir pourquoi rien n'arrive.
+async function brevoBoutique(depuis) {
+  const cle = String(process.env.BREVO_API_KEY || "").trim();
+  const fin = new Date().toISOString().slice(0, 10), sortie = {};
+  for (const adr of require("./_recu_boutique.js").BOUTIQUES()) {
+    const r = await fetchReessai(`https://api.brevo.com/v3/smtp/statistics/events?limit=500&email=${encodeURIComponent(adr)}&startDate=${depuis}&endDate=${fin}&sort=desc`,
+      { headers: { "api-key": cle, Accept: "application/json" } }, { essais: 2, limite: 9000 });
+    if (!r.ok) { sortie[adr] = { erreur: "Brevo " + r.status }; continue; }
+    const l = ((await r.json()) || {}).events || [];
+    const compte = {};
+    l.forEach((e) => { compte[e.event] = (compte[e.event] || 0) + 1; });
+    sortie[adr] = { compte, derniers: l.slice(0, 12).map((e) => ({ evenement: e.event, sujet: e.subject || "", date: e.date, raison: e.reason || "" })) };
+  }
+  return sortie;
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Robots-Tag", "noindex");
@@ -36,6 +53,10 @@ module.exports = async (req, res) => {
   if (req.method !== "GET") return res.status(405).json({ erreur: "méthode" });
   const depuis = DATE.test(String((req.query && req.query.depuis) || "")) ? req.query.depuis : "2026-12-04";
   const sortie = { depuis, lu_le: new Date().toISOString() };
+  if (/^(1|oui)$/.test(String((req.query && req.query.boutique) || ""))) {
+    try { sortie.boutique = await brevoBoutique(depuis); } catch (e) { sortie.boutique = { erreur: String(e.message).slice(0, 200) }; }
+    return res.json(sortie);
+  }
   try {
     sortie.chitchats = chitchats.actif() ? (await chitchats.listerEnvois(depuis)).map((e) => ({
       id: e.id, statut: e.status, commande: e.order_id || "", nom: e.name || e.to_name || "", code_postal: e.postal_code || e.to_postal_code || "",
