@@ -189,6 +189,13 @@
     addEventListener("pageshow", function (e) { if (e.persisted && jeton) synchroniser(); });   // retour arrière
   }
 
-  racine.PanierCommun = { brancher: brancher, changement: changement, synchroniser: synchroniser };
+  // Relecture de Sam : pendant le PAIEMENT (étape 2 du panneau), le panier affiché ne doit pas changer (la session
+  // Stripe garde l'ancien). Le site dit « plus tard » ; à la sortie de l'étape 2, il dit « reprendre » : on relit alors
+  // le panier commun (le serveur fait foi ; un paiement réussi a vidé le panier, et ce retrait est le plus récent).
+  var enAttente = false;
+  function plusTard() { enAttente = true; }
+  function reprendre() { if (enAttente) { enAttente = false; synchroniser(); } }
+  racine.PanierCommun = { brancher: brancher, changement: changement, synchroniser: synchroniser, plusTard: plusTard,
+                          reprendre: reprendre };
   if (racine.PanierCommunAdaptateur) brancher(racine.PanierCommunAdaptateur);
 })(typeof globalThis !== "undefined" ? globalThis : this);

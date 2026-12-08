@@ -38,6 +38,8 @@
       return c;
     },
     ecrire: function (c) {
+      // paiement ouvert (étape 2 du panneau) : pas maintenant ; repris à la sortie (relecture de Sam)
+      if (window.DGPanneau && window.DGPanneau.etape && window.DGPanneau.etape() === 2) { window.PanierCommun.plusTard(); return; }
       var cat = window.DG_CATALOGUE || {}, p = {};
       Object.keys(c || {}).forEach(function (k) {
         var ici = cat["peluche-" + k] ? "peluche-" + k : k;
@@ -46,6 +48,7 @@
       try { localStorage.setItem(CLE, JSON.stringify(p)); } catch (e) {}
       majNb();
       if (window.DGPanneau) window.DGPanneau.rendre();
+      document.dispatchEvent(new CustomEvent("panier-commun"));      // la rangée de la fiche se met à jour
     }
   };
   if (window.PanierCommun) window.PanierCommun.brancher(adaptateur);
@@ -106,6 +109,8 @@
   // 07/12 (l'utilisateur : « trop vite ») : chaque photo reste ~3,5 s, fondu de 0,8 s (assets/site.css, .fp-ph .b).
   // 08/12 : la durée et le décalage sont réglés dans assets/reco.js (DGReco.animer), pareils pour la fiche et le panier.
   var fp = document.querySelector(".fp"), fpVu = false;
+  // 08/12 (relecture de Sam) : un article arrivé par le panier commun n'est plus proposé dans la rangée de la fiche
+  document.addEventListener("panier-commun", function () { if (fp && fpVu) lancerPeluches(); });
   function montrerPeluches(sansDefiler) {
     if (!fp || fpVu) return;
     fpVu = true;

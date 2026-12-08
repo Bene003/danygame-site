@@ -97,7 +97,7 @@
   pn.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     if (b.classList.contains("pn-x")) return fermer();
-    if (b === retour) { etape = 1; demonter(); return rendre(); }
+    if (b === retour) { etape = 1; demonter(); if (window.PanierCommun) window.PanierCommun.reprendre(); return rendre(); }
     if (b.classList.contains("pn-go") && !b.disabled) return payer();
     if (b.dataset.recoAjout) return ajouter(b.dataset.recoAjout, false);
     var l = b.closest(".pn-art"); if (!l) return;
@@ -144,6 +144,7 @@
   function fermer() {
     pn.classList.remove("ouvert"); voile.classList.remove("ouvert"); pn.setAttribute("aria-hidden", "true");
     document.documentElement.style.overflow = ""; demonter(); etape = 1;
+    if (window.PanierCommun) window.PanierCommun.reprendre();       // une mise à jour gardée pendant le paiement
     if (dernierFocus && dernierFocus.focus) dernierFocus.focus();
   }
   function ajouter(k, ouvre, qte) {
@@ -233,7 +234,8 @@
   addEventListener("storage", function (e) { if (e.key === "dg_panier" && pn.classList.contains("ouvert") && etape === 1) rendre(); });
   // /panier/ (adresse de secours, liens des courriels) et …#panier : le panneau s'ouvre tout seul
   if (/^\/panier\/?$/.test(location.pathname) || location.hash === "#panier") ouvrir(1);
-  window.DGPanneau = { ouvrir: ouvrir, fermer: fermer, ajouter: ajouter, rendre: rendre };
+  window.DGPanneau = { ouvrir: ouvrir, fermer: fermer, ajouter: ajouter, rendre: rendre,
+                      etape: function () { return etape; } };   // 08/12 : le panier commun attend la fin du paiement
   lireInfos();
   if (window.DGReco && window.DGReco.animer) window.DGReco.animer();   // 08/12 : les photos changent comme sur la fiche
 })();

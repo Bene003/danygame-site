@@ -43,6 +43,16 @@ class TestBranchement(unittest.TestCase):
         self.assertIn('"/assets/panier-commun.js" + (VERSION ? "?" + VERSION : "")', js)   # cache d'un an : versionné
         self.assertIn("cat[ici].stock !== false", js)                              # rupture : jamais remis au panier
 
+    def test_rien_ne_change_pendant_le_paiement(self):
+        """Relecture de Sam : pendant l'étape 2 (Stripe ouvert), le panier n'est pas réécrit ; repris à la sortie."""
+        js = (RACINE / "assets" / "site.js").read_text(encoding="utf-8")
+        self.assertIn("window.DGPanneau.etape() === 2) { window.PanierCommun.plusTard(); return; }", js)
+        self.assertIn('document.dispatchEvent(new CustomEvent("panier-commun"))', js)
+        self.assertIn('document.addEventListener("panier-commun", function () { if (fp && fpVu) lancerPeluches(); });', js)
+        pn = (RACINE / "assets" / "panneau.js").read_text(encoding="utf-8")
+        self.assertEqual(pn.count("window.PanierCommun.reprendre()"), 2)
+        self.assertIn("etape: function () { return etape; }", pn)
+
     def test_les_liens_vers_les_peluches(self):
         js = (RACINE / "assets" / "site.js").read_text(encoding="utf-8")
         self.assertIn('class="lien-peluches" href="https://www.popndance.com/compagnons.html">Nos peluches compagnons →', js)
