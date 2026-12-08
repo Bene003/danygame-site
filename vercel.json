@@ -208,5 +208,11 @@
     "api/contact.js": {
       "maxDuration": 15
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/registre?action=suivi",
+      "schedule": "0 11 * * *"
+    }
+  ]
 }
