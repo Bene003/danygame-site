@@ -196,4 +196,4 @@ async function listerEnvois(depuis, pages = 5) {
   return tous;
 }
 
-module.exports = { actif, envoi, creerEnvoi, acheter, lireEnvoi, choisirTarif, achatAuto, numeroSuivi, lienSuivi, etape, evenements, listerEnvois };
+module.exports = { actif, envoi, creerEnvoi, acheter, lireEnvoi, choisirTarif, achatAuto, numeroSuivi, lienSuivi, etape, evenements, listerEnvois, appel };
