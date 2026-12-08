@@ -70,6 +70,14 @@ class TestRecus(unittest.TestCase):
         self.assertEqual(r["corps"]["etat"], "déjà envoyé")
         self.assertFalse(brevo(r))
 
+    def test_copie_seulement_a_info(self):
+        r = appel({"action": "copie", "commande": commande(numero="4193", produits=(("RUNNER 100", 1),), total=2179)})
+        self.assertEqual(r["corps"]["etat"], "copie envoyée à info@novabellax7.com", r)
+        e = brevo(r)
+        self.assertEqual((len(e), e[0]["to"]), (1, [{"email": "info@novabellax7.com"}]))
+        self.assertNotIn("bcc", e[0])
+        self.assertIn("21,79 $", e[0]["htmlContent"])
+
     def test_refus(self):
         r = appel({"action": "recu", "commande": commande(total=4359)})
         self.assertEqual((r["statut"], r["appels"]), (400, []))                # total faux : rien ne part

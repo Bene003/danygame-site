@@ -202,6 +202,13 @@ module.exports = async (req, res) => {
   if (l.erreur) return res.status(l.exclue ? 409 : 400).json({ erreur: l.erreur, calcule: l.calcule, paye: l.paye });
   const n = l.c.numero;
   try {
+    // 08/12 (l'utilisateur) : une COPIE du reçu exact, envoyée SEULEMENT à info@novabellax7.com (jamais à la cliente)
+    if (b.action === "copie") {
+      const r = construire({ commande: l.c, site: IMAGES, entreprise: Object.assign({ tps: process.env.NUMERO_TPS, tvq: process.env.NUMERO_TVQ }, ENTREPRISE) });
+      await W.brevo({ sender: { name: "Dany Game Collection", email: expediteur() }, to: [{ email: "info@novabellax7.com" }],
+        subject: "Copie · " + r.sujet, htmlContent: r.html, textContent: r.texte, tags: ["copie-recu"] });
+      return res.json({ numero: n, etat: "copie envoyée à info@novabellax7.com", sujet: r.sujet, html: r.html });
+    }
     if (b.action === "recu") {
       if (SANS_RECU[n]) return res.status(409).json({ numero: n, erreur: "exclue : " + SANS_RECU[n] });
       return res.json(Object.assign({ numero: n }, await recu(l.c)));

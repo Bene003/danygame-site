@@ -1,0 +1,95 @@
+// POST /api/copie-recu — 08/12 (l'utilisateur, URGENT : « envoie-moi le reçu » d'une cliente). PROTÉGÉ par DIAG_CLE
+// (sans DIAG_CLE : 404). Le nom ou la session arrivent dans le CORPS (jamais dans l'adresse) ; rien n'est journalisé.
+//   { chercher: "Prénom Nom" } → les ventes PAYÉES depuis le 04/12 (popndance ET danygame, même compte Stripe) dont le
+//                                nom contient tous ces mots, avec : boutique, numéro, total, reçu marqué envoyé ?, et ce
+//                                que Brevo a fait des courriels envoyés à cette cliente (envoyé, remis, rejeté…).
+//   { copie: "cs_live_…" }     → le reçu EXACT de cette vente (gabarit de sa boutique), envoyé SEULEMENT à
+//                                info@novabellax7.com (jamais à la cliente), et rendu en HTML pour en faire une image.
+const { autorise } = require("./diag-webhook.js");
+const W = require("./stripe-webhook.js");
+const { construire } = require("./_recu.js");
+const recuPop = require("./_recu_popndance.js");
+const { fetchReessai } = require("./_reessai.js");
+
+const COPIE = "info@novabellax7.com";
+const DEBUT = Math.floor(Date.UTC(2026, 11, 4, 5) / 1000);
+const ENTREPRISE = { nom: "Ready Go Game (10985139 Canada Inc.)", adresse: "1008, rue des Fabricants, Terrebonne (Québec) J6Y 2A6" };
+const norm = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+const boutiqueDe = (s) => (String((s.metadata && s.metadata.boutique) || "").trim().toLowerCase() === "danygame" ? "danygame" : "popndance");
+
+async function ventes(pages = 6) {
+  const toutes = [];
+  let apres = null;
+  for (let i = 0; i < pages; i++) {
+    const p = [["status", "complete"], ["created[gte]", String(DEBUT)], ["limit", "100"], ["expand[]", "data.payment_intent"]];
+    if (apres) p.push(["starting_after", apres]);
+    const l = await W.stripe("checkout/sessions", p);
+    const d = (l && l.data) || [];
+    toutes.push(...d.filter((s) => s.payment_status === "paid"));
+    if (!l.has_more || !d.length) break;
+    apres = d[d.length - 1].id;
+  }
+  return toutes;
+}
+
+async function brevoPour(courriel) {
+  const cle = String(process.env.BREVO_API_KEY || "").trim();
+  if (!cle || !courriel) return { erreur: "pas de clé ou pas de courriel" };
+  const fin = new Date().toISOString().slice(0, 10);
+  const r = await fetchReessai(`https://api.brevo.com/v3/smtp/statistics/events?limit=100&email=${encodeURIComponent(courriel)}&startDate=2026-12-04&endDate=${fin}&sort=desc`,
+    { headers: { "api-key": cle, Accept: "application/json" } }, { essais: 2, limite: 9000 });
+  if (!r.ok) return { erreur: "Brevo " + r.status };
+  return (((await r.json()) || {}).events || []).map((e) => ({ evenement: e.event, sujet: e.subject || "", date: e.date, raison: e.reason || "", etiquettes: e.tags || [] }));
+}
+
+async function chercher(nom) {
+  const mots = norm(nom).split(" ").filter((m) => m.length > 1);
+  if (!mots.length) return { erreur: "nom vide" };
+  const l = (await ventes()).filter((s) => {
+    const n = norm(((s.customer_details && s.customer_details.name) || "") + " " + ((s.shipping_details && s.shipping_details.name) || ""));
+    return mots.every((m) => n.includes(m));
+  });
+  const sortie = [];
+  for (const s of l) {
+    const b = boutiqueDe(s), pi = s.payment_intent && typeof s.payment_intent === "object" ? s.payment_intent : {};
+    const m = pi.metadata || {};
+    sortie.push({ session: s.id, boutique: b, numero: (b === "danygame" ? "DG-" : "NB-") + s.id.slice(-8).toUpperCase(),
+      total: s.amount_total, date: new Date(s.created * 1000).toISOString(), recu_marque: m.recu_envoye || m.recu_envoye_nb || null,
+      brevo: await brevoPour(s.customer_details && s.customer_details.email) });
+  }
+  return { ventes: sortie };
+}
+
+async function copie(id) {
+  const s = await W.stripe("checkout/sessions/" + encodeURIComponent(id), [
+    ["expand[]", "line_items.data.price.product"], ["expand[]", "total_details.breakdown"]]);
+  if (!(s.status === "complete" && s.payment_status === "paid")) return { erreur: "vente non payée" };
+  const b = boutiqueDe(s), c = W.commande(s);
+  const entreprise = Object.assign({ tps: process.env.NUMERO_TPS, tvq: process.env.NUMERO_TVQ }, ENTREPRISE);
+  const lang = ["en", "es"].includes(s.metadata && s.metadata.langue) ? s.metadata.langue : "fr";
+  const recu = b === "danygame"
+    ? construire({ commande: c, site: "https://www.danygamecollection.com", entreprise })
+    : recuPop.construire({ commande: Object.assign({}, c, { numero: "NB-" + s.id.slice(-8).toUpperCase() }), lang, site: "https://www.popndance.com", entreprise });
+  await W.brevo({ sender: { name: b === "danygame" ? "Dany Game Collection" : "Pop’nDance", email: String(process.env.BREVO_EXPEDITEUR || COPIE).trim() },
+    to: [{ email: COPIE }], subject: "Copie · " + recu.sujet, htmlContent: recu.html, textContent: recu.texte, tags: ["copie-recu"] });
+  return { etat: "copie envoyée à " + COPIE, boutique: b, sujet: recu.sujet, html: recu.html };
+}
+
+module.exports = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Robots-Tag", "noindex");
+  const ok = autorise(req);
+  if (ok === null) return res.status(404).json({ erreur: "introuvable" });
+  if (!ok) return res.status(401).json({ erreur: "mot de passe" });
+  if (req.method !== "POST") return res.status(405).json({ erreur: "méthode" });
+  let b;
+  try { b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {}; } catch (e) { return res.status(400).json({ erreur: "json" }); }
+  try {
+    if (b.chercher) return res.json(await chercher(String(b.chercher).slice(0, 80)));
+    if (/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(String(b.copie || ""))) return res.json(await copie(b.copie));
+    return res.status(400).json({ erreur: "demande" });
+  } catch (e) {
+    return res.status(500).json({ erreur: W.propre(e.message) });
+  }
+};
+module.exports.COPIE = COPIE;
