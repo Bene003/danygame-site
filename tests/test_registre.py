@@ -168,6 +168,21 @@ print(JSON.stringify({ r: x.v || null, e: x.e || null, appels: APPELS }))""" % j
         self.assertNotIn(";", f)
 
 
+    def test_importer_wc_trouve_l_envoi_chitchats(self):
+        f = TestGoogle.FAUX.replace('else if (/sheets\\.googleapis\\.com/.test(url)) d = {};',
+            'else if (/sheets\\.googleapis\\.com/.test(url)) d = {};\n  else if (/chitchats\\.com.*\\/shipments\\?/.test(url)) d = [{ id: "SWC1", order_id: "WC-4196", status: "ready" }, { id: "SOLD", order_id: "4194", status: "in_transit" }, { id: "SX", order_id: "4195", status: "canceled" }];')
+        r = js(CRYPTO + """var x = attendre(require("./registre.js").importerWC([
+  { commande: "4196", articles: [{ nom: "RUNNER 100", qte: 2, montant: 3790 }], total: 4358 },
+  { commande: "4194", articles: [{ nom: "RUNNER 100", qte: 1, montant: 1895 }], total: 2179 },
+  { commande: "4195", articles: [{ nom: "RUNNER 100", qte: 1, montant: 1895 }], total: 2179 }]));
+var corps = APPELS.filter(function (a) { return /:batchUpdate$/.test(a.url); }).map(function (a) { return a.corps; });
+print(JSON.stringify({ v: x.v || null, e: x.e || null, corps: corps }))""", ENV, fetch=f, remplacer={"_reessai.js": REESSAI})
+        self.assertIsNone(r["e"], r)
+        self.assertEqual(r["v"]["fait"], ["WC-4194 ajoutée", "WC-4195 ajoutée", "WC-4196 ajoutée"])
+        envois = [json.loads(c)["requests"][1]["updateCells"]["rows"][0]["values"][25]["userEnteredValue"]["stringValue"] for c in r["corps"]]
+        self.assertEqual(envois, ["SOLD", "", "SWC1"])                         # 4195 : envoi annulé, ignoré
+
+
 class TestRoute(unittest.TestCase):
     FAUX_STRIPE = r"""function (url, o) {
   o = o || {}; url = String(url); APPELS.push({ url: url, methode: o.method || "GET" });

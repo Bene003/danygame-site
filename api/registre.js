@@ -85,10 +85,19 @@ async function remplir(apres) {
 async function importerWC(commandes) {
   if (!Array.isArray(commandes) || !commandes.length || commandes.length > 25) throw new Error("1 à 25 commandes par appel");
   const ctx = { cles: await R.lireCles(), ids: await R.idsOnglets() };
+  // l'envoi Chit Chats de chaque commande, trouvé ICI (lecture seule) : order_id « WC-<n°> » (achetés le 08/12) ou « <n°> »
+  const envois = {};
+  try {
+    for (const e of await chitchats.listerEnvois("2026-12-04")) {
+      const m = /^(?:WC-)?(\d{3,6})$/.exec(String(e.order_id || "").trim());
+      if (m && e.id && !envois[m[1]] && !/cancel|void/i.test(String(e.status || ""))) envois[m[1]] = String(e.id);
+    }
+  } catch (e) { /* Chit Chats injoignable : les lignes sont écrites sans envoi, le cron ne pourra pas les suivre */ }
   const fait = [];
   // triées par numéro croissant : la plus récente (le plus grand numéro) finit en haut
   for (const w of commandes.slice().sort((a, b) => Number(a.commande) - Number(b.commande))) {
-    const r = await R.ecrire(R.ligneWC(w), ctx);
+    const n = String(w.commande || "").replace(/\D/g, "");
+    const r = await R.ecrire(R.ligneWC(Object.assign({}, w, { envoi: envois[n] || "" })), ctx);
     fait.push(r.cle + " " + r.action);
   }
   return { fait };
