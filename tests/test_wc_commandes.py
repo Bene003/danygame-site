@@ -20,13 +20,15 @@ def faux(deja=False, existe=False, prix="12.40", achete=False):
     return r"""function (url, o) {
   o = o || {}; url = String(url); APPELS.push({ url: url, methode: o.method || "GET", corps: o.body || "" });
   if (typeof ACHAT === "undefined") ACHAT = %s;
+  if (typeof LISTE_EN_PLUS === "undefined") LISTE_EN_PLUS = [{ id: "A1", order_id: "WC-4195", postage_label_pdf_url: "https://cc/1.pdf" },
+    { id: "A2", order_id: "WC-4170", postage_label_pdf_url: "https://cc/2.pdf" }, { id: "A3", order_id: "WC-4100" }, { id: "A4", order_id: "NB-X", postage_label_pdf_url: "https://cc/3.pdf" }];
   var d = {}, st = 200, h = {};
   var envoi = function () { return { id: "S9", order_id: "WC-4196", status: ACHAT ? "ready" : "pending",
     rates: [{ postage_type: "chit_chats_canada_tracked", postage_description: "Chit Chats Canada Tracked", payment_amount: "%s", tracking_type_description: "Tracked" }],
     postage_label_pdf_url: ACHAT ? "https://chitchats.com/l.pdf" : null, carrier_tracking_code: ACHAT ? "7777" : null, payment_amount: "%s" }; };
   if (/statistics\/events/.test(url)) d = { events: %s };
   else if (/smtp\/email/.test(url)) { st = 201; d = { messageId: "m" }; }
-  else if (/\/shipments\?/.test(url)) d = %s;
+  else if (/\/shipments\?/.test(url)) d = %s.concat(LISTE_EN_PLUS);
   else if (/\/shipments$/.test(url) && o.method === "POST") { st = 201; d = { shipment: { id: "S9" } }; h.location = "/shipments/S9"; }
   else if (/\/shipments\/S9\/buy/.test(url)) { ACHAT = true; d = {}; }
   else if (/\/shipments\/S9/.test(url)) d = { shipment: envoi() };
@@ -80,6 +82,15 @@ class TestRecus(unittest.TestCase):
 
 
 class TestEtiquettes(unittest.TestCase):
+    def test_envoyer_les_etiquettes(self):
+        r = appel({"action": "envoyer_etiquettes"})
+        self.assertEqual((r["corps"]["etat"], r["corps"]["etiquettes"]), ("envoyé", 2), r)
+        e = brevo(r)[0]
+        self.assertEqual([t["email"] for t in e["to"]], ["daniel@example.com", "info@novabellax7.com"])
+        self.assertEqual(e["attachment"], [{"url": "https://cc/1.pdf", "name": "etiquette-WC-4195.pdf"}, {"url": "https://cc/2.pdf", "name": "etiquette-WC-4170.pdf"}])
+        self.assertIn("WC-4170 : https://cc/2.pdf", e["textContent"])         # les liens aussi, si les pièces jointes manquent
+        self.assertFalse([a for a in r["appels"] if "/buy" in a["url"]])      # aucun achat
+
     def test_preparer_sans_acheter(self):
         r = appel({"action": "preparer", "commande": commande()})
         self.assertEqual(r["corps"]["etat"], "envoi créé, PAS acheté", r)

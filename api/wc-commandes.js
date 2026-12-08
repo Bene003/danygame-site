@@ -162,6 +162,27 @@ async function acheter(c, id, prixMax) {
   return { etat: achetee ? "étiquette achetée" : "achat envoyé, étiquette pas encore prête", id, prix: Number(e.payment_amount || e.purchase_amount) || null, suivi: s };
 }
 
+async function envoyerEtiquettes() {
+  if (!chitchats.actif()) return { erreur: "Chit Chats pas configuré" };
+  const l = (await chitchats.listerEnvois("2026-12-04"))
+    .filter((e) => /^WC-\d+$/.test(String(e.order_id || "")) && (e.postage_label_pdf_url || e.postage_label_png_url))
+    .sort((a, b) => String(b.order_id).localeCompare(String(a.order_id)));
+  if (!l.length) return { etat: "aucune étiquette WC achetée" };
+  const dests = boutique.BOUTIQUES();
+  if (!dests.length) return { erreur: "COURRIEL_BOUTIQUE vide" };
+  const lignes = l.map((e) => `${e.order_id} : ${e.postage_label_pdf_url || e.postage_label_png_url}`);
+  const texte = [`${l.length} étiquettes Chit Chats des commandes WooCommerce, à imprimer (une par colis).`, "",
+    "Les PDF sont joints. Si une pièce jointe manque, le lien de chaque étiquette :", ...lignes].join("\n");
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#222;max-width:620px"><h2 style="margin:0 0 10px">🖨️ ${l.length} étiquettes à imprimer</h2>
+<p>Commandes WooCommerce, une étiquette par colis. Les PDF sont joints ; sinon, les liens :</p><ul>${l.map((e) =>
+    `<li>${e.order_id} : <a href="${e.postage_label_pdf_url || e.postage_label_png_url}">étiquette</a></li>`).join("")}</ul></div>`;
+  await W.brevo({ sender: { name: "Dany Game Collection", email: expediteur() }, to: dests.map((email) => ({ email })),
+    subject: `🖨️ ${l.length} étiquettes Chit Chats à imprimer (commandes WooCommerce)`, htmlContent: html, textContent: texte,
+    attachment: l.map((e) => ({ url: e.postage_label_pdf_url || e.postage_label_png_url, name: `etiquette-${e.order_id}.pdf` })),
+    tags: ["dg-etiquettes-wc"] });
+  return { etat: "envoyé", etiquettes: l.length, commandes: l.map((e) => e.order_id), destinataires: dests.length };
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Robots-Tag", "noindex");
@@ -171,6 +192,12 @@ module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ erreur: "méthode" });
   let b;
   try { b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {}; } catch (e) { return res.status(400).json({ erreur: "json" }); }
+  // 08/12 (l'utilisateur : « envoie-moi les étiquettes par courriel ») : UN courriel aux adresses de la boutique avec
+  // les PDF des étiquettes « WC-… » déjà achetées (pièces jointes + liens dans le texte). Aucun achat.
+  if (b.action === "envoyer_etiquettes") {
+    try { return res.json(await envoyerEtiquettes()); }
+    catch (e) { console.error("wc-commandes: étiquettes", W.propre(e.message)); return res.status(500).json({ erreur: W.propre(e.message) }); }
+  }
   const l = lireCommande(b);
   if (l.erreur) return res.status(l.exclue ? 409 : 400).json({ erreur: l.erreur, calcule: l.calcule, paye: l.paye });
   const n = l.c.numero;
