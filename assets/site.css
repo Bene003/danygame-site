@@ -474,6 +474,7 @@ a.fp-nom:hover b { text-decoration: underline; }
 .fiche-page .qte button, .fiche-page .qte input { color: var(--encre); }
 .fiche-page .ajoute { color: #9a6a00; }
 .fiche-page .rupture-f { background: #fdecea; border-color: #f2b8ae; color: #9b2c1e; }
+.achat-f.grise .btn[disabled] { background: #cfc8bd; color: #6f675d; box-shadow: none; cursor: not-allowed; margin-top: 12px; }
 .fiche-page .desc { color: var(--encre); padding-bottom: 40px; border-top: 3px solid color-mix(in srgb, var(--c) 55%, #fff); padding-top: 28px; }
 .fiche-page .desc h3 { color: #9a6a00; }
 .fiche-page .desc a { color: #b8471a; }

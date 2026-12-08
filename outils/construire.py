@@ -19,6 +19,9 @@ def _version():
     for f in sorted((pathlib.Path(RACINE) / "assets").glob("*")):
         if f.name != "catalogue.js":
             h.update(f.name.encode() + f.read_bytes())
+    # 08/12 : catalogue.js vient de contenu.py (prix, stock, rupture) : un changement de stock doit aussi changer la
+    # version, sinon les navigateurs gardent l'ancien catalogue un an.
+    h.update((pathlib.Path(RACINE) / "outils" / "contenu.py").read_bytes())
     return h.hexdigest()[:10]
 
 
@@ -149,8 +152,13 @@ def teinte(p):
     return f'style="--c:{c};--t:{t};--a:{a}"'
 
 
+def rupture(p):
+    """08/12 : le texte de la rupture de stock, avec la date de retour si on la connaît (contenu.py, « retour »)."""
+    return "Rupture de stock — " + ("retour " + p["retour"] if p.get("retour") else "bientôt de retour")
+
+
 def carte(p, accroche=False):
-    etat = "" if p["stock"] else '<span class="rupture">Bientôt de retour</span>'
+    etat = "" if p["stock"] else f'<span class="rupture">{E(rupture(p))}</span>'
     acc = f'<p class="acc">{E(p["accroche"])}</p>' if accroche else ""
     return f"""<article class="carte" data-jeu="{p['slug']}" {teinte(p)}>
   <a href="/produit/{p['slug']}/" class="cim" tabindex="-1" aria-hidden="true">{img(p['img'], '', "(max-width: 700px) 46vw, 280px")}{etat}</a>
@@ -313,7 +321,8 @@ def produit(p):
   <button class="btn" type="submit">Ajouter au panier</button>
 </form><p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a></p>""" + peluches_fiche()
     else:
-        achat = '<p class="rupture-f"><b>En rupture de stock</b> · Bientôt de retour</p>'
+        achat = f"""<p class="rupture-f" role="status"><b>{E(rupture(p))}</b></p>
+<div class="achat-f grise"><button class="btn" type="button" disabled aria-disabled="true">Ajouter au panier</button></div>"""
     docs = "".join(f'<a class="doc" href="{u}" target="_blank" rel="noopener">{E(n)} (PDF)</a>' for n, u in p["documents"])
     autres = "".join(carte(x) for x in C.PRODUITS if x["slug"] != p["slug"])
     intro = f'<hr class="filet"><p class="intro">{p["intro"]}</p>' if p["intro"] else ""     # texte du site (gras gardé)
@@ -447,7 +456,8 @@ def erreur404():
 
 def catalogue_js():
     """Le catalogue côté serveur (prix et stock qui font foi pour le paiement), généré depuis contenu.py."""
-    cat = {p["slug"]: {"nom": p["nom"], "prix": p["prix"], "stock": p["stock"], "image": f"/img/{p['img']}-480.webp"} for p in C.PRODUITS}
+    cat = {p["slug"]: {"nom": p["nom"], "prix": p["prix"], "stock": p["stock"], "image": f"/img/{p['img']}-480.webp",
+                       **({} if p["stock"] else {"rupture": rupture(p)})} for p in C.PRODUITS}
     # 05/12 : les peluches Pop’nDance se vendent aussi ici, avec les jeux. « prix » = prix habituel (24,95 $) ;
     # « promo » = prix de la promo des 100 premiers (19,99 $), appliqué par le SERVEUR seulement si la promo
     # Pop’nDance est active au moment du paiement (api/_peluches.js).

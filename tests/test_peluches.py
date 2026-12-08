@@ -139,7 +139,7 @@ class TestFiche(unittest.TestCase):
     """06/12 : les 5 peluches directement sur la fiche d'un jeu, sous « Ajouter au panier »."""
 
     def test_bloc_sous_ajouter_au_panier(self):
-        for slug in ("dragonsdeal", "runner-100", "poulet-bbq", "miss-cucaracha"):
+        for slug in ("dragonsdeal", "runner-100", "miss-cucaracha"):          # 08/12 : poulet-bbq en rupture (test_rupture)
             h = lire(f"produit/{slug}/index.html")
             self.assertLess(h.index("Ajouter au panier"), h.index('<section class="fp" hidden'), slug)   # caché avant l'ajout du jeu
             self.assertIn("Complétez votre commande", h)

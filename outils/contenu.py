@@ -25,6 +25,9 @@ SOCIAUX = [
 #   {"fichier": "jeu-<slug>"}  → media/jeu-<slug>-720.mp4 (+ -1080.mp4) et -poster.webp, faits par outils/video_jeu.py
 #   {"youtube": "<id de 11 caractères>"} → lecteur YouTube chargé seulement au clic
 # Ordre d'affichage = celui de l'accueil actuel. prix en cents (18,95 $ CA). stock : Store API du 04/12.
+# 08/12 (l'utilisateur) : RUPTURE DE STOCK = « stock »: False (+ « retour » : quand il revient, ex. « en janvier »).
+#   Badge « Rupture de stock — retour en janvier », bouton grisé, retiré des recommandations, refusé au paiement.
+#   REMETTRE EN VENTE : « stock »: True (le champ « retour » est alors ignoré), puis outils/construire.py.
 PRODUITS = [
     {
         "slug": "dragonsdeal", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": None, "video": None, "couleur": ("#e8521f", "#fde6d8", "#c2261b"), "nom": "Dragons Deal", "court": "DragonsDeal", "prix": 1895, "stock": True, "age": "10 à 99 ans",
@@ -77,7 +80,7 @@ PRODUITS = [
         "videos_page": "videohowtoplay2",
     },
     {
-        "slug": "poulet-bbq", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "_yJz-YwgDBw", "en": "MWBM-1k95HE", "es": "jJqNKhuvfNA"}, "video": None, "couleur": ("#f08a1c", "#fdebd4", "#b8471a"), "nom": "Poulet BBQ", "court": "Poulet BBQ", "prix": 1895, "stock": True, "age": "7 à 99 ans",
+        "slug": "poulet-bbq", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "_yJz-YwgDBw", "en": "MWBM-1k95HE", "es": "jJqNKhuvfNA"}, "video": None, "couleur": ("#f08a1c", "#fdebd4", "#b8471a"), "nom": "Poulet BBQ", "court": "Poulet BBQ", "prix": 1895, "stock": False, "retour": "en janvier", "age": "7 à 99 ans",
         "img": "poulet-2026-logo-qc", "galerie": ["poulet-2026-logo-qc", "poulet-couche", "poulet-back"],
         "accroche": "Un jeu haletant où mémoire, timing et audace sont indispensables pour relever les défis, flipper le poulet au bon moment et accumuler cinq jetons pour devenir Maître du Grill.",
         "intro": "Dans <b>Poulet BBQ</b>, survivez à la chaleur du grill en répondant aux demandes de température avec mémoire et précision. Si vous ne pouvez plus suivre le rythme, flippez le poulet avec agilité pour rester en jeu ! Accumulez 5 jetons Super Chef pour devenir le Maître du Grill dans ce jeu familial rapide et plein de rebondissements.",

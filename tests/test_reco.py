@@ -21,7 +21,7 @@ class TestOrdre(unittest.TestCase):
     def test_panier_vide(self):
         r = ordre({})
         self.assertEqual(r[0], "peluche-toby")                             # on commence par une peluche
-        self.assertEqual([type_de(k) for k in r], list("pjpjpjpjp"))      # 5 peluches, 4 jeux : alternés, la peluche en trop à la fin
+        self.assertEqual([type_de(k) for k in r], list("pjpjpjpp"))       # 5 peluches, 3 jeux en vente (08/12 : Poulet BBQ en rupture)
         # 08/12 : les peluches gardent l'ordre du catalogue ; les jeux, eux, sont tirés au hasard (voir TestHasard)
         self.assertEqual([k for k in r if type_de(k) == "p"], [k for k in ordre({}) if type_de(k) == "p"])
 
@@ -29,7 +29,7 @@ class TestOrdre(unittest.TestCase):
         r = ordre({"dragonsdeal": 1, "peluche-toby": 2}, "runner-100")
         for k in ("dragonsdeal", "peluche-toby", "runner-100"):
             self.assertNotIn(k, r)
-        self.assertEqual([type_de(k) for k in r], list("pjpjpp"))          # 4 peluches, 2 jeux : le reste à la fin
+        self.assertEqual([type_de(k) for k in r], list("pjppp"))           # 4 peluches, 1 jeu (Poulet BBQ en rupture) : le reste à la fin
 
     def test_aucune_paire_du_meme_type_tant_que_les_deux_existent(self):
         """Un échantillon régulier des 512 paniers possibles : jamais deux du même type à la suite avant qu'un des deux

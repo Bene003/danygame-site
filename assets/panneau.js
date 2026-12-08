@@ -23,7 +23,7 @@
     Object.keys(p).forEach(function (k) {
       var n = Math.max(0, Math.min(10, parseInt(p[k], 10) || 0));
       if (!CAT[k] || !n) return;
-      if (!CAT[k].stock) { retire.push(CAT[k].nom); return; }
+      if (!CAT[k].stock) { retire.push(CAT[k].nom + " (" + (CAT[k].rupture || "rupture de stock").replace(/^Rupture/, "rupture") + ")"); return; }
       q[k] = n;
     });
     if (JSON.stringify(q) !== JSON.stringify(p)) P.garder(q);
@@ -52,7 +52,7 @@
     pn.querySelector(".s2").classList.toggle("on", etape === 2);
     if (etape !== 1) return;
     var r = propre(), art = r.art, cles = Object.keys(art);
-    var avis = r.retire.length ? '<p class="pn-msg">Retiré du panier (bientôt de retour) : ' + esc(r.retire.join(", ")) + "</p>" : "";
+    var avis = r.retire.length ? '<p class="pn-msg">Retiré du panier : ' + esc(r.retire.join(" · ")) + "</p>" : "";
     if (!cles.length) {
       corps.innerHTML = avis + '<div class="pn-vide"><b>Votre panier est vide</b>Choisissez un jeu pour commencer.</div>' +
         '<p style="text-align:center"><a class="btn" href="/shop/">Voir nos jeux</a></p>';
@@ -183,7 +183,7 @@
               return fetch("/api/paiement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ articles: articles }) })
                 .then(function (r) { return r.json(); }).then(function (d) { if (!d.clientSecret) throw d; secret = d.clientSecret; return d.clientSecret; })
                 .catch(function (e) {
-                  if (n >= 2 || etape !== 2 || (e && e.erreur === "bientot")) throw e;
+                  if (n >= 2 || etape !== 2 || (e && (e.erreur === "bientot" || e.erreur === "rupture"))) throw e;
                   return new Promise(function (ok) { setTimeout(ok, n ? 5000 : 2000); }).then(function () { return essai(n + 1); });
                 });
             }
@@ -198,6 +198,7 @@
     }).catch(function (e) {
       var z = document.getElementById("pnPay"); if (!z) return;
       z.innerHTML = '<div class="pn-msg">' + (e === "fermee" || (e && e.erreur === "bientot") ? "Le paiement en ligne ouvre très bientôt."
+        : e && e.erreur === "rupture" && e.message ? esc(e.message)            // 08/12 : un jeu en rupture dans un vieux panier
         : "Le paiement n’a pas pu s’ouvrir. Réessayez dans un instant.") + "</div>";
     });
   }

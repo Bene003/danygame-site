@@ -33,7 +33,9 @@ function nettoyer(brut) {
     if (!a || typeof a.id !== "string" || !Object.prototype.hasOwnProperty.call(CATALOGUE, a.id) || vu[a.id]) continue;
     const qte = Number(a.qte);
     if (!Number.isInteger(qte) || qte < 1) continue;
-    if (!CATALOGUE[a.id].stock) return { erreur: "rupture", id: a.id };
+    if (!CATALOGUE[a.id].stock) return { erreur: "rupture", id: a.id,                       // 08/12 : message clair
+      message: CATALOGUE[a.id].nom + " : " + (CATALOGUE[a.id].rupture || "rupture de stock").replace(/^Rupture/, "rupture") +
+        ". Retirez-le du panier pour payer le reste." };
     vu[a.id] = true;
     articles.push({ id: a.id, qte: Math.min(qte, CONFIG.MAX_PAR_JEU) });
   }
@@ -134,7 +136,7 @@ module.exports = async (req, res) => {
 
     const corps = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
     const n = nettoyer(corps.articles);
-    if (n.erreur) return res.status(400).json({ erreur: n.erreur });
+    if (n.erreur) return res.status(400).json({ erreur: n.erreur, message: n.message, id: n.id });
     const hote = "https://" + (req.headers["x-forwarded-host"] || req.headers.host);
     const promo = n.articles.some((a) => estPeluche(a.id)) ? await PELUCHES.promoActive() : false;
     const p = parametres(n.articles, hote, ["1", "true"].includes(String(process.env.STRIPE_TAXES || "").trim().toLowerCase()), promo);

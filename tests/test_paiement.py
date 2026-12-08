@@ -25,7 +25,7 @@ class TestConfig(unittest.TestCase):
         jeux = {k: v for k, v in cat.items() if v.get("type") != "peluche"}
         self.assertEqual(sorted(jeux), ["dragonsdeal", "miss-cucaracha", "poulet-bbq", "runner-100"])
         self.assertTrue(all(v["prix"] == 1895 for v in jeux.values()))
-        self.assertTrue(all(v["stock"] for v in cat.values()))          # 05/12 : tout est en vente (Poulet BBQ compris)
+        self.assertEqual([k for k, v in cat.items() if not v["stock"]], ["poulet-bbq"])   # 08/12 : seul Poulet BBQ en rupture
 
 
 class TestLivraison(unittest.TestCase):
@@ -74,8 +74,10 @@ class TestNettoyer(unittest.TestCase):
 
     def test_rupture_refusee(self):
         self.assertIn('"stock": false', RUPTURE)
-        self.assertEqual(self.n('[{"id":"poulet-bbq","qte":1}]', RUPTURE), {"erreur": "rupture", "id": "poulet-bbq"})
-        self.assertEqual(self.n('[{"id":"poulet-bbq","qte":1}]'), {"articles": [{"id": "poulet-bbq", "qte": 1}]})
+        r = self.n('[{"id":"poulet-bbq","qte":1}]', RUPTURE)
+        self.assertEqual((r["erreur"], r["id"]), ("rupture", "poulet-bbq"))
+        self.assertTrue(r["message"].startswith("Poulet BBQ : rupture de stock"))          # 08/12 : message clair
+        self.assertEqual(self.n('[{"id":"runner-100","qte":1}]'), {"articles": [{"id": "runner-100", "qte": 1}]})
 
     def test_cas(self):
         self.assertEqual(self.n('[{"id":"dragonsdeal","qte":2,"prix":1}]'), {"articles": [{"id": "dragonsdeal", "qte": 2}]})

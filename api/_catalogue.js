@@ -16,8 +16,9 @@ const CATALOGUE = {
   "poulet-bbq": {
     "nom": "Poulet BBQ",
     "prix": 1895,
-    "stock": true,
-    "image": "/img/poulet-2026-logo-qc-480.webp"
+    "stock": false,
+    "image": "/img/poulet-2026-logo-qc-480.webp",
+    "rupture": "Rupture de stock — retour en janvier"
   },
   "miss-cucaracha": {
     "nom": "Miss Cucaracha",

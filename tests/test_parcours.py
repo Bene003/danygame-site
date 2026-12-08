@@ -60,7 +60,7 @@ print(JSON.stringify({ statut: r.statut, corps: r.corps, appels: APPELS, e: x.e 
 attendre(require("./paiement.js")({ method: "POST", headers: { host: "x" }, body: { articles: [{ id: "poulet-bbq", qte: 1 }] } }, r));
 print(JSON.stringify({ statut: r.statut, corps: r.corps, n: APPELS.length }))""", catalogue=lire("api/_catalogue.js").replace(
             '"stock": true,\n    "image": "/img/poulet', '"stock": false,\n    "image": "/img/poulet'))
-        self.assertEqual(r, {"statut": 400, "corps": {"erreur": "rupture"}, "n": 0})
+        self.assertEqual((r["statut"], r["corps"]["erreur"], r["n"]), (400, "rupture", 0))
 
     def test_get_dit_ouvert(self):
         r = parcours("""var r = faux_res(); attendre(require("./paiement.js")({ method: "GET", query: {}, headers: {} }, r));

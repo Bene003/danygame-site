@@ -72,8 +72,8 @@ class TestPages(unittest.TestCase):
                     self.assertTrue((RACINE / src.lstrip("/")).exists(), f"{a} : fichier manquant {src}")
 
     def test_produits(self):
-        # 05/12 (« mets tout en vente ») : les 4 jeux sont en vente, Poulet BBQ compris
-        for slug, stock in [("dragonsdeal", True), ("miss-cucaracha", True), ("runner-100", True), ("poulet-bbq", True)]:
+        # 05/12 (« mets tout en vente ») : les 4 jeux en vente ; 08/12 : Poulet BBQ en rupture (retour en janvier)
+        for slug, stock in [("dragonsdeal", True), ("miss-cucaracha", True), ("runner-100", True), ("poulet-bbq", False)]:
             h = page(f"/produit/{slug}/")
             ld = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', h).group(1))
             with self.subTest(slug=slug):
@@ -122,6 +122,7 @@ class TestPages(unittest.TestCase):
         for f in sorted((RACINE / "assets").glob("*")):
             if f.name != "catalogue.js":
                 h.update(f.name.encode() + f.read_bytes())
+        h.update((RACINE / "outils" / "contenu.py").read_bytes())      # 08/12 : le stock change aussi la version
         v = h.hexdigest()[:10]
         for a in ADRESSES:
             self.assertEqual(set(_re.findall(r"\?v=([0-9a-z]+)", page(a))), {v}, a)
