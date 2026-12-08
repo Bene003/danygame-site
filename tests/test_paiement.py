@@ -125,7 +125,7 @@ print(JSON.stringify({{ statut: r.statut, corps: r.corps, appels: APPELS, erreur
     def test_get_dit_ferme_sans_cle(self):
         r = self.appel("GET", CLES)
         self.assertEqual({k: v for k, v in r["corps"].items() if k != "etat"},
-                         {"ouvert": False, "cle": None, "peluche": {"prix": 2495, "avant": None}})   # promo non confirmée : prix habituel
+                         {"ouvert": False, "cle": None, "peluche": {"prix": 1999, "avant": 2495}})   # 08/12 : 19,99 $ fixe
 
     def test_etat_sans_secret(self):
         """07/12 : /api/paiement dit ce que la fonction voit dans Vercel, en oui/non, sans jamais une valeur."""

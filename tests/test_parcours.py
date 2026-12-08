@@ -65,7 +65,7 @@ print(JSON.stringify({ statut: r.statut, corps: r.corps, n: APPELS.length }))"""
     def test_get_dit_ouvert(self):
         r = parcours("""var r = faux_res(); attendre(require("./paiement.js")({ method: "GET", query: {}, headers: {} }, r));
 print(JSON.stringify(r.corps))""")
-        self.assertEqual({k: v for k, v in r.items() if k != "etat"}, {"ouvert": True, "cle": "pk_faux", "peluche": {"prix": 2495, "avant": None}})
+        self.assertEqual({k: v for k, v in r.items() if k != "etat"}, {"ouvert": True, "cle": "pk_faux", "peluche": {"prix": 1999, "avant": 2495}})
         self.assertTrue(r["etat"]["vente_ouverte"])
 
     def test_ouverte_mais_sans_cles(self):

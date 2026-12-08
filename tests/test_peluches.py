@@ -49,10 +49,21 @@ class TestCatalogue(unittest.TestCase):
 print(JSON.stringify([P.prixDe(C["peluche-toby"], true), P.prixDe(C["peluche-toby"], false), P.prixDe(C["dragonsdeal"], true)]))""")
         self.assertEqual(r, [1999, 2495, 1895])                              # un jeu ne change jamais de prix
 
+    def test_prix_fixe_19_99(self):
+        """08/12 : le prix des peluches reste 19,99 $ même au plafond du compteur (aucun prix ne change tout seul)."""
+        self.assertIn("const SUIVRE_COMPTEUR = false;", lire("api/_peluches.js"))
+        x = js("""var P = require("./_peluches.js"); P.oublier(); var n = 0;
+var x = attendre(P.promoActive(function () { n++; return Promise.resolve({ ok: true, json: function () { return Promise.resolve({ actif: false }); } }); }));
+print(JSON.stringify([x.v, n]))""")
+        self.assertEqual(x, [True, 0])                                       # ni lu, ni suivi : 19,99 $
+
     def test_promo_lue_et_jamais_supposee(self):
+        """L'ancien comportement (SUIVRE_COMPTEUR = true), gardé au cas où l'utilisateur le redemande."""
+        suivre = {"_peluches.js": lire("api/_peluches.js").replace("const SUIVRE_COMPTEUR = false;", "const SUIVRE_COMPTEUR = true;")}
+
         def lu(reponse):
             return js("""var P = require("./_peluches.js"); P.oublier();
-var x = attendre(P.promoActive(function () { return %s; })); print(JSON.stringify(x.v))""" % reponse)
+var x = attendre(P.promoActive(function () { return %s; })); print(JSON.stringify(x.v))""" % reponse, remplacer=suivre)
         ok = "Promise.resolve({ ok: true, json: function () { return Promise.resolve(%s); } })"
         self.assertTrue(lu(ok % "{ actif: true, restantes: 94 }"))
         self.assertFalse(lu(ok % "{ actif: false, palier: 3 }"))             # promo finie → 24,95 $
@@ -75,10 +86,11 @@ class TestPaiement(unittest.TestCase):
         self.assertEqual(p["shipping_options[0][shipping_rate_data][fixed_amount][amount]"], "0")   # 38,94 $ ≥ 30 $
 
     def test_promo_finie_ou_injoignable(self):
+        # 08/12 : même compteur fini ou injoignable, la peluche reste à 19,99 $ (l'utilisateur décide seul d'un changement)
         for actif in (False, None):
             r, p = payer('[{ id: "peluche-bongo", qte: 2 }]', actif=actif)
             self.assertEqual(r["statut"], 200, actif)
-            self.assertEqual(p["line_items[0][price_data][unit_amount]"], "2495", actif)
+            self.assertEqual(p["line_items[0][price_data][unit_amount]"], "1999", actif)
             self.assertEqual(p["metadata[peluches]"], "2")
 
     def test_sans_peluche_pas_d_appel_a_popndance(self):

@@ -8,7 +8,13 @@ const URL_PROMO = () => (process.env.POPNDANCE_URL || "https://www.popndance.com
 const DUREE_MS = 60 * 1000;
 let memo = null;                                    // { t, actif }
 
+// 08/12 (l'utilisateur, via le Superviseur) : le prix des peluches RESTE à 19,99 $ ici comme sur popndance, même quand
+// le compteur de la promo atteint son plafond : aucun prix ne change tout seul, l'utilisateur décide. SUIVRE_COMPTEUR
+// = true remettrait l'ancien comportement (le prix suit « actif » du compteur).
+const SUIVRE_COMPTEUR = false;
+
 async function promoActive(lire) {
+  if (!SUIVRE_COMPTEUR) return true;
   if (memo && Date.now() - memo.t < DUREE_MS) return memo.actif;
   let actif = false;
   try {
@@ -30,4 +36,4 @@ function prixDe(article, actif) {
 
 function oublier() { memo = null; }
 
-module.exports = { promoActive, prixDe, oublier, URL_PROMO };
+module.exports = { promoActive, prixDe, oublier, URL_PROMO, SUIVRE_COMPTEUR };
