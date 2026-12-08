@@ -184,4 +184,16 @@ async function lireEnvoi(id) {
   return (await appel("/shipments/" + encodeURIComponent(id), "GET")).d;
 }
 
-module.exports = { actif, envoi, creerEnvoi, acheter, lireEnvoi, choisirTarif, achatAuto, numeroSuivi, lienSuivi, etape, evenements };
+// 08/12 : la liste des envois depuis une date (AAAA-MM-JJ), en LECTURE (tri des commandes WooCommerce). Jamais d'achat.
+async function listerEnvois(depuis, pages = 5) {
+  const tous = [];
+  for (let p = 1; p <= pages; p++) {
+    const { d } = await appel(`/shipments?limit=1000&page=${p}&from_date=${encodeURIComponent(depuis)}`, "GET");
+    const l = Array.isArray(d) ? d : (d && d.shipments) || [];
+    tous.push(...l);
+    if (l.length < 1000) break;
+  }
+  return tous;
+}
+
+module.exports = { actif, envoi, creerEnvoi, acheter, lireEnvoi, choisirTarif, achatAuto, numeroSuivi, lienSuivi, etape, evenements, listerEnvois };
