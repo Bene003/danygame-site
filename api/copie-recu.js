@@ -42,6 +42,27 @@ async function brevoPour(courriel) {
   return (((await r.json()) || {}).events || []).map((e) => ({ evenement: e.event, sujet: e.subject || "", date: e.date, raison: e.reason || "", etiquettes: e.tags || [] }));
 }
 
+// 09/12 (URGENT, « 3 peluches voulues, 2 débitées ») : TOUTES les sessions d'une cliente (payées, abandonnées, expirées)
+// depuis son courriel, avec le panier envoyé au paiement (metadata.panier), les lignes Stripe, le montant, l'heure, et
+// l'envoi Chit Chats (poids, contenu). Seulement des numéros et des quantités en sortie de route.
+async function sessionsDe(courriel) {
+  if (!courriel) return [];
+  const l = await W.stripe("checkout/sessions", [["customer_details[email]", courriel], ["limit", "20"], ["expand[]", "data.line_items"]]);
+  return ((l && l.data) || []).filter((s) => s.created >= DEBUT).map((s) => ({
+    session: s.id, numero: (boutiqueDe(s) === "danygame" ? "DG-" : "NB-") + s.id.slice(-8).toUpperCase(), boutique: boutiqueDe(s),
+    statut: s.status, paiement: s.payment_status, date: new Date(s.created * 1000).toISOString(), total: s.amount_total,
+    panier: (s.metadata && s.metadata.panier) || "",
+    lignes: ((s.line_items && s.line_items.data) || []).map((x) => ({ article: x.description, qte: x.quantity, montant: x.amount_total })) }));
+}
+async function envoiCC(numero) {
+  try {
+    const cc = require("./_chitchats.js");
+    if (!cc.actif()) return null;
+    const e = (await cc.listerEnvois("2026-12-07")).find((x) => String(x.order_id || "") === numero);
+    return e ? { id: e.id, statut: e.status, poids_g: e.weight, contenu: e.description || e.package_contents || "", etiquette: !!e.postage_label_pdf_url } : null;
+  } catch (x) { return { erreur: String(x.message).slice(0, 120) }; }
+}
+
 async function chercher(nom) {
   const mots = norm(nom).split(" ").filter((m) => m.length > 1);
   if (!mots.length) return { erreur: "nom vide" };
@@ -55,7 +76,10 @@ async function chercher(nom) {
     const m = pi.metadata || {};
     sortie.push({ session: s.id, boutique: b, numero: (b === "danygame" ? "DG-" : "NB-") + s.id.slice(-8).toUpperCase(),
       total: s.amount_total, date: new Date(s.created * 1000).toISOString(), recu_marque: m.recu_envoye || m.recu_envoye_nb || null,
-      brevo: await brevoPour(s.customer_details && s.customer_details.email) });
+      panier: (s.metadata && s.metadata.panier) || "",
+      brevo: await brevoPour(s.customer_details && s.customer_details.email),
+      toutes_ses_sessions: await sessionsDe(s.customer_details && s.customer_details.email),
+      chitchats: await envoiCC((b === "danygame" ? "DG-" : "NB-") + s.id.slice(-8).toUpperCase()) });
   }
   return { ventes: sortie };
 }
