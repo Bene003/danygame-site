@@ -17,7 +17,7 @@
   var VRAIS = SITES;
   if (essai) { API = essai.api || API; SITES = essai.sites || SITES; }
   var CLE_J = "ppd_jeton_panier", CLE_T = "ppd_panier_t", CLE_VU = "ppd_panier_vu";
-  var RE_JETON = /^[A-Za-z0-9_-]{22,64}$/, DELAI = 1500, ATTENTE = 700;
+  var RE_JETON = /^[A-Za-z0-9_-]{22,64}$/, DELAI = 1500, ATTENTE = 300;   // 09/12 : les ajouts rapides (sélecteur de quantité) partent en UN envoi
 
   // ---------------------------------------------------------------- fonctions pures (testées : tests/js)
   function nouveauJeton(aleatoire) {
@@ -103,6 +103,10 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         if (!d || !d.articles) return;
+        // 09/12 (bug d'une cliente : 3 peluches voulues, 2 payées) : si le panier a changé PENDANT l'envoi (un ajout,
+        // une quantité), la réponse est déjà périmée : on ne l'applique JAMAIS (elle effacerait l'ajout) ; on renvoie
+        // plutôt l'état le plus récent juste après.
+        if (!pareil(ad.lire(), actuel)) { encore = true; return; }
         var s = depuisServeur(d.articles);
         if (!pareil(s.panier, ad.lire())) ad.ecrire(s.panier);
         garderJson(CLE_T, s.t);

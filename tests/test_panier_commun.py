@@ -26,6 +26,26 @@ class TestLogique(unittest.TestCase):
         self.assertEqual(sortie.splitlines()[-1:] if sortie else [], ["OK"], sortie)
 
 
+class TestCourse(unittest.TestCase):
+    """09/12 : une cliente a perdu une peluche. La réponse d'un envoi lent ne doit JAMAIS effacer un ajout fait pendant
+    l'envoi ; 3 ajouts rapides (quantité 3 sur la fiche) partent en UN envoi. Rejoué dans un vrai moteur JS."""
+
+    def test_rien_n_est_perdu(self):
+        moteur = shutil.which("node") or (JSC if pathlib.Path(JSC).exists() else None)
+        self.assertIsNotNone(moteur, "ni node ni jsc")
+        js = RACINE / "tests" / "js"
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
+            f.write((js / "panier_commun_course_avant.js").read_text(encoding="utf-8") + "\n" +
+                    (RACINE / "assets/panier-commun.js").read_text(encoding="utf-8") + "\n" +
+                    (js / "panier_commun_course_test.js").read_text(encoding="utf-8"))
+        try:
+            r = subprocess.run([moteur, f.name], capture_output=True, text=True, timeout=60)
+        finally:
+            pathlib.Path(f.name).unlink()
+        sortie = (r.stdout + r.stderr).strip()
+        self.assertEqual(sortie.splitlines()[-1:] if sortie else [], ["OK"], sortie)
+
+
 class TestBranchement(unittest.TestCase):
     def test_sans_donnee_personnelle_et_sans_cle(self):
         t = COMMUN.read_text(encoding="utf-8")
