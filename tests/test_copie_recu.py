@@ -51,6 +51,12 @@ class TestCopie(unittest.TestCase):
         self.assertIn("NB-12345678", e[0]["subject"])
         self.assertIn("<html", r["corps"]["html"])
 
+    def test_liste_depuis(self):
+        r = appel({"depuis": "2026-12-09T12:18:00Z"})
+        self.assertEqual(r["corps"]["depuis"], "2026-12-09T12:18:00.000Z")
+        self.assertIsInstance(r["corps"]["ventes"], list)
+        self.assertFalse([a for a in r["appels"] if "smtp/email" in a["url"]])          # rien n'est envoyé
+
     def test_protegee(self):
         r = appel({"chercher": "x"}, auth="Bearer mauvaise-cle-longue")
         self.assertEqual((r["statut"], r["appels"]), (401, []))

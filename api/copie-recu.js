@@ -99,6 +99,28 @@ async function copie(id) {
   return { etat: "copie envoyée à " + COPIE, boutique: b, sujet: recu.sujet, html: recu.html };
 }
 
+// 09/12 (URGENT, bug du panier commun en ligne depuis 7 h 18) : TOUTES les ventes payées depuis un moment, sur les 2 sites,
+// avec le panier payé et, pour chacune, les autres sessions de la même cliente (abandonnées ou expirées) dans les 3 h
+// d'avant : si l'une avait PLUS d'articles que la vente payée, la vente est marquée « à vérifier ». Rien de personnel en
+// sortie : numéros, heures, articles et quantités seulement.
+const nbArticles = (panier) => String(panier || "").split(".").reduce((t, x) => { const i = x.lastIndexOf("-"); const n = i > 0 ? parseInt(x.slice(i + 1), 10) : 0; return t + (n > 0 ? n : 0); }, 0);
+async function listeDepuis(depuis) {
+  const t0 = Math.floor(Date.parse(depuis) / 1000);
+  if (!t0) return { erreur: "date" };
+  const sortie = [];
+  for (const s of (await ventes()).filter((x) => x.created >= t0)) {
+    const b = boutiqueDe(s), courriel = s.customer_details && s.customer_details.email;
+    const autres = courriel ? (await sessionsDe(courriel)).filter((x) => x.session !== s.id && Date.parse(x.date) / 1000 >= s.created - 3 * 3600 && Date.parse(x.date) / 1000 <= s.created) : [];
+    const n = nbArticles(s.metadata && s.metadata.panier);
+    const plus = autres.filter((x) => nbArticles(x.panier) > n);
+    sortie.push({ numero: (b === "danygame" ? "DG-" : "NB-") + s.id.slice(-8).toUpperCase(), boutique: b, heure: new Date(s.created * 1000).toISOString(),
+      panier: (s.metadata && s.metadata.panier) || "", articles: n, total: s.amount_total,
+      autres_sessions: autres.map((x) => ({ numero: x.numero, statut: x.statut, heure: x.date, panier: x.panier, articles: nbArticles(x.panier) })),
+      a_verifier: plus.length > 0 });
+  }
+  return { depuis: new Date(t0 * 1000).toISOString(), ventes: sortie };
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Robots-Tag", "noindex");
@@ -110,6 +132,7 @@ module.exports = async (req, res) => {
   try { b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {}; } catch (e) { return res.status(400).json({ erreur: "json" }); }
   try {
     if (b.chercher) return res.json(await chercher(String(b.chercher).slice(0, 80)));
+    if (b.depuis) return res.json(await listeDepuis(String(b.depuis).slice(0, 40)));
     if (/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(String(b.copie || ""))) return res.json(await copie(b.copie));
     return res.status(400).json({ erreur: "demande" });
   } catch (e) {
