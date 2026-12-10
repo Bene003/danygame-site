@@ -14,7 +14,7 @@ TEXTE_LIVRAISON = "Livraison partout au Canada · 3,99 $, gratuite dès 30 $ d�
 #   « Offrez un jeu d'ici » sur l'accueil (jeux rangés par âge). NOEL = False : le site normal.
 #   Aperçu sans rien changer pour les visiteurs : ?noel=1 (ou ?noel=0) dans l'adresse ; le choix reste pour l'onglet.
 #   Après les fêtes : NOEL = False, puis outils/construire.py.
-NOEL = False
+NOEL = True
 # (10/12 : l'utilisateur a retiré l'idée du bandeau de livraison : aucune phrase ni date de commande pour Noël.)
 COURRIEL = "danygamecollection@gmail.com"
 SOCIAUX = [
