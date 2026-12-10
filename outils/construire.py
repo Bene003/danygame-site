@@ -2,6 +2,7 @@
 Usage (depuis la racine du dépôt) : python3 outils/construire.py
 Les fichiers générés sont commités : Vercel sert le site tel quel, sans étape de construction."""
 import html
+import re
 import pathlib
 import json
 import os
@@ -93,7 +94,8 @@ def entete(actif):
   <nav class="menu" aria-label="Menu principal"><ul>{''.join(liens)}</ul></nav>
   <a class="sac" href="/panier/" aria-label="Panier">{SAC}<em data-panier-nb></em></a>
   <button class="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false"><span></span><span></span><span></span></button>
-</div></header>"""
+</div></header>
+<div class="fil-or" data-noel aria-hidden="true"><span>✦</span><span>✦</span><span>✦</span></div>"""
 
 
 def pied():
@@ -123,6 +125,7 @@ def page(chemin, titre, desc, corps, actif=None, jsonld=None, extra_tete="", scr
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{noel_tete()}
 <title>{E(t)}</title>
 <meta name="description" content="{E(desc)}">
 <link rel="canonical" href="{canon}">
@@ -157,11 +160,25 @@ def rupture(p):
     return "Rupture de stock — " + ("retour " + p["retour"] if p.get("retour") else "bientôt de retour")
 
 
+def noel_tete():
+    """09/12 : le réglage de Noël, décidé AVANT l'affichage (rien ne clignote) : NOEL de contenu.py, ou ?noel=1/0."""
+    return ('<script>(function(){var n=%d;try{var q=/[?&]noel=([01])\\b/.exec(location.search);if(q)sessionStorage.setItem("noel",q[1]);'
+            'var c=sessionStorage.getItem("noel");if(c==="0"||c==="1")n=+c}catch(e){}if(n)document.documentElement.classList.add("noel")})()</script>'
+            % (1 if C.NOEL else 0))
+
+
+def age_min(p):
+    m = re.match(r"\s*(\d+)", p.get("age", ""))
+    return int(m.group(1)) if m else 0
+
+
 def carte(p, accroche=False):
     etat = "" if p["stock"] else f'<span class="rupture">{E(rupture(p))}</span>'
+    # 09/12 (Noël) : le ruban doré « Idée cadeau · dès N ans », seulement sur un jeu en stock
+    ruban = f'<span class="ruban" data-noel>Idée cadeau · dès {age_min(p)} ans</span>' if p["stock"] else ""
     acc = f'<p class="acc">{E(p["accroche"])}</p>' if accroche else ""
-    return f"""<article class="carte" data-jeu="{p['slug']}" {teinte(p)}>
-  <a href="/produit/{p['slug']}/" class="cim" tabindex="-1" aria-hidden="true">{img(p['img'], '', "(max-width: 700px) 46vw, 280px")}{etat}</a>
+    return f"""<article class="carte" data-jeu="{p['slug']}" {teinte(p)[:-1]};--age:{age_min(p) if p["stock"] else 99}">
+  <a href="/produit/{p['slug']}/" class="cim" tabindex="-1" aria-hidden="true">{img(p['img'], '', "(max-width: 700px) 46vw, 280px")}{etat}{ruban}</a>
   <h3><a href="/produit/{p['slug']}/">{E(p['nom'])}</a></h3>{acc}
   <p class="age">Âge : de {E(p['age'])}</p>
   <p class="px">{argent(p['prix'])}</p>
@@ -238,7 +255,7 @@ def accueil():
   <video class="heros-v" muted loop playsinline preload="none" poster="/media/hero-poster.webp" data-src720="/media/hero-720.mp4" data-src1280="/media/hero-1280.mp4" aria-hidden="true"></video>
   <div class="heros-t w"><h1>{E(a['titre'])}</h1><p>{E(a['texte'])}</p><a class="btn" href="/shop/">Voir plus</a></div>
 </section>
-<section class="clair jeux-fond"><div class="w jeux" aria-labelledby="t-jeux"><h2 id="t-jeux">Nos jeux</h2>
+<section class="clair jeux-fond"><div class="w jeux" aria-labelledby="t-jeux"><h2 id="t-jeux"><span class="nl-non">Nos jeux</span><span class="nl-oui">Offrez un jeu d’ici</span></h2>
   <div class="grille-sticker">{STICKER}<div class="grille">{jeux}</div></div></div></section>
 {banderole()}
 <section class="qui"><div class="w deux">

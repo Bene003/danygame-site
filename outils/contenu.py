@@ -7,6 +7,15 @@ SITE = "https://www.danygamecollection.com"
 # (sous-total avant taxes), comme Pop’nDance. Ce réglage est recopié dans api/_livraison.js et assets/catalogue.js.
 LIVRAISON = {"prix": 399, "gratuit_des": 3000}
 TEXTE_LIVRAISON = "Livraison partout au Canada · 3,99 $, gratuite dès 30 $ d’achat"
+
+# 09/12 (l'utilisateur) : LA TOUCHE DE NOËL, sobre (site blanc, autocollant gardé, rien d'enfantin) — UN seul réglage.
+#   NOEL = True : un fil d'or sous l'en-tête (ligne dorée et 3 étoiles, sans texte), ruban « Idée cadeau · dès N ans »
+#   sur les cartes,
+#   « Offrez un jeu d'ici » sur l'accueil (jeux rangés par âge). NOEL = False : le site normal.
+#   Aperçu sans rien changer pour les visiteurs : ?noel=1 (ou ?noel=0) dans l'adresse ; le choix reste pour l'onglet.
+#   Après les fêtes : NOEL = False, puis outils/construire.py.
+NOEL = False
+# (10/12 : l'utilisateur a retiré l'idée du bandeau de livraison : aucune phrase ni date de commande pour Noël.)
 COURRIEL = "danygamecollection@gmail.com"
 SOCIAUX = [
     ("Facebook", "https://www.facebook.com/profile.php?id=61583766188746"),

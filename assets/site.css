@@ -600,3 +600,20 @@ a.fp-nom:hover b { text-decoration: underline; }
 /* 08/12 (Lucas) : le lien vers le site des peluches (menu et panier) ; le panier suit */
 .lien-peluches{white-space:nowrap;font-weight:700}
 .pn-autre-site{text-align:center;margin:14px 0 4px}.pn-autre-site a{font-weight:700;color:inherit;text-decoration:underline;text-underline-offset:3px}
+
+/* 09/12 : LA TOUCHE DE NOËL (réglage NOEL de outils/contenu.py, ou ?noel=1) : sobre, site blanc, autocollant gardé.
+   Tout ce qui est marqué [data-noel] ou .nl-oui n'apparaît que sous html.noel ; .nl-non disparaît. */
+[data-noel], .nl-oui { display: none; }
+html.noel .nl-non { display: none; }
+html.noel .nl-oui { display: inline; }
+html.noel .fil-or { display: block; height: 14px; line-height: 14px; text-align: center; font-size: 9px; color: #e7c873;
+  background: linear-gradient(90deg, transparent, #d4af37 20%, #f3dc8a 50%, #d4af37 80%, transparent) center / 100% 1px no-repeat, #141312; }
+html.noel .fil-or span { display: inline-block; padding: 0 5px; background: #141312; }
+html.noel .ruban { display: block; position: absolute; top: 8px; left: -6px; padding: 3px 9px 3px 10px; font-size: 11px; font-weight: 700;
+  white-space: nowrap; color: #2a2006; background: linear-gradient(135deg, #f3dc8a, #d4af37); border-radius: 0 4px 4px 0;
+  box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+html.noel .ruban::after { content: ""; position: absolute; left: 0; bottom: -6px; border-right: 6px solid #9c7a1c; border-bottom: 6px solid transparent; }
+@media (max-width: 700px) { html.noel .ruban { font-size: 9.5px; padding: 2px 7px 2px 8px; top: 6px; } }
+html.noel .jeux .grille > .carte { order: var(--age, 0); }
+@media (hover: hover) { html.noel .logo img:hover { filter: drop-shadow(0 0 6px rgba(243, 220, 138, .7)); } }
+@media (max-width: 700px) { .rupture { white-space: normal; width: max-content; max-width: 92%; font-size: 11px; line-height: 1.25; text-align: center; } }   /* 10/12 : « … retour en janvier » ne déborde plus sur téléphone */
