@@ -57,6 +57,14 @@ class TestCopie(unittest.TestCase):
         self.assertIsInstance(r["corps"]["ventes"], list)
         self.assertFalse([a for a in r["appels"] if "smtp/email" in a["url"]])          # rien n'est envoyé
 
+    def test_diagnostic_etiquettes_lecture_seule(self):
+        r = appel({"etiquettes_depuis": "2026-12-05T00:00:00Z"})
+        v = r["corps"]["ventes"]
+        self.assertEqual([(x["numero"], x["marques"]) for x in v], [("NB-12345678", {"recu_envoye": "oui"})])
+        self.assertIsNone(v[0]["envoi"])
+        self.assertFalse([a for a in r["appels"] if "smtp/email" in a["url"] or "/buy" in a["url"] or a["methode"] != "GET"])
+        self.assertNotIn("Georgette", json.dumps(r["corps"]))                           # rien de personnel
+
     def test_protegee(self):
         r = appel({"chercher": "x"}, auth="Bearer mauvaise-cle-longue")
         self.assertEqual((r["statut"], r["appels"]), (401, []))

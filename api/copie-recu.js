@@ -121,6 +121,53 @@ async function listeDepuis(depuis) {
   return { depuis: new Date(t0 * 1000).toISOString(), ventes: sortie };
 }
 
+// 11/12 (URGENT, « on a reçu le reçu mais PAS l'étiquette ») : pour CHAQUE vente payée depuis une date (2 sites), en
+// LECTURE SEULE : les marques posées par le webhook (reçu, reçu boutique, envoi et étiquette Chit Chats, avis de
+// commande), l'état réel de l'envoi chez Chit Chats (statut, étiquette, tarifs proposés) et ce que Brevo a fait des
+// courriels envoyés AUX ADRESSES DE LA BOUTIQUE pour cette commande (étiquette, évènement, raison). Aucun achat, aucun
+// envoi. Sortie : numéros, heures, articles et états seulement.
+const MARQUES = ["recu_envoye", "recu_envoye_nb", "recu_boutique", "recu_boutique_nb", "chitchats", "chitchats_etiquette",
+  "commande_signalee", "etiquette_envoyee", "suivi_envoye"];
+async function brevoBoutique(depuis) {
+  const cle = String(process.env.BREVO_API_KEY || "").trim(), sortie = [];
+  if (!cle) return sortie;
+  const fin = new Date().toISOString().slice(0, 10);
+  for (const adr of require("./_recu_boutique.js").BOUTIQUES().concat(["info@novabellax7.com"]).filter((x, i, l) => l.indexOf(x) === i)) {
+    const r = await fetchReessai(`https://api.brevo.com/v3/smtp/statistics/events?limit=2500&email=${encodeURIComponent(adr)}&startDate=${depuis}&endDate=${fin}&sort=desc`,
+      { headers: { "api-key": cle, Accept: "application/json" } }, { essais: 2, limite: 9000 });
+    if (!r.ok) continue;
+    (((await r.json()) || {}).events || []).forEach((e) => sortie.push({ a: adr === "info@novabellax7.com" ? "info" : "autre", evenement: e.event,
+      sujet: e.subject || "", raison: e.reason || "", etiquettes: e.tags || [], date: e.date }));
+  }
+  return sortie;
+}
+async function etiquettesDepuis(depuis) {
+  const t0 = Math.floor(Date.parse(depuis) / 1000);
+  if (!t0) return { erreur: "date" };
+  const cc = require("./_chitchats.js");
+  const evts = await brevoBoutique(new Date(t0 * 1000).toISOString().slice(0, 10)).catch(() => []);
+  const sortie = [];
+  for (const s of (await ventes()).filter((x) => x.created >= t0)) {
+    const b = boutiqueDe(s), numero = (b === "danygame" ? "DG-" : "NB-") + s.id.slice(-8).toUpperCase();
+    const m = (s.payment_intent && typeof s.payment_intent === "object" && s.payment_intent.metadata) || {};
+    const marques = {};
+    MARQUES.forEach((k) => { if (m[k]) marques[k] = k === "chitchats" ? (m[k] === "cree" ? "cree" : "id") : /^\d{9,}$/.test(m[k]) ? "oui" : String(m[k]).slice(0, 40); });
+    let envoi = null;
+    if (m.chitchats && m.chitchats !== "cree" && cc.actif()) {
+      try {
+        const e = await cc.lireEnvoi(m.chitchats);
+        envoi = { statut: e.status, etiquette: !!(e.postage_label_pdf_url || e.postage_label_png_url), tarif: e.postage_type || "",
+          prix: e.payment_amount || e.purchase_amount || "", poids_g: e.weight, tarifs_proposes: (e.rates || []).length, commande: e.order_id || "" };
+      } catch (x) { envoi = { erreur: W.propre(String(x.message)).slice(0, 160) }; }
+    }
+    const courriels = evts.filter((e) => e.sujet.includes(numero)).map((e) => ({ a: e.a, evenement: e.evenement, raison: e.raison.slice(0, 120),
+      etiquettes: e.etiquettes, date: e.date, sujet_type: /Étiquette prête/.test(e.sujet) ? "etiquette" : /Copie/.test(e.sujet) ? "copie" : "recu/commande" }));
+    sortie.push({ numero, boutique: b, heure: new Date(s.created * 1000).toISOString(), panier: (s.metadata && s.metadata.panier) || "",
+      total: s.amount_total, marques, envoi, courriels_boutique: courriels });
+  }
+  return { depuis: new Date(t0 * 1000).toISOString(), achat_auto: cc.achatAuto(), ventes: sortie };
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Robots-Tag", "noindex");
@@ -132,6 +179,7 @@ module.exports = async (req, res) => {
   try { b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {}; } catch (e) { return res.status(400).json({ erreur: "json" }); }
   try {
     if (b.chercher) return res.json(await chercher(String(b.chercher).slice(0, 80)));
+    if (b.etiquettes_depuis) return res.json(await etiquettesDepuis(String(b.etiquettes_depuis).slice(0, 40)));
     if (b.depuis) return res.json(await listeDepuis(String(b.depuis).slice(0, 40)));
     if (/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(String(b.copie || ""))) return res.json(await copie(b.copie));
     return res.status(400).json({ erreur: "demande" });
