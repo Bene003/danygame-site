@@ -11,9 +11,8 @@ function jour(ts) {
 }
 
 const ETAPES = [
-  "Nous préparons votre colis et le remettons à Postes Canada dans un délai de 24 à 48 heures ouvrables (du lundi au vendredi).",
-  "Si votre envoi a un numéro de suivi, nous vous l’envoyons par courriel dès que votre colis est parti.",
-  "Le transport prend généralement 2 à 5 jours ouvrables au Québec. Bonne partie!",
+  "Livraison en 3 à 7 jours ouvrables.",
+  "Si votre envoi a un numéro de suivi, nous vous l’envoyons par courriel dès que votre colis est parti. Bonne partie!",
 ];
 
 // 05/12 : une commande peut contenir des peluches Pop’nDance (id « peluche-… ») : libellé et étape de plus.
