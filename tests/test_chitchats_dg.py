@@ -19,9 +19,9 @@ ENV = {"STRIPE_SECRET_KEY": "sk_x", "BREVO_API_KEY": "xkeysib-x", "BREVO_EXPEDIT
        "COURRIEL_BOUTIQUE": "daniel@example.com, info@novabellax7.com", "CHITCHATS_CLIENT_ID": "123", "CHITCHATS_ACCESS_TOKEN": "tok"}
 
 
-def faux(marques="{}", cc_echoue=False, etiquette=True, deja=False):
+def faux(marques="{}", cc_echoue=False, etiquette=True, deja=False, session=None):
     """Faux réseau : Stripe (session), Brevo (accepte), Chit Chats (crée l'envoi 777 ; achat → étiquette prête)."""
-    session = SESSION.replace("MARQUES", marques)
+    session = (session or SESSION).replace("MARQUES", marques)
     return r"""function (url, o) {
   o = o || {}; url = String(url); if (typeof ACHETE === "undefined") ACHETE = %s; APPELS.push({ url: url, methode: o.method || "GET", corps: o.body || "" });
   var d = {}, st = 200, h = {};
@@ -138,6 +138,46 @@ class TestBoutiques(unittest.TestCase):
         r = js('var B = require("./_recu_boutique.js"); print(JSON.stringify([B.BOUTIQUES(), B.BOUTIQUE()]))',
                {"COURRIEL_BOUTIQUE": " a@x.ca ; b@y.com,pas-une-adresse, a@x.ca "})
         self.assertEqual(r, [["a@x.ca", "b@y.com"], "a@x.ca"])
+
+
+# 11/12 : DG-S7PWFEKW, 3 peluches seulement achetées sur Dany Game : l'étiquette était achetée, mais le courriel boutique
+# avec le PDF ne partait jamais (le bon de la part « popndance » ne portait pas l'étiquette).
+PELUCHES = SESSION.replace("""line_items: { data: [
+    { description: "Dragons Deal", quantity: 1, amount_subtotal: 1895, amount_tax: 284, price: { product: { metadata: { id: "dragonsdeal" } } } },
+    { description: "Peluche Toby", quantity: 1, amount_subtotal: 1999, amount_tax: 299, price: { product: { metadata: { id: "peluche-toby", type: "peluche" } } } }] },""",
+    """line_items: { data: [
+    { description: "Peluche Toby", quantity: 2, amount_subtotal: 3998, amount_tax: 598, price: { product: { metadata: { id: "peluche-toby", type: "peluche" } } } },
+    { description: "Peluche Bongo", quantity: 1, amount_subtotal: 1999, amount_tax: 299, price: { product: { metadata: { id: "peluche-bongo", type: "peluche" } } } }] },""")
+assert PELUCHES != SESSION
+
+
+def traiter_peluches(**kw):
+    return js("""var x = attendre(require("./stripe-webhook.js").traiter("cs_live_abcdefgh12345678"));
+print(JSON.stringify({ r: x.v || null, e: x.e || null, appels: APPELS }))""", ENV, fetch=faux(session=PELUCHES, **kw),
+              remplacer={"_reessai.js": REESSAI})
+
+
+class TestPeluchesSeulement(unittest.TestCase):
+    def test_bon_boutique_avec_l_etiquette(self):
+        r = traiter_peluches()
+        self.assertIsNone(r["e"])
+        brevo = [json.loads(a["corps"]) for a in envois(r, "api.brevo.com")]
+        bons = [b for b in brevo if "dg-recu-boutique-nb" in b["tags"]]
+        self.assertEqual(len(bons), 1)
+        self.assertEqual(bons[0]["attachment"], [{"url": "https://chitchats.com/label/777.pdf", "name": "etiquette-DG-12345678.pdf"}])
+        self.assertIn("Étiquette Chit Chats jointe", bons[0]["textContent"])
+        marques = " ".join(a["corps"] for a in envois(r, "payment_intents/pi_1"))
+        self.assertIn("metadata%5Betiquette_envoyee%5D", marques)
+
+    def test_etiquette_arrivee_plus_tard(self):
+        """Le cas réel : reçus partis, étiquette achetée, marque etiquette_envoyee absente → « 🖨️ Étiquette prête »."""
+        r = traiter_peluches(marques='{ recu_envoye_nb: "1", recu_boutique_nb: "1", chitchats: "777", chitchats_etiquette: "Select", suivi_envoye: "1" }', deja=True)
+        pret = [json.loads(a["corps"]) for a in envois(r, "api.brevo.com") if "dg-etiquette" in a["corps"]]
+        self.assertEqual(len(pret), 1)
+        self.assertEqual(pret[0]["attachment"][0]["url"], "https://chitchats.com/label/777.pdf")
+        self.assertEqual(sorted(t["email"] for t in pret[0]["to"]), ["daniel@example.com", "info@novabellax7.com"])
+        self.assertFalse([a for a in envois(r, "chitchats.com") if a["methode"] in ("POST", "PATCH")])   # rien acheté
+        self.assertIn("metadata%5Betiquette_envoyee%5D", " ".join(a["corps"] for a in envois(r, "payment_intents/pi_1")))
 
 
 if __name__ == "__main__":

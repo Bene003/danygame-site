@@ -204,7 +204,12 @@ async function traiter(sessionId, options) {
     if (!c.courriel) etapes.push("pas de courriel client dans la session : pas de reçu client");
     if (!boutique.BOUTIQUE()) etapes.push("COURRIEL_BOUTIQUE absent : pas de bon d'expédition");
     // 05/12 : jeux + peluches = deux reçus (Dany Game et Pop’nDance), chacun avec ses marques « une seule fois ».
-    for (const part of partager(c)) {
+    // 11/12 (DG-S7PWFEKW, 3 peluches) : l'étiquette du colis part avec le bon de la part qui PORTE le colis : la part
+    // Dany Game s'il y en a une, sinon la seule part (commande de peluches seulement, marque popndance).
+    const parts = partager(c);
+    const porteur = parts.find((x) => x.marque !== "popndance") || parts[0];
+    const kPorteur = porteur.marque === "popndance" ? "_nb" : "";
+    for (const part of parts) {
       const pop = part.marque === "popndance";
       const k = pop ? "_nb" : "";                                   // recu_envoye / recu_envoye_nb, etc.
       const nom = pop ? "Pop’nDance" : "Dany Game Collection";
@@ -229,7 +234,7 @@ async function traiter(sessionId, options) {
       // 1 bis) La boutique : sa copie (= bon d'expédition), une seule fois, jamais bloquant.
       if (!fait["recu_boutique" + k] && boutique.BOUTIQUE()) {
         try {
-          const avecEtiquette = !pop;                              // l'étiquette du colis va avec le bon Dany Game
+          const avecEtiquette = part === porteur;                  // l'étiquette du colis va avec le bon qui porte le colis
           const b = boutique.recuBoutique({ commande: part.commande, recu, paiement: pi && pi.id, recuStripe: charge && charge.receipt_url,
             quand: s.created, memeColis: part.autre, colisComplet: part.autre ? colisComplet : null,
             etiquette: avecEtiquette ? etiquette : (etiquette && { texte: "voir le bon d'expédition " + part.autre + " (même colis)" }) });
@@ -252,7 +257,7 @@ async function traiter(sessionId, options) {
 
     // 3) L'étiquette arrivée APRÈS le reçu boutique : « 🖨️ Étiquette prête », une seule fois, avec l'étiquette jointe.
     if (etiquetteJointe) await noter("etiquette_envoyee", Math.floor(Date.now() / 1000));
-    else if (pieceJointe && fait.recu_boutique && !fait.etiquette_envoyee && boutique.BOUTIQUES().length) {
+    else if (pieceJointe && fait["recu_boutique" + kPorteur] && !fait.etiquette_envoyee && boutique.BOUTIQUES().length) {
       const sujet = "🖨️ Étiquette prête · commande " + c.numero;
       const texte = [sujet, "", "À expédier : " + colisComplet, "Livrer à :", ...c.adresse, "", etiquette.texte, etiquette.pdf ? "Imprimer : " + etiquette.pdf : ""].join("\n");
       try {
