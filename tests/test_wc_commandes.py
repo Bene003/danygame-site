@@ -125,3 +125,38 @@ class TestEtiquettes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEtiquetteDe(unittest.TestCase):
+    """11/12 : renvoyer l'étiquette d'UNE cliente (trouvée par son nom) aux adresses de la boutique, sans rien acheter."""
+    def test_renvoi_aux_seules_adresses_boutique(self):
+        r = appel({"action": "etiquette_de", "nom": "Mirèille FORTIER"}, existe=False)
+        self.assertEqual(r["statut"], 200)
+        self.assertEqual(r["corps"]["etat"], "aucun envoi Chit Chats à ce nom")
+        self.assertEqual(brevo(r), [])
+
+    def test_avec_etiquette(self):
+        f = faux().replace('LISTE_EN_PLUS = [', 'LISTE_EN_PLUS = [{ id: "F1", order_id: "NB-ABCD1234", name: "Mireille Fortier", status: "ready", postage_label_pdf_url: "https://cc/f.pdf", carrier_tracking_code: "8888", tracking_url: "https://suivi/8888" }, ', 1)
+        r = js("""var res = faux_res();
+var x = attendre(require("./wc-commandes.js")({ method: "POST", headers: { authorization: "Bearer une-cle-assez-longue" }, body: %s }, res));
+print(JSON.stringify({ statut: res.statut, corps: res.corps, appels: APPELS }))""" % json.dumps(json.dumps({"action": "etiquette_de", "nom": "fortier mireille"})),
+               ENV, fetch=f, remplacer={"_reessai.js": REESSAI})
+        self.assertEqual(r["corps"]["etat"], "envoyé aux adresses de la boutique")
+        self.assertEqual(r["corps"]["envois"], [{"commande": "NB-ABCD1234", "statut": "ready", "etiquette": True}])
+        m = brevo(r)
+        self.assertEqual(len(m), 1)
+        self.assertEqual(sorted(d["email"] for d in m[0]["to"]), ["daniel@example.com", "info@novabellax7.com"])
+        self.assertEqual(m[0]["attachment"], [{"url": "https://cc/f.pdf", "name": "etiquette-NB-ABCD1234.pdf"}])
+        self.assertIn("8888", m[0]["textContent"])
+        self.assertFalse(any("/buy" in a["url"] or a["methode"] in ("POST", "PATCH") and "chitchats" in a["url"] for a in r["appels"]))
+        self.assertNotIn("Mireille", json.dumps(r["corps"]))
+
+    def test_sans_etiquette_rien_achete(self):
+        f = faux().replace('LISTE_EN_PLUS = [', 'LISTE_EN_PLUS = [{ id: "F2", order_id: "DG-X", name: "Mireille Fortier", status: "pending" }, ', 1)
+        r = js("""var res = faux_res();
+var x = attendre(require("./wc-commandes.js")({ method: "POST", headers: { authorization: "Bearer une-cle-assez-longue" }, body: %s }, res));
+print(JSON.stringify({ statut: res.statut, corps: res.corps, appels: APPELS }))""" % json.dumps(json.dumps({"action": "etiquette_de", "nom": "Mireille Fortier"})),
+               ENV, fetch=f, remplacer={"_reessai.js": REESSAI})
+        self.assertTrue(r["corps"]["etat"].startswith("AUCUNE étiquette"))
+        self.assertEqual(brevo(r), [])
+        self.assertFalse(any("/buy" in a["url"] for a in r["appels"]))

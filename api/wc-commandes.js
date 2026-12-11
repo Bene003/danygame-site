@@ -183,6 +183,36 @@ async function envoyerEtiquettes() {
   return { etat: "envoyé", etiquettes: l.length, commandes: l.map((e) => e.order_id), destinataires: dests.length };
 }
 
+// 11/12 (l'utilisateur : « renvoie l'étiquette de <cliente> dans notre boîte mail ») : retrouve, par le NOM du
+// destinataire (envoyé dans le corps, jamais dans l'adresse), les envois Chit Chats depuis le 04/12 (popndance, danygame
+// ou WooCommerce) et renvoie le PDF des étiquettes DÉJÀ achetées, avec le suivi, SEULEMENT aux adresses de la boutique.
+// Aucun achat, rien à la cliente. En sortie : numéros de commande et états seulement (aucune donnée personnelle).
+const sansAccent = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+async function etiquetteDe(nom) {
+  if (!chitchats.actif()) return { erreur: "Chit Chats pas configuré" };
+  const mots = sansAccent(nom).split(" ").filter((m) => m.length > 1);
+  if (!mots.length) return { erreur: "nom vide" };
+  const l = (await chitchats.listerEnvois("2026-12-04")).filter((e) => {
+    const n = sansAccent([e.name, e.recipient_name, e.to_name].filter(Boolean).join(" "));
+    return mots.every((m) => n.includes(m));
+  });
+  if (!l.length) return { etat: "aucun envoi Chit Chats à ce nom" };
+  const avec = l.filter((e) => e.postage_label_pdf_url || e.postage_label_png_url);
+  const resume = l.map((e) => ({ commande: String(e.order_id || ""), statut: e.status || "", etiquette: !!(e.postage_label_pdf_url || e.postage_label_png_url) }));
+  if (!avec.length) return { etat: "AUCUNE étiquette achetée (rien envoyé, rien acheté)", envois: resume };
+  const dests = boutique.BOUTIQUES();
+  if (!dests.length) return { erreur: "COURRIEL_BOUTIQUE vide" };
+  const lien = (e) => e.postage_label_pdf_url || e.postage_label_png_url;
+  const ligne = (e) => `${e.order_id || e.id} : étiquette ${lien(e)}${chitchats.numeroSuivi(e) ? " · suivi " + chitchats.numeroSuivi(e) : ""}${chitchats.lienSuivi(e, "fr") ? " (" + chitchats.lienSuivi(e, "fr") + ")" : ""}`;
+  const texte = ["Étiquette Chit Chats demandée, à imprimer.", "", ...avec.map(ligne)].join("\n");
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#222;max-width:620px"><h2 style="margin:0 0 10px">🖨️ Étiquette à imprimer</h2>
+<p>Le PDF est joint. Sinon, le lien :</p><ul>${avec.map((e) => `<li>${e.order_id || e.id} : <a href="${lien(e)}">étiquette</a>${chitchats.numeroSuivi(e) ? ` · suivi ${chitchats.numeroSuivi(e)}` : ""}${chitchats.lienSuivi(e, "fr") ? ` (<a href="${chitchats.lienSuivi(e, "fr")}">suivre</a>)` : ""}</li>`).join("")}</ul></div>`;
+  await W.brevo({ sender: { name: "Dany Game Collection", email: expediteur() }, to: dests.map((email) => ({ email })),
+    subject: `🖨️ Étiquette Chit Chats à imprimer · ${avec.map((e) => e.order_id || e.id).join(", ")}`, htmlContent: html, textContent: texte,
+    attachment: avec.map((e) => ({ url: lien(e), name: `etiquette-${e.order_id || e.id}.pdf` })), tags: ["etiquette-boutique"] });
+  return { etat: "envoyé aux adresses de la boutique", destinataires: dests.length, envois: resume };
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Robots-Tag", "noindex");
@@ -197,6 +227,10 @@ module.exports = async (req, res) => {
   if (b.action === "envoyer_etiquettes") {
     try { return res.json(await envoyerEtiquettes()); }
     catch (e) { console.error("wc-commandes: étiquettes", W.propre(e.message)); return res.status(500).json({ erreur: W.propre(e.message) }); }
+  }
+  if (b.action === "etiquette_de") {
+    try { return res.json(await etiquetteDe(String(b.nom || "").slice(0, 80))); }
+    catch (e) { console.error("wc-commandes: étiquette", W.propre(e.message)); return res.status(500).json({ erreur: W.propre(e.message) }); }
   }
   const l = lireCommande(b);
   if (l.erreur) return res.status(l.exclue ? 409 : 400).json({ erreur: l.erreur, calcule: l.calcule, paye: l.paye });
