@@ -182,7 +182,7 @@
   }
 
   z.querySelector("[data-proches]").addEventListener("click", function () {
-    if (!navigator.geolocation) { etat.textContent = "Votre appareil ne donne pas sa position. Cherchez par ville."; return; }
+    if (!navigator.geolocation) { etat.textContent = "Votre position n'est pas disponible. Cherchez par ville."; return; }
     etat.textContent = "Recherche de votre position…";
     navigator.geolocation.getCurrentPosition(function (p) {
       ici = { lat: p.coords.latitude, lng: p.coords.longitude }; rendre(); centrerSurMoi();

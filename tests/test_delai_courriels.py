@@ -32,5 +32,22 @@ class TestDelaiCourriels(unittest.TestCase):
         self.assertIn("Suivre mon colis", m["html"])
 
 
+
+class TestSansTelephone(unittest.TestCase):
+    """11/12 (l'utilisateur) : on ne parle ni de téléphone ni d'écran aux clients (mentions légales gardées)."""
+    def test_recu_peluches(self):
+        for lang, mot in (("fr", "dans l'appli"), ("en", "in the app"), ("es", "en la app")):
+            m = js('print(JSON.stringify(require("./_recu_popndance.js").construire({ commande: %s, lang: "%s", site: "https://x", entreprise: { nom: "R", adresse: "T" } })))' % (C, lang))
+            for t in (m["html"].replace("&#39;", "'"), m["texte"]):
+                self.assertIn(mot, t)
+                self.assertIsNone(re.search(r"t[ée]l[ée]phone|\bphone\b|tel[ée]fono|[ée]cran|screen|pantalla", t, re.I))
+
+    def test_carte(self):
+        from aide import lire
+        t = lire("assets/magasins.js")
+        self.assertNotIn("Votre appareil ne donne pas", t)
+        self.assertIn("Votre position n'est pas disponible", t)
+
+
 if __name__ == "__main__":
     unittest.main()
