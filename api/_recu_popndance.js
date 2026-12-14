@@ -85,63 +85,63 @@
     const suivi = lienSuivi || `${S}${t.chemins.suivi}${c.session ? "?s=" + encodeURIComponent(c.session) : "?commande=" + encodeURIComponent(c.numero)}`;
     const lignes = c.articles.map((a) => `
       <tr>
-        <td style="padding:12px 0;border-bottom:1px solid #f1e4cc;width:72px;vertical-align:middle">
-          ${a.id ? `<div style="width:64px;height:64px;border-radius:50%;overflow:hidden;background:${COULEURS[a.id] || "#f1e4cc"}"><img src="${S}/ressources/courriel/${esc(a.id)}.png" width="64" height="64" alt="" style="display:block;border:0;width:64px;height:64px"></div>` : ""}
+        <td style="padding:12px 0;border-bottom:1px solid #D9DEFF;width:72px;vertical-align:middle">
+          ${a.id ? `<div style="width:64px;height:64px;border-radius:50%;overflow:hidden;background:${COULEURS[a.id] || "#D9DEFF"}"><img src="${S}/ressources/courriel/${esc(a.id)}.png" width="64" height="64" alt="" style="display:block;border:0;width:64px;height:64px"></div>` : ""}
         </td>
-        <td style="padding:12px 10px;border-bottom:1px solid #f1e4cc;vertical-align:middle">
-          <div style="font-weight:700;font-size:16px;color:#3b2a1d">${esc(a.nom)}</div>
-          <div style="font-size:13px;color:#6e5a48">${esc(t.peluche)} · ${esc(t.qte)} ${a.qte}</div>
+        <td style="padding:12px 10px;border-bottom:1px solid #D9DEFF;vertical-align:middle">
+          <div style="font-weight:700;font-size:16px;color:#0A0F3C">${esc(a.nom)}</div>
+          <div style="font-size:13px;color:#4A5080">${esc(t.peluche)} · ${esc(t.qte)} ${a.qte}</div>
         </td>
-        <td style="padding:12px 0;border-bottom:1px solid #f1e4cc;text-align:right;vertical-align:middle;font-weight:700;color:#3b2a1d;white-space:nowrap">${argent(a.total, lang)}</td>
+        <td style="padding:12px 0;border-bottom:1px solid #D9DEFF;text-align:right;vertical-align:middle;font-weight:700;color:#0A0F3C;white-space:nowrap">${argent(a.total, lang)}</td>
       </tr>`).join("");
     const ligneTotal = (lib, val, fort) => `
-      <tr><td style="padding:5px 0;color:${fort ? "#3b2a1d" : "#6e5a48"};font-size:${fort ? 18 : 15}px;font-weight:${fort ? 800 : 500}">${esc(lib)}</td>
-      <td style="padding:5px 0;text-align:right;color:#3b2a1d;font-size:${fort ? 20 : 15}px;font-weight:${fort ? 800 : 600};white-space:nowrap">${val}</td></tr>`;
+      <tr><td style="padding:5px 0;color:${fort ? "#0A0F3C" : "#4A5080"};font-size:${fort ? 18 : 15}px;font-weight:${fort ? 800 : 500}">${esc(lib)}</td>
+      <td style="padding:5px 0;text-align:right;color:#0A0F3C;font-size:${fort ? 20 : 15}px;font-weight:${fort ? 800 : 600};white-space:nowrap">${val}</td></tr>`;
     const totaux = [ligneTotal(t.sous, argent(c.sous_total, lang)),
       ligneTotal(t.livraison, c.livraison ? argent(c.livraison, lang) : esc(t.gratuite))]
       .concat((c.taxes && c.taxes.length ? c.taxes : []).map((x) => ligneTotal(x.nom || t.taxes, argent(x.montant, lang))))
-      .join("") + `<tr><td colspan="2" style="padding:6px 0"><div style="height:2px;background:#e9588a;border-radius:2px"></div></td></tr>` +
+      .join("") + `<tr><td colspan="2" style="padding:6px 0"><div style="height:2px;background:#0010FF;border-radius:2px"></div></td></tr>` +
       ligneTotal(t.total, argent(c.total, lang), true);
     const etapes = t.etapes.map((e, i) => `
       <tr><td style="width:34px;vertical-align:top;padding:6px 0">
-        <div style="width:26px;height:26px;border-radius:50%;background:${["#e9588a", "#f2a516", "#7cc6a7"][i]};color:#fff;font-weight:800;font-size:13px;line-height:26px;text-align:center">${i + 1}</div></td>
-        <td style="padding:6px 0 6px 6px;color:#3b2a1d;font-size:15px;line-height:1.45">${esc(e)}</td></tr>`).join("");
+        <div style="width:26px;height:26px;border-radius:50%;background:#0010FF;color:#ffffff;font-weight:800;font-size:13px;line-height:26px;text-align:center">${i + 1}</div></td>
+        <td style="padding:6px 0 6px 6px;color:#0A0F3C;font-size:15px;line-height:1.45">${esc(e)}</td></tr>`).join("");
     const numeros = [entreprise.tps && `TPS/GST ${esc(entreprise.tps)}`, entreprise.tvq && `TVQ/QST ${esc(entreprise.tvq)}`].filter(Boolean);
 
     const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light"><title>${esc(t.sujet(c.numero))}</title></head>
-<body style="margin:0;padding:0;background:#f5f0ea;font-family:Poppins,'Segoe UI',Helvetica,Arial,sans-serif;color:#3b2a1d">
+<body style="margin:0;padding:0;background:#EEF1FF;font-family:Poppins,'Segoe UI',Helvetica,Arial,sans-serif;color:#0A0F3C">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(t.intro)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f0ea"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF1FF"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
-  <tr><td style="padding:0 6px 18px;font-size:22px;font-weight:900;letter-spacing:.5px;color:#3b2a1d">
-    <a href="${S}${t.chemins.accueil}" style="color:#3b2a1d;text-decoration:none">✦ Pop’n<span style="color:#e9588a">Dance</span></a></td></tr>
-  <tr><td style="background:#ffffff;border-radius:28px;padding:34px 28px 26px">
-    <div style="display:inline-block;background:#fbd3e0;color:#c23b6c;font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;border-radius:999px;padding:6px 12px">${esc(t.commande)} ${esc(c.numero)}</div>
-    <h1 style="margin:16px 0 6px;font-size:30px;line-height:1.15;color:#3b2a1d">${esc(t.bonjour(c.prenom))}</h1>
-    <p style="margin:0 0 22px;font-size:16px;line-height:1.5;color:#6e5a48">${esc(t.intro)}</p>
-    ${note ? `<p style="margin:-10px 0 20px;padding:10px 14px;background:#fbf6ef;border-radius:14px;font-size:14px;color:#6e5a48">📦 ${esc(note)}</p>` : ""}
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fbf6ef;border-radius:18px"><tr>
-      <td style="padding:14px 16px;font-size:13px;color:#6e5a48">${esc(t.date)}<br><b style="color:#3b2a1d;font-size:15px">${esc(jour(c.date, lang))}</b></td>
-      <td style="padding:14px 16px;font-size:13px;color:#6e5a48;text-align:right">${esc(t.paye)}<br><b style="color:#3b2a1d;font-size:15px">${argent(c.total, lang)}</b></td>
+  <tr><td align="center" style="background:#0010FF;border-radius:28px 28px 0 0;padding:22px 20px 18px">
+    <a href="${S}${t.chemins.accueil}" style="color:#ffffff;font-size:24px;font-weight:900;text-decoration:none"><img src="${S}/ressources/courriel/logo-popndance.png" width="240" alt="Pop’nDance" style="display:block;border:0;width:240px;max-width:100%;height:auto;margin:0 auto"></a></td></tr>
+  <tr><td style="background:#ffffff;border-radius:0 0 28px 28px;padding:30px 28px 26px">
+    <div style="display:inline-block;background:#FFE800;color:#0A0F3C;font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;border-radius:999px;padding:6px 12px">${esc(t.commande)} ${esc(c.numero)}</div>
+    <h1 style="margin:16px 0 6px;font-size:30px;line-height:1.15;color:#0A0F3C">${esc(t.bonjour(c.prenom))}</h1>
+    <p style="margin:0 0 22px;font-size:16px;line-height:1.5;color:#4A5080">${esc(t.intro)}</p>
+    ${note ? `<p style="margin:-10px 0 20px;padding:10px 14px;background:#EEF1FF;border-radius:14px;font-size:14px;color:#4A5080">📦 ${esc(note)}</p>` : ""}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF1FF;border-radius:18px"><tr>
+      <td style="padding:14px 16px;font-size:13px;color:#4A5080">${esc(t.date)}<br><b style="color:#0A0F3C;font-size:15px">${esc(jour(c.date, lang))}</b></td>
+      <td style="padding:14px 16px;font-size:13px;color:#4A5080;text-align:right">${esc(t.paye)}<br><b style="color:#0A0F3C;font-size:15px">${argent(c.total, lang)}</b></td>
     </tr></table>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px">${lignes}</table>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px">${totaux}</table>
-    ${c.adresse && c.adresse.length ? `<div style="margin-top:22px;padding:16px 18px;border:1px solid #f1e4cc;border-radius:18px">
-      <div style="font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#ba6a23">${esc(t.adresse)}</div>
-      <div style="margin-top:6px;font-size:15px;line-height:1.5;color:#3b2a1d">${c.adresse.map(esc).join("<br>")}</div></div>` : ""}
+    ${c.adresse && c.adresse.length ? `<div style="margin-top:22px;padding:16px 18px;border:1px solid #D9DEFF;border-radius:18px">
+      <div style="font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#0010FF">${esc(t.adresse)}</div>
+      <div style="margin-top:6px;font-size:15px;line-height:1.5;color:#0A0F3C">${c.adresse.map(esc).join("<br>")}</div></div>` : ""}
   </td></tr>
   <tr><td style="height:14px"></td></tr>
-  <tr><td style="background:#fff7e0;border-radius:28px;padding:24px 28px">
-    <div style="font-size:20px;font-weight:800;color:#3b2a1d;margin-bottom:8px">${esc(t.suite)}</div>
+  <tr><td style="background:#FFFFFF;border-radius:28px;padding:24px 28px">
+    <div style="font-size:20px;font-weight:800;color:#0A0F3C;margin-bottom:8px">${esc(t.suite)}</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${etapes}</table>
-    <div style="margin-top:14px"><a href="${suivi}" style="display:inline-block;background:#3b2a1d;color:#ffffff;font-weight:800;font-size:15px;text-decoration:none;border-radius:999px;padding:11px 22px">📦 ${esc(t.suivre)}</a></div>
+    <div style="margin-top:14px"><a href="${suivi}" style="display:inline-block;background:#FFE800;color:#0A0F3C;font-weight:800;font-size:15px;text-decoration:none;border-radius:999px;padding:11px 22px">📦 ${esc(t.suivre)}</a></div>
   </td></tr>
-  <tr><td style="padding:22px 10px 6px;text-align:center;font-size:14px;color:#6e5a48;line-height:1.6">
+  <tr><td style="padding:22px 10px 6px;text-align:center;font-size:14px;color:#4A5080;line-height:1.6">
     ${esc(t.question)}<br>🛡️ ${esc(t.garantie)}<br>
-    <a href="${S}${t.chemins.politique}" style="color:#e9588a;font-weight:700">${esc(t.politique)}</a> ·
-    <a href="${S}${t.chemins.conditions}" style="color:#e9588a;font-weight:700">${esc(t.conditions)}</a></td></tr>
-  <tr><td style="padding:10px 10px 0;text-align:center;font-size:12px;color:#9a8775;line-height:1.6">
+    <a href="${S}${t.chemins.politique}" style="color:#0010FF;font-weight:700">${esc(t.politique)}</a> ·
+    <a href="${S}${t.chemins.conditions}" style="color:#0010FF;font-weight:700">${esc(t.conditions)}</a></td></tr>
+  <tr><td style="padding:10px 10px 0;text-align:center;font-size:12px;color:#5B6190;line-height:1.6">
     ${esc(entreprise.nom)}<br>${esc(entreprise.adresse)}${numeros.length ? `<br>${esc(t.numeros)} : ${numeros.join(" · ")}` : ""}</td></tr>
 </table></td></tr></table></body></html>`;
 
