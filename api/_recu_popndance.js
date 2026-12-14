@@ -58,7 +58,7 @@
       suivre: "Seguir mi paquete", chemins: { suivi: "/es/seguimiento.html", politique: "/es/envios-devoluciones.html", conditions: "/es/condiciones.html", accueil: "/es/" },
     },
   };
-  const COULEURS = { toby: "#BFE3F5", bamboo: "#CBE8B8", bongo: "#FFE08A", leon: "#BDE6DC", missbella: "#FFC9DD" };
+  const FOND = "#D9DEFF";   // 14/12 : un seul fond derrière toutes les peluches (charte Pop’nDance)
   const MOIS = {
     fr: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
     en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
@@ -86,7 +86,7 @@
     const lignes = c.articles.map((a) => `
       <tr>
         <td style="padding:12px 0;border-bottom:1px solid #D9DEFF;width:72px;vertical-align:middle">
-          ${a.id ? `<div style="width:64px;height:64px;border-radius:50%;overflow:hidden;background:${COULEURS[a.id] || "#D9DEFF"}"><img src="${S}/ressources/courriel/${esc(a.id)}.png" width="64" height="64" alt="" style="display:block;border:0;width:64px;height:64px"></div>` : ""}
+          ${a.id ? `<div style="width:64px;height:64px;border-radius:50%;overflow:hidden;background:${FOND}"><img src="${S}/ressources/courriel/peluche-${esc(a.id)}.png" width="64" height="64" alt="" style="display:block;border:0;width:64px;height:64px"></div>` : ""}
         </td>
         <td style="padding:12px 10px;border-bottom:1px solid #D9DEFF;vertical-align:middle">
           <div style="font-weight:700;font-size:16px;color:#0A0F3C">${esc(a.nom)}</div>

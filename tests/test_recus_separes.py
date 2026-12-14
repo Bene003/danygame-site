@@ -111,7 +111,7 @@ print(JSON.stringify(P.partager(c).map(function (x) {
         self.assertIn("Peluche Toby", p["recu"]["texte"])
         self.assertNotIn("Dragons Deal", p["recu"]["texte"])
         self.assertIn("même colis que ta commande Dany Game DG-ABCD1234", p["recu"]["texte"])
-        self.assertIn("https://www.popndance.com/ressources/courriel/toby.png", p["recu"]["html"])   # image de la peluche
+        self.assertIn("https://www.popndance.com/ressources/courriel/peluche-toby.png", p["recu"]["html"])   # image de la peluche
         self.assertIn("https://danygamecollection.com/suivi/?s=cs_test_abcd1234", p["recu"]["html"])  # le colis se suit chez Dany Game
         self.assertNotIn("étiquette est prête", p["recu"]["texte"])      # pas d'étiquette automatique
 

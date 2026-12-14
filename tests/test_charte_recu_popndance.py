@@ -21,6 +21,7 @@ class TestCharteRecuPopndance(unittest.TestCase):
             self.assertIn("background:#0010FF", h)
             self.assertIn("background:#FFE800;color:#0A0F3C", h)
             self.assertIsNone(ANCIENNES.search(h), lang)
+            self.assertRegex(h, r'background:#D9DEFF"><img src="https://www.popndance.com/ressources/courriel/peluche-toby.png"')
 
     def test_recu_dany_game_inchange(self):
         h = recu("_recu.js")
