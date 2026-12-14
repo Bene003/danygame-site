@@ -135,11 +135,11 @@ PRODUITS = [
 # proposées dans le panier Dany Game pour être achetées avec un jeu (même paiement, même colis).
 # 19,99 $, seul prix : le 24,95 $ barré est retiré (l'utilisateur, 14/12), comme sur popndance.
 PELUCHES = [
-    {"id": "toby", "nom": "Toby", "titre": "Peluche Pop’nDance", "img": "peluche-toby", "fond": "#efe2d2"},
-    {"id": "bongo", "nom": "Bongo", "titre": "Peluche Pop’nDance", "img": "peluche-bongo", "fond": "#eadccd"},
-    {"id": "leon", "nom": "Leon", "titre": "Peluche Pop’nDance", "img": "peluche-leon", "fond": "#f6e5c6"},
-    {"id": "bamboo", "nom": "Bamboo", "titre": "Peluche Pop’nDance", "img": "peluche-bamboo", "fond": "#e9ece6"},
-    {"id": "missbella", "nom": "Miss NovaBella", "titre": "Peluche Pop’nDance", "img": "peluche-missbella", "fond": "#fbe0e8"},
+    {"id": "toby", "nom": "Toby", "titre": "Peluche Pop’nDance", "img": "peluche-toby"},
+    {"id": "bongo", "nom": "Bongo", "titre": "Peluche Pop’nDance", "img": "peluche-bongo"},
+    {"id": "leon", "nom": "Leon", "titre": "Peluche Pop’nDance", "img": "peluche-leon"},
+    {"id": "bamboo", "nom": "Bamboo", "titre": "Peluche Pop’nDance", "img": "peluche-bamboo"},
+    {"id": "missbella", "nom": "Miss NovaBella", "titre": "Peluche Pop’nDance", "img": "peluche-missbella"},
 ]
 PELUCHE_PRIX = 1999
 

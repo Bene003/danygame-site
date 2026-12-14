@@ -47,7 +47,7 @@
       '</a><a class="fp-nom" data-fiche' + a + "><b>" + nom + "</b></a><small>" + esc(peluche ? c.titre || "" : "Jeu de société") + "</small>" +
       '<a class="voir" data-fiche' + a + ">Voir" + (l.dehors ? " ↗" : "") + "</a>" +
       '<span class="px" data-px>' + px + "</span>" +
-      '<button type="button" class="btn ' + (peluche ? "rose " : "") + 'petit" data-reco-ajout="' + esc(k) + '">Ajouter</button><span class="deja" role="status"></span></div>';
+      '<button type="button" class="btn ' + (peluche ? "pnd " : "") + 'petit" data-reco-ajout="' + esc(k) + '">Ajouter</button><span class="deja" role="status"></span></div>';
   }
   // 08/12 (l'utilisateur : la fiche PAREILLE au panier) : le changement d'image des peluches, le même partout (panneau
   // et fiche), même quand la rangée est redessinée. Une horloge pour toute la page : chaque carte change toutes les

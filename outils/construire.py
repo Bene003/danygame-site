@@ -187,16 +187,17 @@ def carte(p, accroche=False):
 
 def carte_peluche(x):
     lien = f"https://www.popndance.com/compagnon-{x['id']}.html"
-    return f"""<article class="carte peluche" style="--t:{x['fond']}">
+    return f"""<article class="carte peluche">
   <a href="{lien}" class="cim" tabindex="-1" aria-hidden="true" rel="noopener">{img(x['img'], '', "(max-width: 700px) 46vw, 220px")}</a>
   <h3>{E(x['nom'])}</h3><p class="age">{E(x['titre'])}</p>
   <p class="px">{argent(C.PELUCHE_PRIX)}</p>
-  <a class="btn rose" href="{lien}" rel="noopener">Voir sur Pop’nDance <span aria-hidden="true">↗</span></a>
+  <a class="btn pnd" href="{lien}" rel="noopener">Voir sur Pop’nDance <span aria-hidden="true">↗</span></a>
 </article>"""
 
 
 def section_peluches():
     return f"""<section class="peluches"><div class="w">
+  {img('logo-popndance', 'Pop’nDance', "260px", "logo-pnd")}
   <h2>Les peluches Pop’nDance</h2>
   <p class="sous">Des compagnons qui dansent et chantent avec les enfants. Elles se commandent sur popndance.com.</p>
   <div class="grille cinq">{''.join(carte_peluche(x) for x in C.PELUCHES)}</div>

@@ -105,11 +105,11 @@ p { margin: 0 0 1em; }
 .achat { text-align: center; padding: 56px 0 24px; }
 .aussi { padding: 8px 0 56px; }
 .aussi a { display: grid; grid-template-columns: 280px 1fr; align-items: center; gap: 22px; padding: 14px; border-radius: 18px; text-decoration: none;
-  background: linear-gradient(120deg, #2a1d2b, #1c1b1a); border: 1px solid #4a3446; color: var(--texte); }
-.aussi a:hover { border-color: #e9588a; color: var(--creme); }
+  background: var(--pnd-bleu); border: 2px solid var(--pnd-bleu); color: #fff; }
+.aussi a:hover { border-color: var(--pnd-jaune); color: #fff; }
 .aussi img { border-radius: 12px; aspect-ratio: 16/9; object-fit: cover; width: 100%; }
-.aussi small { display: block; color: #f2a5c0; font-weight: 700; }
-.aussi b { display: block; font-size: 26px; color: var(--creme); }
+.aussi small { display: block; color: var(--pnd-jaune); font-weight: 700; }
+.aussi b { display: block; font-size: 26px; color: #fff; }
 
 /* pages intérieures */
 .titre-page { padding: 48px 0 16px; text-align: center; }
@@ -203,7 +203,7 @@ p { margin: 0 0 1em; }
 .p-art .qte span { min-width: 28px; text-align: center; font-weight: 700; }
 .p-art .qte > span { position: static; left: auto; }   /* 05/12 : la quantité du panier était cachée par .qte > span (fiche) */
 /* 05/12 : peluches proposées dans le panier */
-.p-pel { margin: 22px 0 6px; padding: 18px; border-radius: 18px; background: #fde8ef; color: var(--encre); }
+.p-pel { margin: 22px 0 6px; padding: 18px; border-radius: 18px; background: var(--pnd-pale); color: var(--pnd-nuit); }
 .p-pel h2 { margin: 0 0 4px; font-size: 20px; color: var(--encre); }
 .p-pel .sous { margin: 0 0 14px; color: var(--encre2); font-size: 14px; }
 
@@ -214,13 +214,13 @@ p { margin: 0 0 1em; }
 @keyframes pel-fondu { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .p-pel-c img.fondu { animation: none; } }
 .p-pel-c small { color: var(--encre2); font-size: 12px; line-height: 1.25; }
-.p-pel-c .px { color: #c23b6c; font-size: 14px; }
+.p-pel-c .px { color: var(--pnd-bleu); font-size: 14px; }
 .p-pel-c .px s { color: #8a7f74; font-weight: 400; }
 .p-pel-c .btn.petit { padding: 7px 14px; font-size: 14px; margin-top: 4px; }
 .p-pel-c .deja { font-size: 12px; color: #2e7d4f; font-weight: 700; }
 /* 06/12 : les peluches sur la fiche d'un jeu */
 .fiche .infos, .fp { min-width: 0; }   /* la rangée défile dans la colonne au lieu de l'élargir */
-.fp { margin: 22px 0 0; padding: 16px; border-radius: 18px; background: #fde8ef; color: var(--encre); }
+.fp { margin: 22px 0 0; padding: 16px; border-radius: 18px; background: var(--pnd-pale); color: var(--pnd-nuit); }
 .fp h2 { margin: 0 0 4px; font-size: 19px; color: var(--encre); }
 .fp .sous { margin: 0 0 12px; color: var(--encre2); font-size: 14px; }
 
@@ -237,13 +237,14 @@ p { margin: 0 0 1em; }
 a.fp-ph { display: block; cursor: pointer; }
 a.fp-nom { color: inherit; text-decoration: none; }
 a.fp-nom:hover b { text-decoration: underline; }
-.fp-c .voir { font-size: 12px; font-weight: 700; color: #c23b6c; text-decoration: underline; }
-.fp-c.jeu .voir { color: #8a5a00; }
+.fp-c .voir { font-size: 12px; font-weight: 700; color: var(--pnd-bleu); text-decoration: underline; }
+.fp-c.jeu .voir, .fp-c.jeu .px { color: #8a5a00; }                /* les jeux gardent l'or de Dany Game */
+.fp-c.pel .fp-ph { background: var(--pnd-rond); }
 .fp-c.jeu .fp-ph .a { object-fit: contain; }
 .pn .fp-c { background: #fff; border-radius: 14px; padding: 8px 6px 10px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; color: var(--encre); }
 .fp-c b { font-size: 14px; }
 .fp-c small { color: var(--encre2); font-size: 11px; line-height: 1.2; }
-.fp-c .px { color: #c23b6c; font-size: 13px; min-height: 1.3em; white-space: nowrap; }
+.fp-c .px { color: var(--pnd-bleu); font-size: 13px; min-height: 1.3em; white-space: nowrap; }
 .fp-c .px s { color: #8a7f74; font-weight: 400; }
 .fp-c .btn.petit { padding: 6px 12px; font-size: 13px; margin-top: 4px; min-height: 36px; }
 .fp-c .deja { font-size: 12px; color: #2e7d4f; font-weight: 700; min-height: 1.2em; }
@@ -326,7 +327,9 @@ a.fp-nom:hover b { text-decoration: underline; }
 .s-scans small { display: block; color: var(--doux); }
 
 /* ===== 04/12 soir : plus de couleur (retours de l'utilisateur). Le lion doré reste le fil ; chaque jeu a sa couleur. ===== */
-:root { --clair: #fff6e3; --encre: #231c14; --encre2: #5e5246; --rose: #e9588a; }
+:root { --clair: #fff6e3; --encre: #231c14; --encre2: #5e5246;
+  /* Pop’nDance (14/12, l'utilisateur) : les couleurs de son logo, seulement là où il est question des peluches */
+  --pnd-bleu: #0010ff; --pnd-jaune: #ffe800; --pnd-nuit: #0a0f3c; --pnd-pale: #eef1ff; --pnd-rond: #d9deff; --pnd-trait: #d5dafa; --pnd-gris: #3d4470; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* banderole : sobre et élégante (fond sombre uni, filets dorés, petites capitales espacées, icônes fines dorées).
@@ -376,8 +379,8 @@ a.fp-nom:hover b { text-decoration: underline; }
 .achat-fond h2 { color: #fff; }
 .btn.sombre { background: #16161a; color: var(--or2); box-shadow: 0 6px 18px rgba(0,0,0,.3); }
 .btn.sombre:hover { background: #000; color: var(--creme); }
-.btn.rose { background: var(--rose); color: #fff; box-shadow: 0 6px 16px rgba(233,88,138,.3); min-height: 42px; padding: 0 16px; font-size: 14px; }
-.btn.rose:hover { background: #d63f73; color: #fff; }
+.btn.pnd { background: var(--pnd-jaune); color: var(--pnd-nuit); box-shadow: 0 4px 0 #c9b600; min-height: 42px; padding: 0 16px; font-size: 14px; }
+.btn.pnd:hover { background: #fff04d; color: var(--pnd-nuit); }
 .aussi { padding-top: 40px; }
 
 /* fiche produit : halo de la couleur du jeu */
@@ -387,15 +390,16 @@ a.fp-nom:hover b { text-decoration: underline; }
 .fiche-fond .px.grand { color: var(--or2); }
 
 /* peluches Pop’nDance (sans vente ici) */
-.peluches { background: #fde8ef; color: var(--encre); padding: 52px 0 60px; }
-.peluches h2 { color: var(--encre); text-align: center; }
-.peluches .sous { text-align: center; color: var(--encre2); margin-bottom: 26px; }
+.peluches { background: var(--pnd-pale); color: var(--pnd-nuit); padding: 52px 0 60px; }
+.peluches h2 { color: var(--pnd-nuit); text-align: center; }
+.peluches .logo-pnd { display: block; width: min(260px, 60vw); height: auto; margin: 0 auto 14px; }
+.peluches .sous { text-align: center; color: var(--pnd-gris); margin-bottom: 26px; }
 .grille.cinq { grid-template-columns: repeat(5, 1fr); gap: 16px; }
-.carte.peluche { background: var(--t); border: 2px solid transparent; border-top: 6px solid var(--rose); color: var(--encre); display: flex; flex-direction: column; align-items: center; }
-.carte.peluche:hover { border-color: var(--rose); }
-.carte.peluche h3 { color: var(--encre); }
-.carte.peluche .age { color: var(--encre2); }
-.carte.peluche .px { color: #c23b6c; margin-bottom: 12px; }
+.carte.peluche { background: #fff; border: 2px solid var(--pnd-trait); border-top: 6px solid var(--pnd-bleu); color: var(--pnd-nuit); display: flex; flex-direction: column; align-items: center; }
+.carte.peluche:hover { border-color: var(--pnd-bleu); }
+.carte.peluche h3 { color: var(--pnd-nuit); }
+.carte.peluche .age { color: var(--pnd-gris); }
+.carte.peluche .px { color: var(--pnd-bleu); margin-bottom: 12px; }
 
 /* où trouver nos jeux : carte + liste synchronisée */
 .carte-mag { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; align-items: start; }
@@ -429,13 +433,14 @@ a.fp-nom:hover b { text-decoration: underline; }
   .banderole li + li::before, .banderole ul + ul li:first-child::before { margin: 0 18px 0 -18px; }
 }
 .carte.peluche { align-items: stretch; text-align: center; }
-.carte.peluche .cim { width: 100%; aspect-ratio: 3 / 4; }
-.carte.peluche .btn.rose { margin-top: auto; width: 100%; white-space: nowrap; font-size: 13px; padding: 0 10px; }
+.carte.peluche .cim { width: 100%; aspect-ratio: 3 / 4; background: var(--pnd-rond); border-radius: 14px; }   /* un seul fond pour les 5 */
+.carte.peluche .cim img { position: absolute; inset: 10px; width: calc(100% - 20px); height: calc(100% - 20px); }
+.carte.peluche .btn.pnd { margin-top: auto; width: 100%; white-space: nowrap; font-size: 13px; padding: 0 10px; }
 .carte.peluche .px { margin-top: 2px; }
 .qui { margin-top: 0; }
 .grille > * { min-width: 0; }
 @media (max-width: 560px) {
-  .carte.peluche .btn.rose { white-space: normal; line-height: 1.2; padding: 8px 10px; font-size: 12.5px; }
+  .carte.peluche .btn.pnd { white-space: normal; line-height: 1.2; padding: 8px 10px; font-size: 12.5px; }
   .peluches h2 { font-size: 24px; }
 }
 
@@ -512,8 +517,8 @@ a.fp-nom:hover b { text-decoration: underline; }
 .rang-h > * { flex: 0 0 var(--carte, 150px); scroll-snap-align: start; }
 .rang-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .rang-nav { display: flex; gap: 6px; flex-shrink: 0; }
-.rang-nav button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #e3b5c6; background: #fff; color: var(--encre); font-size: 22px; line-height: 1; cursor: pointer; }
-.rang-nav button:hover { background: #fbd3e0; }
+.rang-nav button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--pnd-trait); background: #fff; color: var(--pnd-nuit); font-size: 22px; line-height: 1; cursor: pointer; }
+.rang-nav button:hover { background: var(--pnd-rond); }
 .p-pel-c.jeu .btn.petit { padding: 7px 14px; font-size: 14px; margin-top: 4px; }
 @media (max-width: 700px) {
   .rang-h > * { flex-basis: 42%; }            /* 2 cartes et un bout de la 3e */
