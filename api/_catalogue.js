@@ -28,7 +28,7 @@ const CATALOGUE = {
   },
   "peluche-toby": {
     "nom": "Peluche Toby",
-    "titre": "le chercheur de trésors",
+    "titre": "Peluche Pop’nDance",
     "type": "peluche",
     "prix": 1999,
     "stock": true,
@@ -37,7 +37,7 @@ const CATALOGUE = {
   },
   "peluche-bongo": {
     "nom": "Peluche Bongo",
-    "titre": "le rythmé",
+    "titre": "Peluche Pop’nDance",
     "type": "peluche",
     "prix": 1999,
     "stock": true,
@@ -46,7 +46,7 @@ const CATALOGUE = {
   },
   "peluche-leon": {
     "nom": "Peluche Leon",
-    "titre": "le sage",
+    "titre": "Peluche Pop’nDance",
     "type": "peluche",
     "prix": 1999,
     "stock": true,
@@ -55,7 +55,7 @@ const CATALOGUE = {
   },
   "peluche-bamboo": {
     "nom": "Peluche Bamboo",
-    "titre": "le doux",
+    "titre": "Peluche Pop’nDance",
     "type": "peluche",
     "prix": 1999,
     "stock": true,
@@ -64,7 +64,7 @@ const CATALOGUE = {
   },
   "peluche-missbella": {
     "nom": "Peluche Miss NovaBella",
-    "titre": "la curieuse",
+    "titre": "Peluche Pop’nDance",
     "type": "peluche",
     "prix": 1999,
     "stock": true,
