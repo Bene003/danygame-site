@@ -133,7 +133,7 @@ PRODUITS = [
 
 # Les peluches Pop’nDance : présentées dans la boutique (bouton vers leur fiche sur popndance.com) et, depuis le 05/12,
 # proposées dans le panier Dany Game pour être achetées avec un jeu (même paiement, même colis).
-# 19,99 $ (prix habituel 24,95 $, vrai prix ordinaire confirmé par l'utilisateur le 04/12).
+# 19,99 $, seul prix : le 24,95 $ barré est retiré (l'utilisateur, 14/12), comme sur popndance.
 PELUCHES = [
     {"id": "toby", "nom": "Toby", "titre": "le chercheur de trésors", "img": "peluche-toby", "fond": "#efe2d2"},
     {"id": "bongo", "nom": "Bongo", "titre": "le rythmé", "img": "peluche-bongo", "fond": "#eadccd"},
@@ -141,7 +141,7 @@ PELUCHES = [
     {"id": "bamboo", "nom": "Bamboo", "titre": "le doux", "img": "peluche-bamboo", "fond": "#e9ece6"},
     {"id": "missbella", "nom": "Miss NovaBella", "titre": "la curieuse", "img": "peluche-missbella", "fond": "#fbe0e8"},
 ]
-PELUCHE_PRIX, PELUCHE_AVANT = 1999, 2495
+PELUCHE_PRIX = 1999
 
 # La banderole sous la vidéo d'accueil (04/12 soir : sobre et élégante, à la demande de l'utilisateur) :
 # (icône fine dorée, texte). « Fièrement québécois » n'y est plus : l'autocollant est juste en dessous.

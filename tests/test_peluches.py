@@ -1,6 +1,5 @@
 """05/12 : les peluches Pop’nDance proposées avec les jeux et achetées dans le MÊME paiement Dany Game.
-Prix fixé par le serveur et qui suit la VRAIE promo de Pop’nDance (19,99 $ si active, sinon 24,95 $, et 24,95 $ si le
-compteur ne répond pas) ; livraison sur le sous-total jeux + peluches ; reçus client et boutique."""
+Un seul prix, 19,99 $, fixé par le serveur (14/12 : plus de 24,95 $ barré, quoi que dise le compteur de la promo) ; livraison sur le sous-total jeux + peluches ; reçus client et boutique."""
 import re
 import unittest
 from urllib.parse import parse_qs
@@ -37,17 +36,28 @@ class TestCatalogue(unittest.TestCase):
         cat = js('print(JSON.stringify(require("./_catalogue.js").CATALOGUE))')
         self.assertEqual(sorted(k for k, v in cat.items() if v.get("type") == "peluche"), PEL)
         for k in PEL:
-            self.assertEqual((cat[k]["prix"], cat[k]["promo"], cat[k]["stock"]), (2495, 1999, True), k)
+            self.assertEqual((cat[k]["prix"], cat[k].get("promo"), cat[k]["stock"]), (1999, None, True), k)
             self.assertTrue(cat[k]["nom"].startswith("Peluche "))
             # 06/12 : le bloc du panier montre la 2e photo de la fiche Pop’nDance (avec un enfant)
             self.assertEqual(cat[k]["photo"], f"/img/{k}-enfant-480.webp")
             self.assertTrue((RACINE / cat[k]["photo"].lstrip("/")).is_file(), k)
         self.assertIn('"peluche-toby"', lire("assets/catalogue.js"))          # le panier les connaît aussi
 
-    def test_prix_selon_la_promo(self):
+    def test_un_seul_prix_promo_ou_pas(self):
         r = js("""var P = require("./_peluches.js"), C = require("./_catalogue.js").CATALOGUE;
 print(JSON.stringify([P.prixDe(C["peluche-toby"], true), P.prixDe(C["peluche-toby"], false), P.prixDe(C["dragonsdeal"], true)]))""")
-        self.assertEqual(r, [1999, 2495, 1895])                              # un jeu ne change jamais de prix
+        self.assertEqual(r, [1999, 1999, 1895])                              # ni les peluches ni les jeux ne changent de prix
+
+    def test_le_prix_barre_est_parti_partout(self):
+        """14/12 (l'utilisateur) : 19,99 $ seul, comme sur popndance ; ni affiché, ni en réserve dans un script."""
+        for f in sorted(RACINE.rglob("*")):
+            r = f.relative_to(RACINE)
+            if f.suffix in (".html", ".js", ".css", ".py") and r.parts[0] not in ("tests", "docs"):
+                t = f.read_text(encoding="utf-8")
+                for mot in ("2495", "px-avant", "Prix habituel", "PELUCHE_AVANT", ".avant"):
+                    self.assertNotIn(mot, t, f"{r} : {mot}")
+                if r.parts[0] != "outils":
+                    self.assertNotIn("24,95", t, str(r))
 
     def test_prix_fixe_19_99(self):
         """08/12 : le prix des peluches reste 19,99 $ même au plafond du compteur (aucun prix ne change tout seul)."""
@@ -66,7 +76,7 @@ print(JSON.stringify([x.v, n]))""")
 var x = attendre(P.promoActive(function () { return %s; })); print(JSON.stringify(x.v))""" % reponse, remplacer=suivre)
         ok = "Promise.resolve({ ok: true, json: function () { return Promise.resolve(%s); } })"
         self.assertTrue(lu(ok % "{ actif: true, restantes: 94 }"))
-        self.assertFalse(lu(ok % "{ actif: false, palier: 3 }"))             # promo finie → 24,95 $
+        self.assertFalse(lu(ok % "{ actif: false, palier: 3 }"))             # promo finie
         self.assertFalse(lu(ok % "{}"))
         self.assertFalse(lu("Promise.resolve({ ok: false, status: 503 })"))  # compteur indisponible
         self.assertFalse(lu("Promise.reject(new Error('réseau'))"))
@@ -104,7 +114,7 @@ class TestPaiement(unittest.TestCase):
                       % (articles, "true" if promo else "false"))
         self.assertEqual(port('[{id:"peluche-toby",qte:1}]', True), "399")                        # 19,99 $ seule
         self.assertEqual(port('[{id:"dragonsdeal",qte:1},{id:"peluche-toby",qte:1}]', True), "0")  # 38,94 $
-        self.assertEqual(port('[{id:"peluche-toby",qte:1}]', False), "399")                       # 24,95 $
+        self.assertEqual(port('[{id:"peluche-toby",qte:1}]', False), "399")                       # promo ou pas, 19,99 $
         r = js('var L = require("./_livraison.js"); print(JSON.stringify([L.frais(2999), L.frais(3000), L.frais(3894)]))')
         self.assertEqual(r, [399, 0, 0])
 
@@ -166,10 +176,11 @@ class TestFiche(unittest.TestCase):
         « Ajouter » à part ; images légères et différées ; les jeux ne changent pas de photo."""
         pel, jeu = js(lire("assets/reco.js") + """
 var C = require("./_catalogue.js").CATALOGUE;
-print(JSON.stringify([DGReco.carte("peluche-toby", C, { prix: 1999, avant: 2495 }), DGReco.carte("runner-100", C, null)]))""")
+print(JSON.stringify([DGReco.carte("peluche-toby", C, { prix: 1999 }), DGReco.carte("runner-100", C, null)]))""")
         self.assertIn('<img class="a" src="/img/peluche-toby-480.webp"', pel)
         self.assertIn('<img class="b" src="/img/peluche-toby-enfant-480.webp"', pel)
-        self.assertIn("<s>24,95 $</s> <b>19,99 $</b>", pel)
+        self.assertIn("<b>19,99 $</b>", pel)
+        self.assertNotIn("<s>", pel)
         self.assertEqual(pel.count('href="https://www.popndance.com/compagnon-toby.html" target="_blank" rel="noopener"'), 3)
         self.assertIn(">Voir ↗</a>", pel)
         self.assertNotIn('class="b"', jeu)

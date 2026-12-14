@@ -190,7 +190,7 @@ def carte_peluche(x):
     return f"""<article class="carte peluche" style="--t:{x['fond']}">
   <a href="{lien}" class="cim" tabindex="-1" aria-hidden="true" rel="noopener">{img(x['img'], '', "(max-width: 700px) 46vw, 220px")}</a>
   <h3>{E(x['nom'])}</h3><p class="age">{E(x['titre'])}</p>
-  <p class="px"><s class="px-avant"><span class="vh">Prix habituel : </span>{argent(C.PELUCHE_AVANT)}</s> {argent(C.PELUCHE_PRIX)}</p>
+  <p class="px">{argent(C.PELUCHE_PRIX)}</p>
   <a class="btn rose" href="{lien}" rel="noopener">Voir sur Pop’nDance <span aria-hidden="true">↗</span></a>
 </article>"""
 
@@ -475,12 +475,11 @@ def catalogue_js():
     """Le catalogue côté serveur (prix et stock qui font foi pour le paiement), généré depuis contenu.py."""
     cat = {p["slug"]: {"nom": p["nom"], "prix": p["prix"], "stock": p["stock"], "image": f"/img/{p['img']}-480.webp",
                        **({} if p["stock"] else {"rupture": rupture(p)})} for p in C.PRODUITS}
-    # 05/12 : les peluches Pop’nDance se vendent aussi ici, avec les jeux. « prix » = prix habituel (24,95 $) ;
-    # « promo » = prix de la promo des 100 premiers (19,99 $), appliqué par le SERVEUR seulement si la promo
-    # Pop’nDance est active au moment du paiement (api/_peluches.js).
+    # 05/12 : les peluches Pop’nDance se vendent aussi ici, avec les jeux, à un seul prix (19,99 $ ; 14/12 : plus de prix
+    # habituel barré). Un champ « promo » (prix réduit) reste possible : api/_peluches.js l'appliquerait.
     for x in C.PELUCHES:
-        cat["peluche-" + x["id"]] = {"nom": f"Peluche {x['nom']}", "titre": x["titre"], "type": "peluche", "prix": C.PELUCHE_AVANT,
-                                     "promo": C.PELUCHE_PRIX, "stock": True, "image": f"/img/{x['img']}-480.webp",
+        cat["peluche-" + x["id"]] = {"nom": f"Peluche {x['nom']}", "titre": x["titre"], "type": "peluche", "prix": C.PELUCHE_PRIX,
+                                     "stock": True, "image": f"/img/{x['img']}-480.webp",
                                      # 06/12 (l'utilisateur) : dans le bloc du panier, la 2e photo de sa fiche Pop’nDance
                                      # (avec un enfant), recadrée en carré : img/peluche-<id>-enfant-480.webp
                                      "photo": f"/img/peluche-{x['id']}-enfant-480.webp"}

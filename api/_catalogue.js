@@ -30,8 +30,7 @@ const CATALOGUE = {
     "nom": "Peluche Toby",
     "titre": "le chercheur de trésors",
     "type": "peluche",
-    "prix": 2495,
-    "promo": 1999,
+    "prix": 1999,
     "stock": true,
     "image": "/img/peluche-toby-480.webp",
     "photo": "/img/peluche-toby-enfant-480.webp"
@@ -40,8 +39,7 @@ const CATALOGUE = {
     "nom": "Peluche Bongo",
     "titre": "le rythmé",
     "type": "peluche",
-    "prix": 2495,
-    "promo": 1999,
+    "prix": 1999,
     "stock": true,
     "image": "/img/peluche-bongo-480.webp",
     "photo": "/img/peluche-bongo-enfant-480.webp"
@@ -50,8 +48,7 @@ const CATALOGUE = {
     "nom": "Peluche Leon",
     "titre": "le sage",
     "type": "peluche",
-    "prix": 2495,
-    "promo": 1999,
+    "prix": 1999,
     "stock": true,
     "image": "/img/peluche-leon-480.webp",
     "photo": "/img/peluche-leon-enfant-480.webp"
@@ -60,8 +57,7 @@ const CATALOGUE = {
     "nom": "Peluche Bamboo",
     "titre": "le doux",
     "type": "peluche",
-    "prix": 2495,
-    "promo": 1999,
+    "prix": 1999,
     "stock": true,
     "image": "/img/peluche-bamboo-480.webp",
     "photo": "/img/peluche-bamboo-enfant-480.webp"
@@ -70,8 +66,7 @@ const CATALOGUE = {
     "nom": "Peluche Miss NovaBella",
     "titre": "la curieuse",
     "type": "peluche",
-    "prix": 2495,
-    "promo": 1999,
+    "prix": 1999,
     "stock": true,
     "image": "/img/peluche-missbella-480.webp",
     "photo": "/img/peluche-missbella-enfant-480.webp"

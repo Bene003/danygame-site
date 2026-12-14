@@ -396,7 +396,6 @@ a.fp-nom:hover b { text-decoration: underline; }
 .carte.peluche h3 { color: var(--encre); }
 .carte.peluche .age { color: var(--encre2); }
 .carte.peluche .px { color: #c23b6c; margin-bottom: 12px; }
-.px-avant { color: #8a7d70; font-weight: 600; font-size: .8em; margin-right: 4px; }
 
 /* où trouver nos jeux : carte + liste synchronisée */
 .carte-mag { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; align-items: start; }

@@ -27,7 +27,7 @@
   var argent = function (c) { return (c / 100).toFixed(2).replace(".", ",") + " $"; };
   // Une carte de la rangée. Peluche : photo 1 (seule) + photo 2 (avec un enfant) superposées ; la 2e apparaît en fondu
   // (alternance sur la fiche), tout de suite au survol de la souris ou au toucher. Jeu : sa boîte, sans changement.
-  // pel = { prix, avant } donné par le serveur (null : prix pas encore connu, on n'en affiche pas).
+  // pel = { prix } donné par le serveur (null : prix pas encore connu, on n'en affiche pas).
   // 07/12 (l'utilisateur) : la photo et le nom mènent à la FICHE : un jeu → sa fiche Dany Game ; une peluche → sa page
   // sur popndance.com (nouvel onglet ; on ne vend pas de peluche hors du panier Dany Game). « Ajouter » reste à part.
   function lien(k, c) {
@@ -37,7 +37,7 @@
   }
   function carte(k, cat, pel) {
     var c = cat[k], peluche = c.type === "peluche", l = lien(k, c);
-    var px = peluche ? (pel && pel.prix ? (pel.avant ? "<s>" + argent(pel.avant) + "</s> " : "") + "<b>" + argent(pel.prix) + "</b>" : "")
+    var px = peluche ? (pel && pel.prix ? "<b>" + argent(pel.prix) + "</b>" : "")
       : "<b>" + argent(c.prix) + "</b>";
     var a = ' href="' + esc(l.href) + '"' + (l.dehors ? ' target="_blank" rel="noopener"' : "");
     var nom = esc(c.nom.replace(/^Peluche /, ""));

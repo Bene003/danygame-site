@@ -133,8 +133,9 @@
     }
     var cartesP = [].slice.call(fp.querySelectorAll(".fp-c"));
     var argentP = function (c) { return (c / 100).toFixed(2).replace(".", ",") + " $"; };
-    function prixP(d) {                                         // le prix des peluches vient du serveur (promo réelle)
-      var h = d && d.prix ? (d.avant ? "<s>" + argentP(d.avant) + "</s> " : "") + "<b>" + argentP(d.prix) + "</b>" : "<b>24,95 $</b>";
+    function prixP(d) {                                         // le prix des peluches vient du serveur (sinon : le catalogue)
+      var cat = (window.DG_CATALOGUE || {})["peluche-toby"], px = (d && d.prix) || (cat && cat.prix);
+      var h = px ? "<b>" + argentP(px) + "</b>" : "";
       fp.querySelectorAll(".fp-c.pel [data-px]").forEach(function (e) { e.innerHTML = h; });
     }
     fetch("/api/paiement").then(function (r) { return r.json(); }).then(function (d) { prixP(d.peluche); }).catch(function () { prixP(null); });

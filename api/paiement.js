@@ -128,7 +128,7 @@ module.exports = async (req, res) => {
       const promo = await PELUCHES.promoActive();     // le prix des peluches à afficher dans le panier
       const exemple = Object.values(CATALOGUE).find((c) => c.type === "peluche");
       return res.json({ ouvert, cle: ouvert ? process.env.STRIPE_PUBLISHABLE_KEY : null,
-        peluche: exemple ? { prix: PELUCHES.prixDe(exemple, promo), avant: promo ? exemple.prix : null } : null,
+        peluche: exemple ? { prix: PELUCHES.prixDe(exemple, promo) } : null,
         etat: etatReglages() });
     }
     if (req.method !== "POST") return res.status(405).json({ erreur: "méthode" });

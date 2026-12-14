@@ -1,6 +1,8 @@
-// Le prix des peluches Pop’nDance vendues avec les jeux (05/12) : il suit la VRAIE promo de Pop’nDance.
-//  - promo active (GET https://www.popndance.com/api/promo → actif: true) : 19,99 $ (prix « promo » du catalogue) ;
-//  - promo finie, ou compteur injoignable / réponse illisible : 24,95 $ (prix habituel). Jamais un prix promis non confirmé.
+// Le prix des peluches Pop’nDance vendues avec les jeux. 14/12 (l'utilisateur) : UN seul prix, 19,99 $, écrit dans le
+// catalogue ; plus de « promo » ni de prix habituel barré, donc aucun autre prix ne peut être affiché ou facturé.
+// Le mécanisme d'avant reste au cas où (il ne sert que si un article du catalogue a un champ « promo ») :
+//  - promo active (GET https://www.popndance.com/api/promo → actif: true) : le prix « promo » du catalogue ;
+//  - promo finie, ou compteur injoignable / réponse illisible : le prix normal. Jamais un prix promis non confirmé.
 // Lu au plus une fois par minute et par instance de fonction (le compteur de Pop’nDance est lui-même en cache 60 s).
 const { fetchReessai } = require("./_reessai.js");
 
