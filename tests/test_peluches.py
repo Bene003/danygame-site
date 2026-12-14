@@ -171,6 +171,13 @@ class TestFiche(unittest.TestCase):
         self.assertIn("window.DGReco.ordre(window.DG_CATALOGUE, lire(), form && form.dataset.produit)", s)
         self.assertIn('fp.querySelectorAll(".fp-c.pel [data-px]")', s)       # le prix serveur ne touche que les peluches
 
+    def test_ombre_seulement_panier_ouvert(self):
+        """14/12 (l'utilisateur) : fermé, le panneau du panier ne laisse plus d'ombre au bord de la page."""
+        regles = re.findall(r"^ *(\.pn(?:\.ouvert)?) \{([^}]*)\}", lire("assets/site.css"), re.M)
+        self.assertEqual([s for s, r in regles], [".pn", ".pn.ouvert", ".pn", ".pn.ouvert"])   # ordinateur, téléphone
+        for s, r in regles:
+            self.assertEqual("box-shadow: " in r, s == ".pn.ouvert", s)
+
     def test_carte_et_liens(self):
         """07/12 : photo et nom cliquables (jeu : sa fiche Dany Game ; peluche : popndance.com, nouvel onglet), « Voir »,
         « Ajouter » à part ; images légères et différées ; les jeux ne changent pas de photo."""

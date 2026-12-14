@@ -48,7 +48,7 @@ class TestPanneau(unittest.TestCase):
 
     def test_styles(self):
         c = lire("assets/site.css")
-        for t in (".pn { position: fixed;", ".pn.ouvert { transform: none; }", ".pn-voile.ouvert", "@media (max-width: 760px)",
+        for t in (".pn { position: fixed;", ".pn.ouvert { transform: none; box-shadow: ", ".pn-voile.ouvert", "@media (max-width: 760px)",
                   "height: 92dvh", ".pn-go {"):
             self.assertIn(t, c, t)
 
