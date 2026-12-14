@@ -1,7 +1,10 @@
-// POST /api/contact { nom, courriel, message, site } → envoie le message à la boîte de la boutique (COURRIEL_BOUTIQUE)
-// par Brevo, avec « répondre à » = la personne. « site » est un piège à robots : rempli → on fait semblant d'accepter.
+// POST /api/contact { nom, courriel, message, site } → envoie le message à la boutique par Brevo, avec « répondre à » =
+// la personne. 14/12 : à TOUTES les adresses de COURRIEL_BOUTIQUE, une par une (BOUTIQUES()) : depuis le 07/12 il y en a
+// deux, et « a@x.ca, b@y.ca » envoyé comme une seule adresse était refusé, donc aucun message n'arrivait.
+// « site » est un piège à robots : rempli → on fait semblant d'accepter.
 // Rien n'est gardé ni écrit dans les journaux (ni nom, ni courriel, ni message).
 const { fetchReessai } = require("./_reessai.js");
+const { BOUTIQUES } = require("./_recu_boutique.js");
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 function valider(d) {
@@ -20,14 +23,14 @@ module.exports = async (req, res) => {
   if (d.site) return res.json({ ok: true });
   const v = valider(d);
   if (!v) return res.status(400).json({ erreur: "format" });
-  const dest = String(process.env.COURRIEL_BOUTIQUE || "").trim(), exp = String(process.env.BREVO_EXPEDITEUR || "").trim();
-  if (!dest || !exp || !process.env.BREVO_API_KEY) return res.status(503).json({ erreur: "inactif" });
+  const dests = BOUTIQUES(), exp = String(process.env.BREVO_EXPEDITEUR || "").trim();
+  if (!dests.length || !exp || !process.env.BREVO_API_KEY) return res.status(503).json({ erreur: "inactif" });
   try {
     const r = await fetchReessai("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: { "api-key": String(process.env.BREVO_API_KEY).trim(), "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
-        sender: { name: "Dany Game Collection · site", email: exp }, to: [{ email: dest }],
+        sender: { name: "Dany Game Collection · site", email: exp }, to: dests.map((email) => ({ email })),
         replyTo: { email: v.courriel, name: v.nom },
         subject: `✉️ Message du site · ${v.nom}`,
         htmlContent: `<p><b>${esc(v.nom)}</b> (${esc(v.courriel)}) a écrit depuis le formulaire de contact :</p><p style="white-space:pre-wrap">${esc(v.message)}</p>`,
