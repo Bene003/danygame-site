@@ -135,7 +135,7 @@
   }
 
   function ouvrir(et) {
-    etape = et || 1; dernierFocus = document.activeElement; rendre();
+    demonter(); etape = et || 1; dernierFocus = document.activeElement; rendre();
     pn.classList.add("ouvert"); voile.classList.add("ouvert"); pn.setAttribute("aria-hidden", "false");
     document.documentElement.style.overflow = "hidden";
     setTimeout(function () { pn.querySelector(".pn-x").focus(); }, 60);
@@ -161,13 +161,52 @@
   }
 
   // ---- étape 2 : paiement Stripe intégré dans le panneau
-  function demonter() { if (checkout) { try { checkout.destroy(); } catch (e) {} checkout = null; } }
+  // 14/12 : une ouverture solide. Stripe n'accepte qu'UN formulaire à la fois et rend le sien sans attendre notre serveur :
+  // on demande donc d'abord la commande au serveur, puis on ouvre Stripe. Chaque ouverture a son numéro (tour) : revenir,
+  // fermer ou échouer le périme, et ce qui arrive en retard est fermé sans s'afficher. Rien n'attend plus de 15 s.
+  var ATTENTE_MS = 15000, tour = 0, enOuverture = false, chargeStripe = null;
+  function demonter() { tour++; enOuverture = false; if (checkout) { try { checkout.destroy(); } catch (e) {} checkout = null; } }
+  function pause(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function limite(p) { return new Promise(function (ok, ko) { setTimeout(function () { ko("delai"); }, ATTENTE_MS); p.then(ok, ko); }); }
   function stripeJs() {
-    return window.Stripe ? Promise.resolve() : new Promise(function (ok, ko) {
+    if (window.Stripe) return Promise.resolve();
+    chargeStripe = chargeStripe || new Promise(function (ok, ko) {
       var s = document.createElement("script"); s.src = "https://js.stripe.com/v3/"; s.onload = ok; s.onerror = ko; document.head.appendChild(s);
     });
+    return limite(chargeStripe).catch(function (e) { chargeStripe = null; throw e; });
+  }
+  // la commande, préparée par le serveur ; jour de grosse vente : si ça ne démarre pas, on réessaie (2 s, puis 5 s)
+  function secretDe(demande, actuel) {
+    function essai(n) {
+      if (!actuel()) return Promise.reject("annule");
+      return limite(fetch("/api/paiement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(demande) })
+        .then(function (r) { return r.json(); })).then(function (d) { if (!d.clientSecret) throw d; return d.clientSecret; })
+        .catch(function (e) {
+          if (n >= 2 || e === "delai" || (e && (e.erreur === "bientot" || e.erreur === "rupture"))) throw e;
+          return pause(n ? 5000 : 2000).then(function () { return essai(n + 1); });
+        });
+    }
+    return essai(0);
+  }
+  // le formulaire Stripe ; si Stripe refuse (un ancien pas encore fermé, une panne passagère), 2 nouveaux essais
+  function formulaire(cle, options, actuel) {
+    function essai(n) {
+      if (!actuel()) return Promise.reject("annule");
+      return limite(Promise.resolve().then(function () { return window.Stripe(cle).initEmbeddedCheckout(options); }).then(function (co) {
+        if (!actuel()) { co.destroy(); throw "annule"; }
+        checkout = co; return co;
+      })).catch(function (e) {
+        if (n >= 2 || e === "delai" || !actuel()) throw e;
+        return pause(1000).then(function () { return essai(n + 1); });
+      });
+    }
+    return essai(0);
   }
   function payer() {
+    if (enOuverture) return;                                        // déjà en train de s'ouvrir (deux touches rapides)
+    demonter(); enOuverture = true;
+    var moi = tour, actuel = function () { return moi === tour && etape === 2; };
+    pied.style.pointerEvents = "none"; setTimeout(function () { pied.style.pointerEvents = ""; }, 700);   // la 2e touche ne tombe pas sur un lien
     var art = propre().art, articles = Object.keys(art).map(function (k) { return { id: k, qte: art[k] }; });
     var total = articles.reduce(function (s, a) { return s + prixDe(a.id) * a.qte; }, 0), nb = articles.reduce(function (s, a) { return s + a.qte; }, 0);
     var port = total >= LIV.gratuit_des ? 0 : LIV.prix, secret = null;
@@ -176,33 +215,25 @@
       '<div class="pn-pay" id="pnPay"><div class="pn-charge"></div></div>';
     pied.innerHTML = '<p class="pn-preco">🔒 Paiement sécurisé par Stripe. Une question? <a href="/contact/">Écrivez-nous</a>.</p>';
     if (window.dgSuivi) window.dgSuivi("paiement", { nb: nb, montant: total / 100 });
-    lireInfos().then(function (c) {
+    limite(lireInfos()).catch(function (e) { infos = null; throw e; }).then(function (c) {
+      if (c.ouvert === undefined) throw "reseau";
       if (!c.ouvert || !c.cle) throw "fermee";
-      return stripeJs().then(function () {
-        return window.Stripe(c.cle).initEmbeddedCheckout({
-          fetchClientSecret: function () {
-            // jour de grosse vente : si le paiement ne démarre pas du premier coup, on réessaie (2 s, puis 5 s)
-            function essai(n) {
-              return fetch("/api/paiement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ articles: articles }) })
-                .then(function (r) { return r.json(); }).then(function (d) { if (!d.clientSecret) throw d; secret = d.clientSecret; return d.clientSecret; })
-                .catch(function (e) {
-                  if (n >= 2 || etape !== 2 || (e && (e.erreur === "bientot" || e.erreur === "rupture"))) throw e;
-                  return new Promise(function (ok) { setTimeout(ok, n ? 5000 : 2000); }).then(function () { return essai(n + 1); });
-                });
-            }
-            return essai(0);
-          },
-          onComplete: function () { fini(secret); }          // payé : merci dans le panneau, sans changer de page
-        });
+      return stripeJs().then(function () { return secretDe({ articles: articles }, actuel); }).then(function (s) {
+        secret = s;
+        return formulaire(c.cle, { fetchClientSecret: function () { return Promise.resolve(s); },
+          onComplete: function () { fini(secret); } }, actuel);      // payé : merci dans le panneau, sans changer de page
       });
     }).then(function (co) {
-      if (etape !== 2) { co.destroy(); return; }
-      checkout = co; var z = document.getElementById("pnPay"); z.innerHTML = ""; co.mount("#pnPay");
+      if (!actuel()) return;
+      var z = document.getElementById("pnPay"); z.innerHTML = ""; co.mount("#pnPay");
     }).catch(function (e) {
-      var z = document.getElementById("pnPay"); if (!z) return;
-      z.innerHTML = '<div class="pn-msg">' + (e === "fermee" || (e && e.erreur === "bientot") ? "Le paiement en ligne ouvre très bientôt."
+      var z = document.getElementById("pnPay"); if (!z || !actuel()) return;
+      var bientot = e === "fermee" || (e && e.erreur === "bientot");
+      demonter();                                                   // ce qui arriverait en retard ne s'affichera pas
+      z.innerHTML = '<div class="pn-msg">' + (bientot ? "Le paiement en ligne ouvre très bientôt."
         : e && e.erreur === "rupture" && e.message ? esc(e.message)            // 08/12 : un jeu en rupture dans un vieux panier
         : "Le paiement n’a pas pu s’ouvrir. Réessayez dans un instant.") + "</div>";
+      if (!bientot && !(e && e.erreur === "rupture")) pied.innerHTML = '<button type="button" class="pn-go">Réessayer</button>';
     });
   }
 
