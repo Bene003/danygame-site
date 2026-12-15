@@ -49,7 +49,7 @@ function parametres(articles, hote, taxes, promo = false) {
   const L = CONFIG.LIVRAISON;
   const prix = (id) => PELUCHES.prixDe(CATALOGUE[id], promo);
   const sousTotal = articles.reduce((s, a) => s + prix(a.id) * a.qte, 0);   // jeux + peluches, avant taxes
-  const port = frais(sousTotal);                       // 3,99 $ sous 30 $, 0 $ dès 30 $ (avant taxes)
+  const port = frais(sousTotal);                       // 5,99 $ sous 30 $, 0 $ dès 30 $ (avant taxes)
   const p = {
     mode: "payment",
     ui_mode: "embedded_page",

@@ -112,11 +112,11 @@ class TestPaiement(unittest.TestCase):
         def port(articles, promo):
             return js('print(JSON.stringify(require("./paiement.js").parametres(%s, "https://x", false, %s)["shipping_options[0][shipping_rate_data][fixed_amount][amount]"]))'
                       % (articles, "true" if promo else "false"))
-        self.assertEqual(port('[{id:"peluche-toby",qte:1}]', True), "399")                        # 19,99 $ seule
+        self.assertEqual(port('[{id:"peluche-toby",qte:1}]', True), "599")                        # 19,99 $ seule
         self.assertEqual(port('[{id:"dragonsdeal",qte:1},{id:"peluche-toby",qte:1}]', True), "0")  # 38,94 $
-        self.assertEqual(port('[{id:"peluche-toby",qte:1}]', False), "399")                       # promo ou pas, 19,99 $
+        self.assertEqual(port('[{id:"peluche-toby",qte:1}]', False), "599")                       # promo ou pas, 19,99 $
         r = js('var L = require("./_livraison.js"); print(JSON.stringify([L.frais(2999), L.frais(3000), L.frais(3894)]))')
-        self.assertEqual(r, [399, 0, 0])
+        self.assertEqual(r, [599, 0, 0])
 
     def test_quantite_bornee(self):
         n = js('print(JSON.stringify(require("./paiement.js").nettoyer([{"id":"peluche-leon","qte":50}])))')

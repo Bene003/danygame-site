@@ -16,7 +16,7 @@ module.exports = {
   // Ouverte seulement si Vercel a VENTE_OUVERTE=true (ou 1). Lu au démarrage de la fonction.
   VENTE_OUVERTE: venteOuverte(),
 
-  // Livraison (décidé le 04/12) : partout au Canada, 3,99 $, gratuite dès 30 $ d'achat (sous-total avant taxes) —
+  // Livraison (décidé le 04/12) : partout au Canada, 5,99 $, gratuite dès 30 $ d'achat (sous-total avant taxes) —
   // réglée dans outils/contenu.py (LIVRAISON), recopiée dans api/_livraison.js.
   LIVRAISON: Object.assign({ pays: ["CA"] }, require("./_livraison.js")),
 

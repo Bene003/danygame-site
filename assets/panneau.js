@@ -8,7 +8,7 @@
    le serveur. Le panier vit dans le navigateur (window.DGPanier, assets/site.js). */
 (function () {
   "use strict";
-  var CAT = window.DG_CATALOGUE || {}, P = window.DGPanier, LIV = window.DG_LIVRAISON || { prix: 399, gratuit_des: 3000 };
+  var CAT = window.DG_CATALOGUE || {}, P = window.DGPanier, LIV = window.DG_LIVRAISON || { prix: 599, gratuit_des: 3000 };
   if (!P) return;
   var argent = function (c) { return (c / 100).toFixed(2).replace(".", ",") + " $"; };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
