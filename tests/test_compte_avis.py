@@ -40,7 +40,8 @@ SESSIONS = [
 ENVOIS = [{"id": "E1", "status": "delivered", "order_id": "NB-1"}, {"id": "E2", "status": "in_transit", "order_id": "DG-2"},
           {"id": "E3", "status": "delivered", "order_id": "WC-4180"}]
 AVIS = [{"event": e, "email": "j@example.com", "messageId": "m1", "date": "2026-12-14T15:00:01Z", "tags": ["avis"]} for e in ("requests", "delivered", "opened", "opened", "clicks")]
-WC = [{"event": "requests", "email": "k@example.com", "tags": ["dg-recu-wc", "dg-recu-wc-4180"]},
+WC = [{"event": "requests", "email": "info@novabellax7.com", "tags": ["dg-recu-wc", "dg-recu-wc-4180"]},      # notre copie cachée
+      {"event": "requests", "email": "k@example.com", "tags": ["dg-recu-wc", "dg-recu-wc-4180"]},
       {"event": "requests", "email": "z@example.com", "tag": '["dg-recu-wc","dg-recu-wc-4173"]'},
       {"event": "requests", "email": "l@example.com", "tag": '["dg-recu-wc","dg-recu-wc-4181"]'}]       # 4173 : un test
 

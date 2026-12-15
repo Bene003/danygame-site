@@ -181,10 +181,6 @@ p { margin: 0 0 1em; }
 .etoiles legend { padding: 0; margin-bottom: 6px; font-weight: 700; font-size: 15px; }
 .etoiles button { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--doux); opacity: .45; font-size: 36px; line-height: 1; cursor: pointer; }
 .etoiles button.on { color: var(--or); opacity: 1; }
-.etoiles { display: flex; gap: 4px; margin: 0 0 14px; padding: 0; border: 0; }
-.etoiles legend { padding: 0; margin-bottom: 6px; font-weight: 700; font-size: 15px; }
-.etoiles button { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--doux); opacity: .45; font-size: 36px; line-height: 1; cursor: pointer; }
-.etoiles button.on { color: var(--or); opacity: 1; }
 
 /* où trouver nos jeux */
 .magasins { padding-bottom: 56px; }

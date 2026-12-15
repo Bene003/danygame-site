@@ -5,6 +5,7 @@
 const W = require("./stripe-webhook.js");
 const R = require("./_registre.js");
 const chitchats = require("./_chitchats.js");
+const boutique = require("./_recu_boutique.js");
 const { fetchReessai } = require("./_reessai.js");
 
 const JOUR = 86400;
@@ -79,11 +80,11 @@ function compter({ sessions, envois, avis, recusWC, stop, maintenant }) {
       etape: etapeDe(m.chitchats && m.chitchats !== "cree" ? parId[String(m.chitchats)] : null) });
   }
   // l'ancienne boutique WooCommerce (avant le 07/12) : connue seulement par les reçus envoyés, étiquette dg-recu-wc-<n°>
-  const vusWC = new Set();
+  const vusWC = new Set(), anous = new Set([...boutique.BOUTIQUES(), process.env.BREVO_EXPEDITEUR, "info@novabellax7.com"].map(net).filter(Boolean));
   for (const e of recusWC) {
     // Brevo rend les étiquettes tantôt en liste (tags), tantôt en un seul texte (tag : '["dg-recu-wc","dg-recu-wc-4180"]')
     const t = /dg-recu-wc-(\d{3,6})(?!\d)/.exec(JSON.stringify([e.tags || "", e.tag || ""]));
-    if (!t || vusWC.has(t[1]) || t[1] === "4173" || !net(e.email)) continue;
+    if (!t || vusWC.has(t[1]) || t[1] === "4173" || !net(e.email) || anous.has(net(e.email))) continue;      // la boutique reçoit une copie cachée de chaque reçu
     vusWC.add(t[1]);
     commandes.push({ client: net(e.email), site: "danygame", jours: null, genre: "jeux", demande: false, ancienne: true, etape: etapeDe(parWC[t[1]]) });
   }

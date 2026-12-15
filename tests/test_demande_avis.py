@@ -67,7 +67,7 @@ VENTES = [vente("a", 6, "dragonsdeal-1.runner-100-2", "A@x.ca", "E1"), vente("a2
           vente("fait", 8, "dragonsdeal-1", "f@x.ca", metadata={"chitchats": "E1", "avis_demande": "1"}),
           vente("stop", 8, "dragonsdeal-1", "stop@x.ca", "E1"), vente("deja", 8, "dragonsdeal-1", "deja@x.ca", "E1")]
 ENVOIS = [{"id": "E1", "status": "delivered"}, {"id": "E2", "status": "in_transit"}, {"id": "E3", "status": "delivered", "order_id": "WC-4180"}, {"id": "E4", "status": "ready", "order_id": "WC-4181"}]
-WC = [{"email": "wc@x.ca", "tag": '["dg-recu-wc","dg-recu-wc-4180"]'}, {"email": "wc2@x.ca", "tag": '["dg-recu-wc","dg-recu-wc-4181"]'}]
+WC = [{"email": "info@novabellax7.com", "tag": '["dg-recu-wc","dg-recu-wc-4180"]'}, {"email": "wc@x.ca", "tag": '["dg-recu-wc","dg-recu-wc-4180"]'}, {"email": "wc2@x.ca", "tag": '["dg-recu-wc","dg-recu-wc-4181"]'}]
 
 
 def robot(allume=True, panne=False):
@@ -76,6 +76,7 @@ def robot(allume=True, panne=False):
       else if (/api\\.stripe/.test(url)) d = { data: %s, has_more: false };
       else if (/chitchats/.test(url)) d = %s;
       else if (/smtp\\/email/.test(url)) ENVOIS.push(JSON.parse(o.body));
+      else if (/tags=dg-suivi-wc/.test(url)) d = { events: [] };
       else if (/tags=dg-recu-wc/.test(url)) d = { events: %s };
       else if (/tags=avis/.test(url)) { if (%s) st = 400; d = { events: /deja/.test(url) ? [{ event: "requests" }] : [] }; }
       else if (/contacts\\/stop/.test(url)) d = { emailBlacklisted: true };

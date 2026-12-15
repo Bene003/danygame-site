@@ -14,12 +14,13 @@ const chitchats = require("./_chitchats.js");
 const dany = require("./_courriels.js");
 const pop = require("./_courriels_popndance.js");
 const boutique = require("./_recu_boutique.js");
-const { droit, lireBrevo, net } = require("./_demande_avis.js");
+const { droit, net, courrielsWC } = require("./_demande_avis.js");
 
 const JOUR = 86400, NUMERO = /^(?:(?:NB|DG)-[A-Z0-9]{8}|WC-\d{3,6})$/;
 const EXCLUS = { "WC-4173": "test" };
 // 15/12 (l'utilisateur) : le domaine du courriel de cette commande est mal écrit ; corrigé pour cet envoi seulement.
 const DOMAINE_CORRIGE = { "WC-4190": "videotron.ca" };
+const LANGUES_APPROUVEES = ["fr"];                        // 15/12 : l'utilisateur a vu et approuvé les modèles français seulement
 const PELUCHES = ["toby", "bongo", "bamboo", "leon", "missbella"];
 const JEUX = [["dragonsdeal", /dragons? ?deal/i], ["runner-100", /runner ?100/i], ["miss-cucaracha", /cucaracha/i], ["poulet-bbq", /poulet/i]];
 const prenomDe = (n) => String(n || "").trim().split(/\s+/)[0] || "";
@@ -34,15 +35,6 @@ async function ventes(maintenant) {
     d.filter((s) => ["", "popndance", "danygame"].includes(String((s.metadata && s.metadata.boutique) || "").trim().toLowerCase())).forEach((s) => { par[R.numeroDe(s)] = s; });
     if (!l.has_more || !d.length) break;
     apres = d[d.length - 1].id;
-  }
-  return par;
-}
-async function recusWC() {
-  const r = await lireBrevo("smtp/statistics/events?limit=2500&days=90&event=requests&tags=dg-recu-wc"), par = {};
-  if (!r.ok) throw new Error("Brevo " + r.status);
-  for (const e of ((await r.json()) || {}).events || []) {
-    const t = /dg-recu-wc-(\d{3,6})(?!\d)/.exec(JSON.stringify([e.tags || "", e.tag || ""]));
-    if (t && net(e.email)) par["WC-" + t[1]] = net(e.email);
   }
   return par;
 }
@@ -75,6 +67,7 @@ function preparer(n, { stripe, wc, envois, maintenant }) {
   // une peluche dans la commande → le courriel Pop’nDance (même règle que les robots), sinon celui de Dany Game
   if (articles.some((a) => PELUCHES.includes(a.id))) {
     const lang = ["en", "es"].includes(s.metadata && s.metadata.langue) ? s.metadata.langue : "fr";
+    if (!LANGUES_APPROUVEES.includes(lang)) return { etat: "en attente : modèle " + lang + " pas encore approuvé" };
     return Object.assign(base, { marque: "pop", quoi: articles.map((a) => a.id).join("+") + (lang === "fr" ? "" : ", " + lang), m: pop.avis({ lang, prenom, articles, site: POP, livre: true }) });
   }
   return Object.assign(base, { marque: "dany", quoi: articles.map((a) => a.id).join("+"), m: dany.avis({ prenom, articles, livre: true, site: SITE, stop: boutique.BOUTIQUE() }) });
@@ -96,7 +89,7 @@ async function envoiAvis({ numeros, envoyer, exemple }, maintenant = Math.floor(
   const l = [...new Set((Array.isArray(numeros) ? numeros : []).map(String))];
   if (!l.length || l.length > 15 || l.some((n) => !NUMERO.test(n))) return { erreur: "1 à 15 numéros NB-, DG- ou WC-" };
   const vrai = envoyer === true, vus = new Set(), etats = {};
-  const [stripe, wc, envois] = [await ventes(maintenant), await recusWC(), await chitchats.listerEnvois("2026-11-01")];
+  const [stripe, wc, envois] = [await ventes(maintenant), await courrielsWC(), await chitchats.listerEnvois("2026-11-01")];
   for (const n of l) {
     try {
       const x = preparer(n, { stripe, wc, envois, maintenant });

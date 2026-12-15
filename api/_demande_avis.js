@@ -29,6 +29,21 @@ async function droit(courriel) {
   return ((await c.json()) || {}).emailBlacklisted ? "stop" : "oui";
 }
 
+// Le courriel de chaque commande WC : d'abord celui du SUIVI (envoyé à la cliente seule ; seul repère pour 4177, dont le reçu
+// est parti à la main), sinon celui du reçu. Jamais une adresse de la boutique (elle reçoit des copies des reçus).
+async function courrielsWC() {
+  const par = {}, anous = new Set([...boutique.BOUTIQUES(), process.env.BREVO_EXPEDITEUR, "info@novabellax7.com"].map(net).filter(Boolean));
+  for (const genre of ["dg-suivi-wc", "dg-recu-wc"]) {
+    const r = await lireBrevo("smtp/statistics/events?limit=2500&days=90&event=requests&tags=" + genre);
+    if (!r.ok) throw new Error("Brevo " + r.status);
+    for (const e of ((await r.json()) || {}).events || []) {
+      const t = new RegExp(genre + "-(\\d{3,6})(?!\\d)").exec(JSON.stringify([e.tags || "", e.tag || ""])), c = net(e.email);
+      if (t && c && !anous.has(c) && !par["WC-" + t[1]]) par["WC-" + t[1]] = c;
+    }
+  }
+  return par;
+}
+
 async function ventes(maintenant) {
   const toutes = [];
   let apres = null;
@@ -58,15 +73,11 @@ async function demandesAvis(maintenant = Math.floor(Date.now() / 1000)) {
     const articles = panier.split(".").map((x) => ({ id: x.slice(0, x.lastIndexOf("-")) })).filter((a) => a.id);
     aFaire.push({ courriel: net(det.email), pi: pi.id, m: { prenom: String(det.name || "").trim().split(/\s+/)[0] || "", articles, livre: ok } });
   }
-  const rw = await lireBrevo("smtp/statistics/events?limit=2500&days=90&event=requests&tags=dg-recu-wc");
-  if (!rw.ok) throw new Error("Brevo " + rw.status);
-  const numeros = new Set();
-  for (const e of ((await rw.json()) || {}).events || []) {
-    const t = /dg-recu-wc-(\d{3,6})(?!\d)/.exec(JSON.stringify([e.tags || "", e.tag || ""]));
-    if (!t || numeros.has(t[1]) || t[1] === "4173" || !net(e.email)) continue;            // 4173 : un test de Daniel
-    numeros.add(t[1]);
-    if (!envois.some((x) => livre(x) && new RegExp("^(WC-)?" + t[1] + "$").test(String(x.order_id || "").trim()))) { bilan.pas_livrees++; continue; }
-    aFaire.push({ courriel: net(e.email), pi: null, m: { prenom: "", articles: [], generique: true, livre: true } });
+  const wc = await courrielsWC();
+  for (const n of Object.keys(wc)) {
+    if (n === "WC-4173") continue;                                                         // 4173 : un test de Daniel
+    if (!envois.some((x) => livre(x) && "WC-" + String(x.order_id || "").trim().replace(/^WC-/, "") === n)) { bilan.pas_livrees++; continue; }
+    aFaire.push({ courriel: wc[n], pi: null, m: { prenom: "", articles: [], generique: true, livre: true } });
   }
   for (const x of aFaire) {
     if (bilan.envoyees >= MAX) break;
@@ -88,4 +99,4 @@ async function demandesAvis(maintenant = Math.floor(Date.now() / 1000)) {
   return bilan;
 }
 
-module.exports = { demandesAvis, droit, lireBrevo, net };
+module.exports = { demandesAvis, droit, net, courrielsWC };
