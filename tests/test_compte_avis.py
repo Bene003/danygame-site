@@ -15,6 +15,10 @@ def vente(i, courriel, boutique, panier, jours, envoi=None, demande=False, nom="
         m["chitchats"] = envoi
     if demande:
         m["avis_demande"] = "1"
+    if i in (1, 2):
+        m["chitchats_etiquette"] = "1"                                       # 1 : étiquette sans numéro envoyé ; 2 : envoyé
+    if i == 2:
+        m["suivi_envoye"] = "1"
     return dict({"id": f"cs_live_{i}", "livemode": True, "payment_status": "paid", "created": T - jours * J,
                  "customer_details": {"email": courriel, "name": nom}, "metadata": {"boutique": boutique, "panier": panier},
                  "payment_intent": {"metadata": m, "latest_charge": {"amount": 100, "amount_refunded": 100 if rembourse else 0, "refunded": rembourse}}}, **plus)
@@ -37,7 +41,8 @@ ENVOIS = [{"id": "E1", "status": "delivered", "order_id": "NB-1"}, {"id": "E2", 
           {"id": "E3", "status": "delivered", "order_id": "WC-4180"}]
 AVIS = [{"event": e, "email": "j@example.com", "messageId": "m1", "date": "2026-12-14T15:00:01Z", "tags": ["avis"]} for e in ("requests", "delivered", "opened", "opened", "clicks")]
 WC = [{"event": "requests", "email": "k@example.com", "tags": ["dg-recu-wc", "dg-recu-wc-4180"]},
-      {"event": "requests", "email": "z@example.com", "tags": ["dg-recu-wc", "dg-recu-wc-4173"]}]       # 4173 : un test
+      {"event": "requests", "email": "z@example.com", "tag": '["dg-recu-wc","dg-recu-wc-4173"]'},
+      {"event": "requests", "email": "l@example.com", "tag": '["dg-recu-wc","dg-recu-wc-4181"]'}]       # 4173 : un test
 
 FAUX = """function (url, o) {
   o = o || {}; url = String(url); APPELS.push({ url: url, methode: o.method || "GET" });
@@ -69,12 +74,13 @@ class CompteAvis(unittest.TestCase):
         c = r["corps"]
         self.assertEqual(c["ecartes"], {"tests": 1, "remboursees": 1, "sans_courriel": 0, "moins_de_5_jours": 1})
         e = c["ensemble"]
-        # a (2 sites = 1 seul courriel), b, c, d, h, j, k
-        self.assertEqual((e["commandes"], e["clients"], e["deja_demande"], e["stop_ou_bloques"], e["a_ecrire"]), (8, 7, 2, 1, 4))
-        self.assertEqual((e["a_ecrire_dont_livres"], e["a_ecrire_dont_pas_livres"]), (3, 1))
-        self.assertEqual((c["popndance"]["clients"], c["danygame"]["clients"], c["danygame"]["dont_ancienne_boutique"]), (5, 3, 1))
+        # a (2 sites = 1 seul courriel), b, c, d, h, j, k, l (étiquettes Brevo en un seul texte)
+        self.assertEqual((e["commandes"], e["clients"], e["deja_demande"], e["stop_ou_bloques"], e["a_ecrire"]), (9, 8, 2, 1, 5))
+        self.assertEqual((e["a_ecrire_dont_livres"], e["a_ecrire_dont_pas_livres"]), (3, 2))
+        self.assertEqual((c["popndance"]["clients"], c["danygame"]["clients"], c["danygame"]["dont_ancienne_boutique"]), (5, 4, 2))
+        self.assertEqual(c["numero_de_suivi_jamais_envoye"], {"popndance": 1, "danygame": 0})
         self.assertEqual(c["popndance"]["par_genre"]["mixte"]["commandes"], 1)
-        self.assertEqual({k: v["commandes"] for k, v in c["danygame"]["par_genre"].items()}, {"peluches": 1, "jeux": 2})
+        self.assertEqual({k: v["commandes"] for k, v in c["danygame"]["par_genre"].items()}, {"peluches": 1, "jeux": 3})
         d = c["demandes_avis"]
         self.assertEqual((d["envoyees"], d["remises"], d["ouvertes"], d["cliquees"]), (1, 1, 1, 1))
         self.assertEqual(c["plus_de_21_jours_jamais_demandes"], 1)

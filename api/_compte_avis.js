@@ -81,10 +81,18 @@ function compter({ sessions, envois, avis, recusWC, stop, maintenant }) {
   // l'ancienne boutique WooCommerce (avant le 07/12) : connue seulement par les reçus envoyés, étiquette dg-recu-wc-<n°>
   const vusWC = new Set();
   for (const e of recusWC) {
-    const t = (e.tags || (e.tag ? [e.tag] : [])).map((x) => /^dg-recu-wc-(\d{3,6})$/.exec(x)).find(Boolean);
+    // Brevo rend les étiquettes tantôt en liste (tags), tantôt en un seul texte (tag : '["dg-recu-wc","dg-recu-wc-4180"]')
+    const t = /dg-recu-wc-(\d{3,6})(?!\d)/.exec(JSON.stringify([e.tags || "", e.tag || ""]));
     if (!t || vusWC.has(t[1]) || t[1] === "4173" || !net(e.email)) continue;
     vusWC.add(t[1]);
     commandes.push({ client: net(e.email), site: "danygame", jours: null, genre: "jeux", demande: false, ancienne: true, etape: etapeDe(parWC[t[1]]) });
+  }
+  // les clients dont l'étiquette est achetée mais à qui le numéro de suivi n'a jamais été envoyé (metadata.suivi_envoye)
+  const sansSuivi = { popndance: 0, danygame: 0 };
+  for (const s of sessions) {
+    const pi = s.payment_intent && typeof s.payment_intent === "object" ? s.payment_intent : {}, m = pi.metadata || {}, det = s.customer_details || {};
+    if (s.payment_status !== "paid" || s.livemode === false || R.estTest(det.name, s.shipping_details && s.shipping_details.name) || R.rembourse(pi)) continue;
+    if (m.chitchats_etiquette && !m.suivi_envoye) sansSuivi[R.siteDe(s) === "Dany Game" ? "danygame" : "popndance"]++;
   }
   const groupe = (l) => {
     const clients = new Map();
@@ -116,6 +124,8 @@ function compter({ sessions, envois, avis, recusWC, stop, maintenant }) {
       cliquees: messages(["clicks"]), refusees: messages(["hardBounces", "softBounces", "blocked", "invalid", "spam", "error"]), par_jour: parJour,
       notees_sur_stripe: sessions.filter((s) => s.payment_intent && s.payment_intent.metadata && s.payment_intent.metadata.avis_demande).length },
     ecartes,
+    numero_de_suivi_jamais_envoye: sansSuivi,
+    recus_ancienne_boutique_lus: recusWC.length,
     ensemble: groupe(commandes),
     popndance: Object.assign(groupe(commandes.filter((c) => c.site === "popndance")), { par_genre: genres("popndance") }),
     danygame: Object.assign(groupe(commandes.filter((c) => c.site === "danygame")), { par_genre: genres("danygame"),
