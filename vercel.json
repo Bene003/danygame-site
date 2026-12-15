@@ -211,6 +211,9 @@
     "api/diag-commandes.js": {
       "maxDuration": 60
     },
+    "api/copie-liste.js": {
+      "maxDuration": 60
+    },
     "api/wc-commandes.js": {
       "maxDuration": 60
     },
