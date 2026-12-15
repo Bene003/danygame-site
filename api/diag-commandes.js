@@ -53,6 +53,11 @@ module.exports = async (req, res) => {
   if (req.method !== "GET") return res.status(405).json({ erreur: "méthode" });
   const depuis = DATE.test(String((req.query && req.query.depuis) || "")) ? req.query.depuis : "2026-12-04";
   const sortie = { depuis, lu_le: new Date().toISOString() };
+  // 15/12 : ?avis=1 — combien de clients peuvent recevoir une demande d'avis (seulement des nombres, voir _compte_avis.js)
+  if (/^(1|oui)$/.test(String((req.query && req.query.avis) || ""))) {
+    try { return res.json(await require("./_compte_avis.js").compteAvis()); }
+    catch (e) { return res.status(502).json({ erreur: String(e.message).replace(/[^\s@<>"']+@[^\s@<>"']+/g, "[courriel]").slice(0, 160) }); }
+  }
   if (/^(1|oui)$/.test(String((req.query && req.query.boutique) || ""))) {
     try { sortie.boutique = await brevoBoutique(depuis); } catch (e) { sortie.boutique = { erreur: String(e.message).slice(0, 200) }; }
     return res.json(sortie);

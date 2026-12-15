@@ -344,7 +344,7 @@ function rechercheFormule() {
 
 module.exports = {
   COLONNES, COL, ONGLET, RECHERCHE, ARTICLES, PREMIERE, ARTICLES_COLONNES,
-  dateLocale, estTest, contientLeon, texteArticles, decouperNom, texte, siteDe, numeroDe,
+  dateLocale, estTest, rembourse, contientLeon, texteArticles, decouperNom, texte, siteDe, numeroDe,
   ligneSession, ligneWC, suiviColis, b64url, jwt, jeton, sheets, lireCles, ecrire, ecrireSuivi, lignesASuivre,
   installer, rechercheFormule, idsOnglets,
   _reinitialiser: () => { jetonCache = null; },

@@ -202,6 +202,9 @@
     "api/stripe-webhook.js": {
       "maxDuration": 60
     },
+    "api/diag-commandes.js": {
+      "maxDuration": 60
+    },
     "api/magasins.js": {
       "maxDuration": 15
     },
