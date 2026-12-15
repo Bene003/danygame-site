@@ -14,7 +14,8 @@ const chitchats = require("./_chitchats.js");
 const dany = require("./_courriels.js");
 const pop = require("./_courriels_popndance.js");
 const boutique = require("./_recu_boutique.js");
-const { droit, net, courrielsWC } = require("./_demande_avis.js");
+const { fetchReessai, seul429 } = require("./_reessai.js");
+const { dejaDemandes, droit, net, courrielsWC } = require("./_demande_avis.js");
 
 const JOUR = 86400, NUMERO = /^(?:(?:NB|DG)-[A-Z0-9]{8}|WC-\d{3,6})$/;
 const EXCLUS = { "WC-4173": "test" };
@@ -84,28 +85,46 @@ async function exemples() {
   return { exemples: l.length };
 }
 
+// UNE seule tentative (W.brevo réessaie après une panne : un courriel déjà accepté partirait deux fois). On ne réessaie que
+// sur 429 : Brevo a refusé, rien n'est parti. Panne 5xx ou réseau : on ne sait pas, donc INCERTAIN et on s'arrête.
+async function envoyerUneFois(message) {
+  let r;
+  try {
+    r = await fetchReessai("https://api.brevo.com/v3/smtp/email", { method: "POST", body: JSON.stringify(message),
+      headers: { "api-key": String(process.env.BREVO_API_KEY || "").trim(), "Content-Type": "application/json", Accept: "application/json" } }, { essais: 3, limite: 8000, reessayer: seul429 });
+  } catch (e) { return "INCERTAIN : pas de réponse de Brevo"; }
+  if (r.ok) return "envoyé";
+  return r.status >= 500 ? "INCERTAIN : Brevo " + r.status : "pas envoyé : refusé par Brevo (" + r.status + ")";
+}
+
 async function envoiAvis({ numeros, envoyer, exemple }, maintenant = Math.floor(Date.now() / 1000)) {
   if (exemple === true) return exemples();
   const l = [...new Set((Array.isArray(numeros) ? numeros : []).map(String))];
   if (!l.length || l.length > 15 || l.some((n) => !NUMERO.test(n))) return { erreur: "1 à 15 numéros NB-, DG- ou WC-" };
   const vrai = envoyer === true, vus = new Set(), etats = {};
-  const [stripe, wc, envois] = [await ventes(maintenant), await courrielsWC(), await chitchats.listerEnvois("2026-11-01")];
+  let stripe, envois, deja;
+  try { [stripe, envois, deja] = [await ventes(maintenant), await chitchats.listerEnvois("2026-11-01"), await dejaDemandes()]; }
+  catch (e) { return { erreur: W.propre(e.message), rien_parti: true }; }                // avant tout envoi : on peut relancer
+  const wc = courrielsWC(envois);
   for (const n of l) {
+    let parti = false;
     try {
       const x = preparer(n, { stripe, wc, envois, maintenant });
       if (x.etat || !x.m) { etats[n] = x.etat || "rien à demander"; continue; }
       if (vus.has(x.courriel)) { etats[n] = "même personne"; continue; }
       vus.add(x.courriel);
-      const d = await droit(x.courriel);
+      const d = await droit(x.courriel, deja);
       if (d !== "oui") { etats[n] = d === "deja" ? "déjà demandé" : "STOP"; continue; }
       const nom = x.marque === "pop" ? "Pop’nDance" : "Dany Game Collection", exp = String(process.env.BREVO_EXPEDITEUR || "info@novabellax7.com").trim();
       if (!vrai) { etats[n] = "à envoyer (" + nom + " : " + x.quoi + ")"; continue; }
-      await W.brevo({ sender: { name: nom, email: exp }, to: [{ email: x.courriel }],
+      parti = true;
+      const r = await envoyerUneFois({ sender: { name: nom, email: exp }, to: [{ email: x.courriel }],
         replyTo: { email: x.marque === "pop" ? "info@novabellax7.com" : boutique.BOUTIQUE() || exp, name: nom },
         subject: x.m.sujet, htmlContent: x.m.html, textContent: x.m.texte, tags: ["avis", "avis-unique"] });
+      if (r !== "envoyé") { etats[n] = r; if (r.startsWith("INCERTAIN")) break; continue; }
       etats[n] = "envoyé (" + nom + " : " + x.quoi + ")";
       if (x.pi) await W.stripe("payment_intents/" + x.pi, { "metadata[avis_demande]": String(maintenant) }, "POST").catch(() => { etats[n] += ", marque Stripe manquante"; });
-    } catch (e) { etats[n] = "ERREUR, rien envoyé ou à vérifier"; }
+    } catch (e) { etats[n] = (parti ? "INCERTAIN : " : "pas envoyé : ") + W.propre(e.message); if (parti) break; }
   }
   return { essai: !vrai, etats };
 }

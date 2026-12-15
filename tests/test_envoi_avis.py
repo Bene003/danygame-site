@@ -20,32 +20,28 @@ VENTES = [v("AAAAAAA1", 8, "toby-1", "a@x.ca", boutique=""), v("AAAAAAA2", 8, "d
 VENTES.append(v("AAAAAAA9", 8, "toby-1", "en@x.ca", boutique=""))
 VENTES[-1]["metadata"]["langue"] = "en"
 ENVOIS = [{"id": "E1", "status": "delivered"}, {"id": "E2", "status": "in_transit"},
-          {"id": "E3", "status": "delivered", "order_id": "WC-4180", "to_name": "Zoe T", "description": "1 Dany Game Collection : 1 x RUNNER 100"},
-          {"id": "E4", "status": "delivered", "order_id": "WC-4178", "to_name": "Alex T", "description": "1 x Miss Cucaracha"},
-          {"id": "E6", "status": "delivered", "order_id": "WC-4177", "to_name": "Lou T", "description": "2 x RUNNER 100"},
-          {"id": "E5", "status": "delivered", "order_id": "WC-4190", "to_name": "Max T"}]
-WC = [{"email": c, "tag": '["dg-recu-wc","dg-recu-wc-%s"]' % n} for n, c in (("4180", "info@novabellax7.com"), ("4180", "wc@x.ca"), ("4178", "a@x.ca"), ("4190", "m@x.ca"), ("4196", "info@novabellax7.com"))]
-SUIVI = [{"email": "manuel@x.ca", "tags": ["dg-suivi-wc", "dg-suivi-wc-4177"]}]      # son reçu est parti à la main
+          {"id": "E3", "status": "delivered", "order_id": "WC-4180", "to_email": "wc@x.ca", "to_name": "Zoe T", "description": "1 Dany Game Collection : 1 x RUNNER 100"},
+          {"id": "E4", "status": "delivered", "order_id": "WC-4178", "to_email": "A@x.ca", "to_name": "Alex T", "description": "1 x Miss Cucaracha"},
+          {"id": "E6", "status": "delivered", "order_id": "WC-4177", "to_email": "manuel@x.ca", "to_name": "Lou T", "description": "2 x RUNNER 100"},
+          {"id": "E5", "status": "delivered", "order_id": "WC-4190", "to_email": "m@videotro.ca", "to_name": "Max T"}]
 TOUS = ["NB-AAAAAAA1", "DG-AAAAAAA2", "DG-AAAAAAA3", "NB-AAAAAAA4", "NB-AAAAAAA5", "NB-AAAAAAA6", "NB-AAAAAAA7", "NB-AAAAAAA8", "WC-4180", "WC-4178", "WC-4190", "WC-4177", "NB-ZZZZZZZZ", "NB-AAAAAAA9"]
 
 
-def appel(corps, auth="Bearer une-cle-assez-longue", panne=False):
+def appel(corps, auth="Bearer une-cle-assez-longue", panne=False, refus=0):
     faux = """function (url, o) { o = o || {}; url = String(url); var d = {}, st = 200, post = o.method === "POST";
       if (/api\\.stripe/.test(url) && post) MARQUES.push(url.split("/").pop());
       else if (/api\\.stripe/.test(url)) d = { data: %s, has_more: false };
       else if (/chitchats/.test(url)) d = %s;
-      else if (/smtp\\/email/.test(url)) ENVOIS.push(JSON.parse(o.body));
-      else if (/tags=dg-recu-wc/.test(url)) d = { events: %s };
-      else if (/tags=dg-suivi-wc/.test(url)) d = { events: %s };
-      else if (/tags=avis/.test(url)) { if (%s) st = 400; d = { events: /deja/.test(url) ? [{ event: "requests" }] : [] }; }
+      else if (/smtp\\/email/.test(url)) { ENVOIS.push(JSON.parse(o.body)); if (ENVOIS.length === 2 && %s) st = REFUS; }
+      else if (/tags=avis/.test(url)) { if (%s) st = 400; LUS++; d = { events: [{ event: "requests", email: "Deja@x.ca" }] }; }
       else if (/contacts\\/stop/.test(url)) d = { emailBlacklisted: true };
       else st = 404;
       return Promise.resolve({ ok: st < 300, status: st, headers: { get: function () { return null; } }, json: function () { return Promise.resolve(d); }, text: function () { return Promise.resolve(JSON.stringify(d)); } }); }""" % (
-        json.dumps(VENTES), json.dumps(ENVOIS), json.dumps(WC), json.dumps(SUIVI), json.dumps(panne))
-    return js("""Date.now = function () { return %d; }; var MARQUES = [], ENVOIS = [], res = faux_res();
+        json.dumps(VENTES), json.dumps(ENVOIS), json.dumps(refus), json.dumps(panne))
+    return js("""Date.now = function () { return %d; }; var LUS = 0, REFUS = %d, MARQUES = [], ENVOIS = [], res = faux_res();
 var r = attendre(require("./wc-commandes.js")({ method: "POST", headers: { authorization: %s }, body: %s }, res));
-print(JSON.stringify({ statut: res.statut, corps: res.corps, e: r.e || null, marques: MARQUES, envois: ENVOIS.map(function (m) { return { a: m.to[0].email, de: m.sender.name, s: m.subject, t: m.textContent, tags: m.tags }; }) }))""" % (
-        T * 1000, json.dumps(auth), json.dumps(corps)), dict(ENV, STRIPE_SECRET_KEY="sk_x", BREVO_EXPEDITEUR="info@x.ca"), fetch=faux, remplacer={"_reessai.js": REESSAI})
+print(JSON.stringify({ statut: res.statut, corps: res.corps, e: r.e || null, marques: MARQUES, lus: LUS, envois: ENVOIS.map(function (m) { return { a: m.to[0].email, de: m.sender.name, s: m.subject, t: m.textContent, tags: m.tags }; }) }))""" % (
+        T * 1000, refus, json.dumps(auth), json.dumps(corps)), dict(ENV, STRIPE_SECRET_KEY="sk_x", BREVO_EXPEDITEUR="info@x.ca"), fetch=faux, remplacer={"_reessai.js": REESSAI})
 
 
 class EnvoiUnique(unittest.TestCase):
@@ -82,6 +78,23 @@ class EnvoiUnique(unittest.TestCase):
     def test_brevo_en_panne_rien_ne_part(self):
         r = appel({"action": "avis", "numeros": TOUS, "envoyer": True}, panne=True)
         self.assertEqual((r["envois"], r["marques"]), ([], []))
+        self.assertEqual(r["corps"], {"erreur": "Brevo 400 (historique des courriels)", "rien_parti": True})
+
+    def test_une_seule_lecture_de_l_historique(self):
+        """15/12, l'essai réel : Brevo n'accepte que 5 lectures par minute, et on en faisait une par cliente."""
+        self.assertEqual(appel({"action": "avis", "numeros": TOUS})["lus"], 1)
+
+    def test_panne_au_milieu_jamais_deux_fois(self):
+        # 2e envoi : Brevo tombe (503). On ne sait pas s'il est parti : aucune nouvelle tentative, et on s'arrête là.
+        r = appel({"action": "avis", "numeros": TOUS, "envoyer": True}, refus=503)
+        self.assertEqual([e["a"] for e in r["envois"]], ["a@x.ca", "b@x.ca"])
+        self.assertEqual(r["corps"]["etats"], {"NB-AAAAAAA1": "envoyé (Pop’nDance : toby)", "DG-AAAAAAA2": "INCERTAIN : Brevo 503"})
+        self.assertEqual(r["marques"], ["pi_AAAAAAA1"])
+        # refus net (400) : sûrement pas parti, on le dit et on continue
+        r = appel({"action": "avis", "numeros": TOUS, "envoyer": True}, refus=400)
+        self.assertEqual(r["corps"]["etats"]["DG-AAAAAAA2"], "pas envoyé : refusé par Brevo (400)")
+        self.assertEqual(len(r["envois"]), 6)
+        self.assertNotIn("pi_AAAAAAA2", r["marques"])
 
     def test_protege_et_borne(self):
         self.assertEqual(appel({"action": "avis", "numeros": TOUS}, auth="Bearer mauvaise-cle-longue")["statut"], 401)

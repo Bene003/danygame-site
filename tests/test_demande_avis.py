@@ -66,8 +66,7 @@ VENTES = [vente("a", 6, "dragonsdeal-1.runner-100-2", "A@x.ca", "E1"), vente("a2
           vente("test", 8, "dragonsdeal-1", "t@x.ca", "E1", nom="Daniel Dube"), vente("remb", 8, "dragonsdeal-1", "r@x.ca", "E1", latest_charge={"refunded": True}),
           vente("fait", 8, "dragonsdeal-1", "f@x.ca", metadata={"chitchats": "E1", "avis_demande": "1"}),
           vente("stop", 8, "dragonsdeal-1", "stop@x.ca", "E1"), vente("deja", 8, "dragonsdeal-1", "deja@x.ca", "E1")]
-ENVOIS = [{"id": "E1", "status": "delivered"}, {"id": "E2", "status": "in_transit"}, {"id": "E3", "status": "delivered", "order_id": "WC-4180"}, {"id": "E4", "status": "ready", "order_id": "WC-4181"}]
-WC = [{"email": "info@novabellax7.com", "tag": '["dg-recu-wc","dg-recu-wc-4180"]'}, {"email": "wc@x.ca", "tag": '["dg-recu-wc","dg-recu-wc-4180"]'}, {"email": "wc2@x.ca", "tag": '["dg-recu-wc","dg-recu-wc-4181"]'}]
+ENVOIS = [{"id": "E1", "status": "delivered"}, {"id": "E2", "status": "in_transit"}, {"id": "E3", "status": "delivered", "order_id": "WC-4180", "to_email": "WC@x.ca"}, {"id": "E4", "status": "ready", "order_id": "WC-4181", "to_email": "wc2@x.ca"}]
 
 
 def robot(allume=True, panne=False):
@@ -76,16 +75,14 @@ def robot(allume=True, panne=False):
       else if (/api\\.stripe/.test(url)) d = { data: %s, has_more: false };
       else if (/chitchats/.test(url)) d = %s;
       else if (/smtp\\/email/.test(url)) ENVOIS.push(JSON.parse(o.body));
-      else if (/tags=dg-suivi-wc/.test(url)) d = { events: [] };
-      else if (/tags=dg-recu-wc/.test(url)) d = { events: %s };
-      else if (/tags=avis/.test(url)) { if (%s) st = 400; d = { events: /deja/.test(url) ? [{ event: "requests" }] : [] }; }
+      else if (/tags=avis/.test(url)) { if (%s) st = 400; LUS++; d = { events: [{ event: "requests", email: "Deja@x.ca" }] }; }
       else if (/contacts\\/stop/.test(url)) d = { emailBlacklisted: true };
       else st = 404;
       return Promise.resolve({ ok: st < 300, status: st, headers: { get: function () { return null; } }, json: function () { return Promise.resolve(d); }, text: function () { return Promise.resolve(JSON.stringify(d)); } }); }""" % (
-        json.dumps(VENTES), json.dumps(ENVOIS), json.dumps(WC), json.dumps(panne))
+        json.dumps(VENTES), json.dumps(ENVOIS), json.dumps(panne))
     cfg = lire("api/_config.js").replace("AVIS_ACTIF: false", "AVIS_ACTIF: true") if allume else lire("api/_config.js")
-    return js("""var N = 0, MARQUES = [], ENVOIS = []; var r = attendre(require("./_demande_avis.js").demandesAvis(%d));
-print(JSON.stringify({ bilan: r.v, e: r.e || null, appels: N, marques: MARQUES, envois: ENVOIS.map(function (m) { return { a: m.to[0].email, t: m.textContent, s: m.subject, tags: m.tags }; }) }))""" % T,
+    return js("""var N = 0, LUS = 0, MARQUES = [], ENVOIS = []; var r = attendre(require("./_demande_avis.js").demandesAvis(%d));
+print(JSON.stringify({ bilan: r.v, e: r.e || null, appels: N, lus: LUS, marques: MARQUES, envois: ENVOIS.map(function (m) { return { a: m.to[0].email, t: m.textContent, s: m.subject, tags: m.tags }; }) }))""" % T,
               dict(ENV, STRIPE_SECRET_KEY="sk_x", BREVO_EXPEDITEUR="info@x.ca"), fetch=faux, remplacer={"_reessai.js": REESSAI, "_config.js": cfg})
 
 
@@ -101,6 +98,7 @@ class Robot(unittest.TestCase):
         self.assertEqual(r["envois"][2]["s"], "Votre avis sur votre jeu ?")
         self.assertNotIn("jeu=", r["envois"][2]["t"])
         self.assertIn("avis", r["envois"][0]["tags"])
+        self.assertEqual(r["lus"], 1)                                            # Brevo : 5 lectures par minute au plus
 
     def test_brevo_en_panne_rien_ne_part(self):
         r = robot(panne=True)

@@ -3,7 +3,7 @@
 //   - commandes payées il y a 5 à 45 jours, dès que le colis est livré (Chit Chats) ; jamais confirmé livré : 30 jours
 //     après l'achat, avec un texte qui ne dit pas « livré » ;
 //   - une commande avec une peluche est laissée au robot de Pop’nDance (il lit aussi les ventes d'ici) ;
-//   - l'ancienne boutique WooCommerce : les reçus « dg-recu-wc-<n°> », seulement quand le colis « WC-<n°> » est livré ;
+//   - l'ancienne boutique WooCommerce : seulement quand le colis « WC-<n°> » est livré ;
 //   - UNE demande par personne pour les deux sites (étiquette Brevo « avis »), jamais après un STOP noté dans Brevo, ni pour
 //     un test ou une commande remboursée. Si Brevo ne répond pas, rien ne part : on réessaie le lendemain.
 const W = require("./stripe-webhook.js");
@@ -19,27 +19,29 @@ const net = (c) => String(c || "").trim().toLowerCase();
 const lireBrevo = (chemin) => fetchReessai("https://api.brevo.com/v3/" + chemin,
   { headers: { "api-key": String(process.env.BREVO_API_KEY || "").trim(), Accept: "application/json" } }, { essais: 2, limite: 8000 });
 
-async function droit(courriel) {
-  const r = await lireBrevo("smtp/statistics/events?limit=5&days=90&tags=avis&email=" + encodeURIComponent(courriel));
-  if (!r.ok) throw new Error("Brevo " + r.status);
-  if ((((await r.json()) || {}).events || []).length) return "deja";
+// Toutes les personnes déjà sollicitées depuis 90 jours, en UNE lecture. Brevo n'accepte que 5 lectures de cet historique
+// par MINUTE (developers.brevo.com/docs/api-limits) : une lecture par cliente bloquait l'essai du 15/12 après 3 clientes.
+async function dejaDemandes() {
+  const r = await lireBrevo("smtp/statistics/events?limit=2500&days=90&tags=avis");
+  if (!r.ok) throw new Error("Brevo " + r.status + " (historique des courriels)");
+  const l = ((await r.json()) || {}).events || [];
+  if (l.length >= 2500) throw new Error("historique Brevo trop long : lecture incomplète");
+  return new Set(l.map((e) => net(e.email)));
+}
+async function droit(courriel, deja) {
+  if (deja.has(courriel)) return "deja";
   const c = await lireBrevo("contacts/" + encodeURIComponent(courriel));
   if (c.status === 404) return "oui";
-  if (!c.ok) throw new Error("Brevo " + c.status);
+  if (!c.ok) throw new Error("Brevo " + c.status + " (contact)");
   return ((await c.json()) || {}).emailBlacklisted ? "stop" : "oui";
 }
 
-// Le courriel de chaque commande WC : d'abord celui du SUIVI (envoyé à la cliente seule ; seul repère pour 4177, dont le reçu
-// est parti à la main), sinon celui du reçu. Jamais une adresse de la boutique (elle reçoit des copies des reçus).
-async function courrielsWC() {
-  const par = {}, anous = new Set([...boutique.BOUTIQUES(), process.env.BREVO_EXPEDITEUR, "info@novabellax7.com"].map(net).filter(Boolean));
-  for (const genre of ["dg-suivi-wc", "dg-recu-wc"]) {
-    const r = await lireBrevo("smtp/statistics/events?limit=2500&days=90&event=requests&tags=" + genre);
-    if (!r.ok) throw new Error("Brevo " + r.status);
-    for (const e of ((await r.json()) || {}).events || []) {
-      const t = new RegExp(genre + "-(\\d{3,6})(?!\\d)").exec(JSON.stringify([e.tags || "", e.tag || ""])), c = net(e.email);
-      if (t && c && !anous.has(c) && !par["WC-" + t[1]]) par["WC-" + t[1]] = c;
-    }
+// Le courriel de chaque commande de l'ancienne boutique : celui de son colis Chit Chats (aucune lecture Brevo).
+function courrielsWC(envois) {
+  const par = {};
+  for (const e of envois) {
+    const m = /^(?:WC-)?(\d{3,6})$/.exec(String(e.order_id || "").trim()), c = net(e.to_email || e.email);
+    if (m && c) par["WC-" + m[1]] = c;
   }
   return par;
 }
@@ -73,7 +75,7 @@ async function demandesAvis(maintenant = Math.floor(Date.now() / 1000)) {
     const articles = panier.split(".").map((x) => ({ id: x.slice(0, x.lastIndexOf("-")) })).filter((a) => a.id);
     aFaire.push({ courriel: net(det.email), pi: pi.id, m: { prenom: String(det.name || "").trim().split(/\s+/)[0] || "", articles, livre: ok } });
   }
-  const wc = await courrielsWC();
+  const wc = courrielsWC(envois), deja = await dejaDemandes();
   for (const n of Object.keys(wc)) {
     if (n === "WC-4173") continue;                                                         // 4173 : un test de Daniel
     if (!envois.some((x) => livre(x) && "WC-" + String(x.order_id || "").trim().replace(/^WC-/, "") === n)) { bilan.pas_livrees++; continue; }
@@ -84,7 +86,7 @@ async function demandesAvis(maintenant = Math.floor(Date.now() / 1000)) {
     if (vus.has(x.courriel)) { bilan.deja++; continue; }
     vus.add(x.courriel);
     try {
-      const d = await droit(x.courriel);
+      const d = await droit(x.courriel, deja);
       if (d !== "oui") { bilan[d]++; continue; }
       const c = courriels.avis(Object.assign({ site: SITE, stop: boutique.BOUTIQUE() || process.env.BREVO_EXPEDITEUR }, x.m));
       if (!c) continue;
@@ -99,4 +101,4 @@ async function demandesAvis(maintenant = Math.floor(Date.now() / 1000)) {
   return bilan;
 }
 
-module.exports = { demandesAvis, droit, net, courrielsWC };
+module.exports = { demandesAvis, dejaDemandes, droit, net, courrielsWC };
