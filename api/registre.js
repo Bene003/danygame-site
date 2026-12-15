@@ -1,6 +1,6 @@
 // /api/registre : le REGISTRE DES COMMANDES (Google Sheet), Sara, 08/12/2026. Voir api/_registre.js.
 // PROTÉGÉ : « Authorization: Bearer <REGISTRE_CLE> » (les webhooks des 2 sites, le script local) ; le cron quotidien de
-// Vercel envoie « Bearer <CRON_SECRET> » (action suivi seulement). Sans la bonne clé : 404 (la route « n'existe pas »).
+// Vercel envoie « Bearer <CRON_SECRET> » (actions suivi et avis seulement). Sans la bonne clé : 404 (la route « n'existe pas »).
 // La route ne fait JAMAIS confiance aux données d'une vente envoyées : pour « ajouter » elle ne reçoit qu'un session_id
 // et relit tout chez Stripe. Seule « importer_wc » reçoit des lignes (les 25 commandes WooCommerce du CSV, clés WC-<n°>).
 // Les réponses ne contiennent AUCUNE donnée personnelle : des clés, des numéros DG-/NB-/WC- et des compteurs.
@@ -9,6 +9,7 @@
 //   POST { action: "installer" }             crée / remet les onglets, l'en-tête, les filtres, les couleurs
 //   POST { action: "remplir", apres? }       le passé depuis le 04/12 : UNE page Stripe (100 sessions) par appel
 //   POST { action: "importer_wc", commandes } les commandes WooCommerce (25 au plus par appel)
+//   GET|POST action=avis                     cron : les demandes d'avis des jeux (éteint : AVIS_ACTIF, _config.js)
 //   GET|POST action=suivi                    cron : les 3 derniers jours resynchronisés + le suivi Chit Chats
 const crypto = require("crypto");
 const R = require("./_registre.js");
@@ -35,7 +36,7 @@ function autorise(req, action) {
   const recue = cleRecue(req);
   const registre = String(process.env.REGISTRE_CLE || "").trim();
   const cron = String(process.env.CRON_SECRET || "").trim();
-  return (registre.length >= 24 && egal(recue, registre)) || (action === "suivi" && cron.length >= 16 && egal(recue, cron));
+  return (registre.length >= 24 && egal(recue, registre)) || (["suivi", "avis"].includes(action) && cron.length >= 16 && egal(recue, cron));
 }
 
 async function stripe(chemin, params) {
@@ -143,6 +144,7 @@ module.exports = async (req, res) => {
     if (action === "remplir") return res.json(await remplir(corps.apres));
     if (action === "importer_wc") return res.json(await importerWC(corps.commandes));
     if (action === "suivi") return res.json(await suivi(maintenant));
+    if (action === "avis") return res.json(await require("./_demande_avis.js").demandesAvis(maintenant));
     return res.status(400).json({ erreur: "action inconnue" });
   } catch (e) {
     // jamais de donnée personnelle ni de clé dans la réponse : le message d'erreur est nettoyé

@@ -43,5 +43,9 @@ module.exports = {
     peluche: { haut_cm: 13, cote_cm: 9, marge_cm: 2, par_rangee: 3 },   // la boîte des peluches de Pop’nDance
   },
 
+  // 15/12 : les demandes d'avis pour les jeux (api/_demande_avis.js). false = RIEN ne part. À allumer seulement après le
+  // oui de l'utilisateur sur le courriel, et quand Magivie accepte les avis des 4 jeux.
+  AVIS_ACTIF: false,
+
   MAX_PAR_JEU: 10,
 };

@@ -158,6 +158,12 @@
       "permanent": true
     }
   ],
+  "rewrites": [
+    {
+      "source": "/api/avis",
+      "destination": "https://magivie-studio.onrender.com/enfant/api/avis"
+    }
+  ],
   "headers": [
     {
       "source": "/(img|media|fonts|fichiers)/(.*)",
@@ -205,6 +211,9 @@
     "api/diag-commandes.js": {
       "maxDuration": 60
     },
+    "api/wc-commandes.js": {
+      "maxDuration": 60
+    },
     "api/magasins.js": {
       "maxDuration": 15
     },
@@ -216,6 +225,10 @@
     {
       "path": "/api/registre?action=suivi",
       "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/registre?action=avis",
+      "schedule": "30 15 * * *"
     }
   ]
 }

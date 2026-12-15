@@ -232,6 +232,11 @@ module.exports = async (req, res) => {
     try { return res.json(await etiquetteDe(String(b.nom || "").slice(0, 80))); }
     catch (e) { console.error("wc-commandes: étiquette", W.propre(e.message)); return res.status(500).json({ erreur: W.propre(e.message) }); }
   }
+  // 15/12 : l'envoi unique des demandes d'avis (ESSAI sans « envoyer: true »). Voir _envoi_avis.js.
+  if (b.action === "avis") {
+    try { return res.json(await require("./_envoi_avis.js").envoiAvis(b)); }
+    catch (e) { console.error("wc-commandes: avis", W.propre(e.message)); return res.status(500).json({ erreur: W.propre(e.message) }); }
+  }
   const l = lireCommande(b);
   if (l.erreur) return res.status(l.exclue ? 409 : 400).json({ erreur: l.erreur, calcule: l.calcule, paye: l.paye });
   const n = l.c.numero;

@@ -466,6 +466,27 @@ def suivi_commande():
     ecrire("suivi/index.html", page("/suivi/", "Suivre ma commande", "Suivez votre commande Dany Game Collection.", corps, index=False, scripts=("commande.js",)))
 
 
+def avis():
+    """15/12 (l'utilisateur) : « Votre avis », la page du courriel de demande d'avis (?jeu=dragonsdeal&note=4). L'avis attend
+    l'approbation de l'équipe dans Magivie, comme ceux de Pop’nDance (/api/avis, voir vercel.json)."""
+    choix = "".join(f'<option value="{p["slug"]}">{E(p["nom"])}</option>' for p in C.PRODUITS)
+    etoiles = "".join(f'<button type="button" data-note="{k}" aria-pressed="false" aria-label="{k} sur 5">★</button>' for k in range(1, 6))
+    corps = f"""<section class="w etroit titre-page"><h1>Votre avis</h1><p>Dites-nous ce que vous pensez de votre jeu, en bien ou en moins bien.</p></section>
+<section class="w etroit">
+  <form class="form" data-avis>
+    <label>Votre jeu<select name="jeu">{choix}</select></label>
+    <fieldset class="etoiles"><legend>Votre note</legend>{etoiles}</fieldset>
+    <label>Votre avis<textarea name="texte" rows="5" required minlength="4" maxlength="600"></textarea></label>
+    <label>Votre prénom (facultatif)<input name="prenom" autocomplete="given-name" maxlength="40"></label>
+    <label class="pot" aria-hidden="true">Ne pas remplir<input name="site" tabindex="-1" autocomplete="off"></label>
+    <p>Notre équipe lit chaque avis avant de le publier.</p>
+    <button class="btn" type="submit">Envoyer mon avis</button>
+    <p class="etat" role="status"></p>
+  </form>
+</section>"""
+    ecrire("avis/index.html", page("/avis/", "Votre avis", "Donnez votre avis sur votre jeu Dany Game Collection.", corps, index=False, scripts=("avis.js",)))
+
+
 def erreur404():
     corps = """<section class="w etroit titre-page"><h1>Oups, cette page n’existe pas</h1>
 <p>Elle a peut-être changé d’adresse. Nos jeux sont toujours là :</p><p><a class="btn" href="/shop/">Voir la boutique</a></p></section>"""
@@ -508,5 +529,5 @@ def plan_du_site():
 
 if __name__ == "__main__":
     accueil(); boutique(); [produit(p) for p in C.PRODUITS]; [videos(k, v) for k, v in C.VIDEOS.items()]
-    faq(); contact(); magasins(); legal(); panier_et_merci(); suivi_commande(); erreur404(); catalogue_js(); plan_du_site()
+    faq(); contact(); magasins(); legal(); panier_et_merci(); suivi_commande(); avis(); erreur404(); catalogue_js(); plan_du_site()
     print("ok")
