@@ -91,13 +91,17 @@ class TestPartage(unittest.TestCase):
 
 class TestDeuxRecus(unittest.TestCase):
     def recus(self, c, separes=True):
-        return js("""var P = require("./_partage.js"), R = require("./_recu.js"), N = require("./_recu_popndance.js"), B = require("./_recu_boutique.js");
-var c = %s, colis = B.aExpedier(c.articles);
-print(JSON.stringify(P.partager(c).map(function (x) {
+        return js("""var P = require("./_partage.js"), R = require("./_recu.js"), N = require("./_recu_popndance.js"), T = require("./_ticket.js");
+var c = %s, parts = P.partager(c), porteur = parts.filter(function (x) { return x.marque !== "popndance"; })[0] || parts[0];
+var genre = function (x) { return { qte: x.qte, nom: x.nom, genre: /^peluche-/.test(String(x.id || "")) ? "peluche" : "jeu" }; };
+print(JSON.stringify(parts.map(function (x) {
   var recu = x.marque === "popndance"
     ? N.construire({ commande: x.commande, lang: "fr", site: "https://www.popndance.com", entreprise: %s, lienSuivi: "https://danygamecollection.com/suivi/?s=cs_test_abcd1234", note: x.autre ? "Livrée dans le même colis que ta commande Dany Game " + x.autre + "." : null })
     : R.construire({ commande: x.commande, site: "https://danygamecollection.com", entreprise: %s, note: x.autre ? "Vos peluches Pop’nDance (commande " + x.autre + ") arrivent dans le même colis ; leur reçu suit dans un courriel séparé." : null });
-  var b = B.recuBoutique({ commande: x.commande, recu: recu, quand: 1796400000, memeColis: x.autre, colisComplet: x.autre ? colis : null });
+  // comme le webhook (21/12) : le ticket du porteur liste tout le colis, l'autre dit « même colis »
+  var b = T.ticket({ boutique: x.marque === "popndance" ? "popndance" : "danygame", commande: x.commande, telephone: c.telephone, recu: recu, quand: 1796400000,
+    colis: (x === porteur && x.autre ? c.articles : x.commande.articles).map(genre),
+    etiquette: x === porteur ? null : { texte: "Même colis que " + x.autre + " : ne fais PAS un 2e colis." } });
   return { marque: x.marque, recu: recu, b: b };
 })))""" % (json.dumps(c, ensure_ascii=False), ENT, ENT), remplacer=SEPARES if separes else None)
 
@@ -117,13 +121,14 @@ print(JSON.stringify(P.partager(c).map(function (x) {
 
     def test_recus_boutique(self):
         d, p = self.recus(commande([dict(JEU, qte=2, total=3790), TOBY]))
-        self.assertEqual(d["b"]["sujet"], "📦 À expédier · commande DG-ABCD1234 · 2 jeux · même colis que NB-ABCD1234")
-        self.assertEqual(p["b"]["sujet"], "📦 À expédier · commande NB-ABCD1234 · 1 peluche Pop’nDance · même colis que DG-ABCD1234")
+        self.assertTrue(d["b"]["sujet"].startswith("🧾 DG-ABCD1234 · Dany Game · 2 jeux + 1 peluche · "))   # le colis entier
+        self.assertTrue(p["b"]["sujet"].startswith("🧾 NB-ABCD1234 · Pop’nDance · 1 peluche · "))
+        self.assertIn("Même colis que DG-ABCD1234 : ne fais PAS un 2e colis.", p["b"]["texte"])
         for x in (d, p):
-            self.assertIn("colis complet : 2 jeux + 1 peluche Pop’nDance", x["b"]["texte"])
             self.assertIn("Tél. 514-555-0000", x["b"]["texte"])
             self.assertIn("Laval (QC) H7A 1A1", x["b"]["texte"])
-        self.assertIn("[ ] 1 × Peluche Toby (peluche Pop’nDance)", p["b"]["texte"])
+        self.assertIn("[ ] 1 × Peluche Toby", d["b"]["texte"])
+        self.assertIn("[ ] 2 × Dragons Deal (jeu)", d["b"]["texte"])
 
     def test_un_seul_recu_sans_mention(self):
         (d,) = self.recus(commande([JEU], livraison=399))
@@ -160,10 +165,10 @@ class TestRecuUnique(TestDeuxRecus):
         self.assertNotIn("courriel séparé", t)
         self.assertIn("Peluche Pop’nDance", d["recu"]["html"])             # la ligne de la peluche est nommée comme telle
         b = d["b"]["texte"]
-        self.assertEqual(d["b"]["sujet"], "📦 À expédier · commande DG-ABCD1234 · 2 jeux + 1 peluche Pop’nDance")
-        self.assertIn("[ ] 2 × Dragons Deal", b)
-        self.assertIn("[ ] 1 × Peluche Toby (peluche Pop’nDance)", b)
-        self.assertNotIn("même colis que", b)
+        self.assertEqual(d["b"]["sujet"], "🧾 DG-ABCD1234 · Dany Game · 2 jeux + 1 peluche · 66,55 $")   # 21/12 : le ticket
+        self.assertIn("[ ] 2 × Dragons Deal (jeu)", b)
+        self.assertIn("[ ] 1 × Peluche Toby", b)
+        self.assertNotIn("même colis que", b.lower())
 
 
 if __name__ == "__main__":
