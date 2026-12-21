@@ -154,6 +154,24 @@ class TestTicketRate(unittest.TestCase):
         self.assertEqual(brevo[0]["to"], [{"email": "info@novabellax7.com"}])
 
 
+class TestMixteUnSeulTicket(unittest.TestCase):
+    """21/12 (Lucas, 1659) : même si les reçus se séparent un jour (RECUS_SEPARES), une commande mixte = UN ticket."""
+    def test_reçus_separes_un_seul_ticket(self):
+        partage = lire("api/_partage.js").replace("const RECUS_SEPARES = false;", "const RECUS_SEPARES = true;")
+        r = js("""var x = attendre(require("./stripe-webhook.js").traiter("cs_live_abcdefgh12345678"));
+print(JSON.stringify({ r: x.v || null, e: x.e || null, appels: APPELS }))""", dict(ENV, REGISTRE_CLE="r"), fetch=faux(),
+               remplacer={"_reessai.js": REESSAI, "_partage.js": partage})
+        self.assertIsNone(r["e"])
+        brevo = [json.loads(a["corps"]) for a in envois(r, "api.brevo.com")]
+        tickets = [b for b in brevo if "dg-ticket" in b["tags"] or "dg-ticket-nb" in b["tags"]]
+        self.assertEqual(len(tickets), 1, [b["subject"] for b in tickets])
+        self.assertTrue(tickets[0]["subject"].startswith("🧾 DG-12345678 · Dany Game · 1 jeu + 1 peluche"))
+        self.assertEqual(len([b for b in brevo if b["tags"][0] in ("dg-recu", "dg-recu-nb")]), 2)   # les 2 reçus clients, eux
+        marques = " ".join(a["corps"] for a in envois(r, "payment_intents/pi_1"))
+        self.assertIn("metadata%5Brecu_boutique_nb%5D", marques)              # la part peluches est marquée faite
+        self.assertEqual(len([a for a in r["appels"] if "/api/registre" in a["url"]]), 1)
+
+
 class TestBoutiques(unittest.TestCase):
     def test_info_seulement_quoi_que_dise_la_variable(self):
         """21/12 (décision de l'utilisateur) : tout à info@, la variable COURRIEL_BOUTIQUE n'est plus lue."""

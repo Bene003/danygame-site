@@ -235,14 +235,19 @@ async function traiter(sessionId, options) {
       }
       // 1 bis) Nous : le TICKET (= bon d'expédition + copie du reçu), à info@, une seule fois. Un échec ne bloque rien
       // d'autre ; il fait répondre 500 à la fin (Stripe renvoie, la marque « recu_boutique » évite tout doublon).
-      if (!fait["recu_boutique" + k]) {
+      if (!fait["recu_boutique" + k] && part !== porteur) {
+        // 21/12 (Lucas, 1659) : commande mixte = UN SEUL ticket, celui du porteur, qui liste tout le colis. L'autre part
+        // ne s'envoie pas : sa marque est seulement posée (le registre, lui, inscrit toute la commande plus bas).
+        await noter("recu_boutique" + k, Math.floor(Date.now() / 1000));
+        etapes.push("ticket : " + part.commande.numero + " est dans le ticket " + porteur.commande.numero);
+      } else if (!fait["recu_boutique" + k]) {
         try {
           const avecEtiquette = part === porteur;                  // l'étiquette du colis va avec le bon qui porte le colis
           const genre = (x) => ({ qte: x.qte, nom: x.nom, genre: /^peluche-/.test(String(x.id || "")) ? "peluche" : "jeu" });
-          const tout = avecEtiquette && part.autre ? c.articles : part.commande.articles;   // le porteur liste tout le colis
+          const tout = part.autre ? c.articles : part.commande.articles;   // le porteur liste tout le colis
           const b = T.ticket({ boutique: pop ? "popndance" : "danygame", commande: part.commande, colis: tout.map(genre),
             telephone: c.telephone, paiement: pi && pi.id,
-            etiquette: avecEtiquette ? etiquette : { texte: "Même colis que " + part.autre + " : ne fais PAS un 2e colis." } });
+            etiquette });
           const message = { sender: { name: nom + " · commandes", email: expediteur }, to: [{ email: T.INTERNE }],
             subject: b.sujet, htmlContent: b.html, textContent: b.texte, tags: [pop ? "dg-ticket-nb" : "dg-ticket"] };
           if (avecEtiquette && pieceJointe) {

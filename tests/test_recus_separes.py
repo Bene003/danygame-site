@@ -98,10 +98,9 @@ print(JSON.stringify(parts.map(function (x) {
   var recu = x.marque === "popndance"
     ? N.construire({ commande: x.commande, lang: "fr", site: "https://www.popndance.com", entreprise: %s, lienSuivi: "https://danygamecollection.com/suivi/?s=cs_test_abcd1234", note: x.autre ? "Livrée dans le même colis que ta commande Dany Game " + x.autre + "." : null })
     : R.construire({ commande: x.commande, site: "https://danygamecollection.com", entreprise: %s, note: x.autre ? "Vos peluches Pop’nDance (commande " + x.autre + ") arrivent dans le même colis ; leur reçu suit dans un courriel séparé." : null });
-  // comme le webhook (21/12) : le ticket du porteur liste tout le colis, l'autre dit « même colis »
-  var b = T.ticket({ boutique: x.marque === "popndance" ? "popndance" : "danygame", commande: x.commande, telephone: c.telephone, recu: recu, quand: 1796400000,
-    colis: (x === porteur && x.autre ? c.articles : x.commande.articles).map(genre),
-    etiquette: x === porteur ? null : { texte: "Même colis que " + x.autre + " : ne fais PAS un 2e colis." } });
+  // comme le webhook (21/12, Lucas 1659) : UN SEUL ticket, celui du porteur, qui liste tout le colis
+  var b = x !== porteur ? null : T.ticket({ boutique: x.marque === "popndance" ? "popndance" : "danygame", commande: x.commande, telephone: c.telephone,
+    colis: (x.autre ? c.articles : x.commande.articles).map(genre) });
   return { marque: x.marque, recu: recu, b: b };
 })))""" % (json.dumps(c, ensure_ascii=False), ENT, ENT), remplacer=SEPARES if separes else None)
 
@@ -121,12 +120,11 @@ print(JSON.stringify(parts.map(function (x) {
 
     def test_recus_boutique(self):
         d, p = self.recus(commande([dict(JEU, qte=2, total=3790), TOBY]))
+        self.assertEqual([x["b"]["sujet"][:40] for x in (d, p) if x["b"]], ["🧾 DG-ABCD1234 · Dany Game · 2 jeux + 1 p"])   # UN ticket
         self.assertTrue(d["b"]["sujet"].startswith("🧾 DG-ABCD1234 · Dany Game · 2 jeux + 1 peluche · "))   # le colis entier
-        self.assertTrue(p["b"]["sujet"].startswith("🧾 NB-ABCD1234 · Pop’nDance · 1 peluche · "))
-        self.assertIn("Même colis que DG-ABCD1234 : ne fais PAS un 2e colis.", p["b"]["texte"])
-        for x in (d, p):
-            self.assertIn("Tél. 514-555-0000", x["b"]["texte"])
-            self.assertIn("Laval (QC) H7A 1A1", x["b"]["texte"])
+        self.assertIsNone(p["b"])
+        self.assertIn("Tél. 514-555-0000", d["b"]["texte"])
+        self.assertIn("Laval (QC) H7A 1A1", d["b"]["texte"])
         self.assertIn("[ ] 1 × Peluche Toby", d["b"]["texte"])
         self.assertIn("[ ] 2 × Dragons Deal (jeu)", d["b"]["texte"])
 
