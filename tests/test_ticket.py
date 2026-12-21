@@ -10,7 +10,7 @@ import unittest
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 JSC = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc"
-EMPREINTE = "f0c87138810f9ee63e18f36d7c63269a74392f0d769062dda2dbef384b52c998"
+EMPREINTE = "4a1f4dad0ae107cb25438370d47950f41c27cbab9197872d03dea37802aebeb3"
 
 COMMANDE = {
     "numero": "NB-AB12CD34", "date": 1796400000, "courriel": "alex@exemple.ca", "nom": "Alex <Exemple>",
@@ -32,9 +32,9 @@ def js(code):
 
 
 def ticket(**extra):
-    args = dict(boutique="popndance", commande=COMMANDE, colis=COLIS, telephone="514 555-0000", langue="en", quand=1796400000,
-                etiquette={"texte": "✅ Étiquette jointe", "pdf": "https://chitchats.com/l.pdf"}, paiement="pi_123",
-                recuStripe="https://pay.stripe.com/receipts/abc", recu={"texte": "RECU CLIENT", "html": "<html><body><p>RECU</p></body></html>"})
+    args = dict(boutique="popndance", commande=COMMANDE, colis=COLIS, telephone="514 555-0000",
+                etiquette={"texte": "✅ Étiquette jointe", "pdf": "https://chitchats.com/l.pdf", "lien": "https://chitchats.com/s/1"},
+                paiement="pi_123")
     args.update(extra)
     return js("print(JSON.stringify(T.ticket(%s)));" % json.dumps(args))
 
@@ -61,29 +61,33 @@ class Ticket(unittest.TestCase):
 
     def test_contenu_dans_l_ordre(self):
         t = ticket()["texte"]
-        ordre = ["TICKET NB-AB12CD34 · Pop’nDance", "client en anglais", "À METTRE DANS LE COLIS :", "[ ] 1 × Toby",
+        ordre = ["🧾 NB-AB12CD34 · Pop’nDance · 1 jeu + 3 peluches · 85,05 $", "À METTRE DANS LE COLIS :", "[ ] 1 × Toby",
                  "[ ] 1 × RUNNER 100 (jeu)", "LIVRER À :", "123, rue Exemple", "Tél. 514 555-0000", "alex@exemple.ca",
                  "ÉTIQUETTE :", "✅ Étiquette jointe", "COMMANDE :", "1 × Lot de 3 peluches Pop’nDance : Toby, Leon, Bongo",
                  "Sous-total 73,97 $ · Livraison gratuite · Taxes 11,08 $ · Total payé 85,05 $",
-                 "🖨️ Imprimer l'étiquette : https://chitchats.com/l.pdf",
-                 "https://dashboard.stripe.com/payments/pi_123", "Reçu Stripe : https://pay.stripe.com/receipts/abc",
-                 "— Copie du reçu envoyé au client —", "RECU CLIENT"]
+                 "🖨️ Imprimer l'étiquette : https://chitchats.com/l.pdf", "Ouvrir dans Chit Chats : https://chitchats.com/s/1",
+                 "https://dashboard.stripe.com/payments/pi_123"]
         pos = [t.index(x) for x in ordre]
         self.assertEqual(pos, sorted(pos))
+
+    def test_juste_le_ticket(self):
+        """21/12 (l'utilisateur) : rien d'autre que le ticket : pas de copie du reçu client, pas de date, pas de reçu Stripe."""
+        b = ticket(recu={"texte": "RECU CLIENT", "html": "<html><body><p>RECU</p></body></html>"}, recuStripe="https://pay.stripe.com/r", langue="en")
+        for x in (b["texte"], b["html"]):
+            for interdit in ("RECU", "Copie du reçu", "pay.stripe.com", "heure de Montréal", "client en"):
+                self.assertNotIn(interdit, x)
 
     def test_dany_game_et_html_echappe(self):
         b = ticket(boutique="danygame", langue="fr")
         self.assertTrue(b["sujet"].startswith("🧾 NB-AB12CD34 · Dany Game ·"))
-        self.assertIn("client en français", b["texte"])
         self.assertIn("Alex &lt;Exemple&gt;", b["html"])
         self.assertNotIn("<Exemple>", b["html"])
-        self.assertIn("<p>RECU</p>", b["html"])                       # la copie du reçu client reste dessous
 
     def test_sans_chit_chats_ni_colis(self):
-        b = ticket(colis=None, etiquette=None, paiement=None, recuStripe=None, recu=None, telephone=None)
+        b = ticket(colis=None, etiquette=None, paiement=None, telephone=None)
         self.assertIn("créer l'envoi à la main", b["texte"])
         self.assertIn("[ ] 1 × RUNNER 100", b["texte"])               # sans colis : les articles achetés
-        self.assertNotIn("Copie du reçu", b["texte"])
+        self.assertNotIn("Stripe", b["texte"])
 
     def test_etiquette_prete(self):
         b = js("print(JSON.stringify(T.etiquettePrete(%s)));" % json.dumps(dict(boutique="danygame", commande=COMMANDE, colis=COLIS,

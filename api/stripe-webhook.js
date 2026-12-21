@@ -241,7 +241,7 @@ async function traiter(sessionId, options) {
           const genre = (x) => ({ qte: x.qte, nom: x.nom, genre: /^peluche-/.test(String(x.id || "")) ? "peluche" : "jeu" });
           const tout = avecEtiquette && part.autre ? c.articles : part.commande.articles;   // le porteur liste tout le colis
           const b = T.ticket({ boutique: pop ? "popndance" : "danygame", commande: part.commande, colis: tout.map(genre),
-            telephone: c.telephone, langue: "fr", quand: s.created, paiement: pi && pi.id, recuStripe: charge && charge.receipt_url, recu,
+            telephone: c.telephone, paiement: pi && pi.id,
             etiquette: avecEtiquette ? etiquette : { texte: "Même colis que " + part.autre + " : ne fais PAS un 2e colis." } });
           const message = { sender: { name: nom + " · commandes", email: expediteur }, to: [{ email: T.INTERNE }],
             subject: b.sujet, htmlContent: b.html, textContent: b.texte, tags: [pop ? "dg-ticket-nb" : "dg-ticket"] };

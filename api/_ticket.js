@@ -3,8 +3,10 @@
 // SEULEMENT (plus aucune autre boîte), même les jours de grosse vente.
 // CE FICHIER EST LE MÊME DANS LES DEUX DÉPÔTS (novabella-site/api et danygame-site/api) : tests/test_ticket.py vérifie
 // son empreinte dans chacun. Le changer ici = le recopier tel quel dans l'autre dépôt et mettre à jour les deux tests.
+// 21/12 (l'utilisateur : « juste le ticket ») : le titre, À METTRE DANS LE COLIS, LIVRER À, ÉTIQUETTE, COMMANDE et les
+// liens Imprimer / Chit Chats / Stripe. Rien d'autre : ni copie du reçu client, ni date, ni lien du reçu Stripe.
 // Fonctions pures, sans require :
-//   ticket({ boutique, commande, colis, telephone, langue, quand, etiquette, paiement, recuStripe, recu }) → { sujet, html, texte }
+//   ticket({ boutique, commande, colis, telephone, etiquette, paiement }) → { sujet, html, texte }
 //   etiquettePrete({ boutique, commande, colis, etiquette }) → { sujet, html, texte }   (l'étiquette arrivée APRÈS le ticket)
 //   aExpedier(colis) → « 2 jeux + 3 peluches »
 // colis : [{ qte, nom, genre: "jeu" | "peluche" }] (ce qu'on met vraiment dans la boîte : les peluches d'un lot une par une).
@@ -14,7 +16,6 @@
 
 const INTERNE = "info@novabellax7.com";
 const NOMS = { popndance: "Pop’nDance", danygame: "Dany Game" };
-const LANGUES = { fr: "français", en: "anglais", es: "espagnol" };
 
 const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 const dollars = (cents) => ((cents || 0) / 100).toFixed(2).replace(".", ",") + " $";
@@ -38,11 +39,10 @@ function aExpedier(colis) {
 
 function nomBoutique(b) { return NOMS[b] || NOMS.popndance; }
 
-function liensDe(etiquette, paiement, recuStripe) {
+function liensDe(etiquette, paiement) {
   const e = etiquette || {};
-  return [e.pdf && ["🖨️ Imprimer l'étiquette", e.pdf], e.lien && ["Ouvrir dans Chit Chats", e.lien], e.suivi && ["Suivi du colis", e.suivi],
-    paiement && ["Voir le paiement dans Stripe", "https://dashboard.stripe.com/payments/" + encodeURIComponent(paiement)],
-    recuStripe && ["Reçu Stripe", recuStripe]].filter(Boolean);
+  return [e.pdf && ["🖨️ Imprimer l'étiquette", e.pdf], e.lien && ["Ouvrir dans Chit Chats", e.lien],
+    paiement && ["Voir le paiement dans Stripe", "https://dashboard.stripe.com/payments/" + encodeURIComponent(paiement)]].filter(Boolean);
 }
 
 function bloc(titre, contenu) {
@@ -51,7 +51,7 @@ function bloc(titre, contenu) {
 <div style="margin-top:4px;font-size:15px;line-height:1.5;color:#111">${contenu}</div></div>`;
 }
 
-function ticket({ boutique, commande: c, colis, telephone, langue, quand, etiquette, paiement, recuStripe, recu }) {
+function ticket({ boutique, commande: c, colis, telephone, etiquette, paiement }) {
   const nom = nomBoutique(boutique);
   const boite = (colis && colis.length ? colis : (c.articles || []).map((a) => ({ qte: a.qte, nom: a.nom, genre: a.genre })));
   const quoi = aExpedier(boite);
@@ -63,30 +63,24 @@ function ticket({ boutique, commande: c, colis, telephone, langue, quand, etique
     ["Taxes", dollars(taxes)], ["Total payé", dollars(c.total)]];
   const e = etiquette || {};
   const etat = e.texte || "Chit Chats n'est pas branché : créer l'envoi à la main.";
-  const liens = liensDe(e, paiement, recuStripe);
+  const liens = liensDe(e, paiement);
   const sujet = `🧾 ${c.numero} · ${nom} · ${quoi} · ${dollars(c.total)}`;
-  const entete = `${c.numero} · ${nom} · ${quandTexte(quand || c.date)} · client en ${LANGUES[langue] || "français"}`;
 
-  const texte = [`TICKET ${entete}`, "",
+  const texte = [sujet, "",
     "À METTRE DANS LE COLIS :", ...boite.map((x) => `  [ ] ${x.qte} × ${x.nom}${x.genre === "jeu" ? " (jeu)" : ""}`), "",
     "LIVRER À :", ...livrer.map((l) => "  " + l), "",
     "ÉTIQUETTE :", "  " + etat, "",
     "COMMANDE :", ...achete.map((l) => "  " + l), "  " + montants.map((m) => `${m[0]} ${m[1]}`).join(" · "), "",
-    ...liens.map((l) => `${l[0]} : ${l[1]}`),
-    ...(recu && recu.texte ? ["", "— Copie du reçu envoyé au client —", "", recu.texte] : [])].join("\n");
+    ...liens.map((l) => `${l[0]} : ${l[1]}`)].join("\n");
 
   const carte = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222;max-width:600px;margin:16px auto;background:#fff;border:2px solid #0010FF;border-radius:10px;padding:14px 16px">
-<h2 style="margin:0 0 4px;color:#0010FF;font-size:19px">🧾 ${esc(c.numero)} · ${esc(nom)} · ${esc(quoi)}</h2>
-<p style="margin:0 0 12px;color:#5b6475;font-size:13px">${esc(quandTexte(quand || c.date))} · client en ${esc(LANGUES[langue] || "français")}</p>
+<h2 style="margin:0 0 12px;color:#0010FF;font-size:19px">${esc(sujet)}</h2>
 ${bloc("À mettre dans le colis", boite.map((x) => `☐ <b style="font-size:17px">${esc(x.qte)} ×</b> ${esc(x.nom)}${x.genre === "jeu" ? ' <span style="color:#5b6475;font-size:13px">(jeu)</span>' : ""}`).join("<br>"))}
 ${bloc("Livrer à", "<b>" + (livrer.map(esc).join("<br>") || "—") + "</b>")}
 ${bloc("Étiquette", esc(etat))}
 ${bloc("Commande", achete.map(esc).join("<br>") + `<br><span style="color:#5b6475">${montants.map((m) => `${esc(m[0])} ${esc(m[1])}`).join(" · ")}</span>`)}
-${liens.length ? `<p style="margin:4px 0 0">${liens.map((l) => `<a href="${esc(l[1])}" style="color:#0010FF">${esc(l[0])}</a>`).join(" · ")}</p>` : ""}
-${recu && recu.html ? '<p style="margin:12px 0 0;color:#5b6475;font-size:12px">Ci-dessous : la copie du reçu envoyé au client.</p>' : ""}</div>`;
-  const recuHtml = (recu && recu.html) || "";
-  const html = /<body[^>]*>/i.test(recuHtml) ? recuHtml.replace(/<body[^>]*>/i, (b) => b + carte)
-    : `<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body>${carte}</body></html>`;
+${liens.length ? `<p style="margin:4px 0 0">${liens.map((l) => `<a href="${esc(l[1])}" style="color:#0010FF">${esc(l[0])}</a>`).join(" · ")}</p>` : ""}</div>`;
+  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body style="margin:0;background:#EEF1FF">${carte}</body></html>`;
   return { sujet, html, texte };
 }
 
