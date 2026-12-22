@@ -104,7 +104,7 @@ def entete(actif):
 
 
 # 22/12 (l'utilisateur, QG 1775) : éléments de confiance repris de popndance. Logos dessinés en CSS : seulement les moyens
-# vraiment acceptés (jamais Google Pay). Une seule formule pour l'annulation.
+# vraiment acceptés (Google Pay compris : activé dans Stripe, vérifié QG 1784). Une seule formule pour l'annulation.
 PAIE = ('<p class="paie" aria-label="Moyens de paiement acceptés"><span class="ap">Apple Pay</span><span class="gp" title="Google Pay"><b>G</b> Pay</span><span class="visa">VISA</span>'
         '<span class="mc" title="Mastercard"><i></i><i></i></span><span class="amex">AMEX</span></p>')
 CONF_LIGNE = '<p class="conf-l"><span>🔒 Paiement sécurisé</span> <span>Expédié du Québec</span> <span>3 à 7 jours ouvrables</span> <span>Annulation possible avant l’expédition</span></p>'
@@ -119,7 +119,7 @@ def pied():
   <div class="w quebec"><p class="rg">Ready Go! Game</p><p class="fier">Fièrement Québécois!</p></div>
   <div class="w pied-conf">{PAIE}<ul>
     <li>🔒 Paiement sécurisé par Stripe</li><li>⚜️ Expédié du Québec</li><li>🚚 Expédition par Postes Canada</li>
-    <li><a href="/politique-de-retour/">↩️ Annulation possible avant l’expédition</a></li></ul></div>
+    <li><a href="/faq/#annuler">↩️ Annulation possible avant l’expédition</a></li></ul></div>
   <div class="w cols">
     <div><h2>Menu</h2><ul>{menu}</ul></div>
     <div><h2>Informations de contact</h2><p>{MAIL}</p><p class="soc">{soc}</p></div>
@@ -511,7 +511,8 @@ def videos(cle, v):
 
 
 def faq():
-    q = "".join(f'<details><summary>{E(t)}</summary>{"".join(f"<p>{x}</p>" for x in r)}</details>' for t, r in C.FAQ)
+    ident = lambda t: ' id="annuler"' if t.startswith("Puis-je annuler") else ""      # 22/12 : lien « Annulation » du pied de page
+    q = "".join(f'<details{ident(t)}><summary>{E(t)}</summary>{"".join(f"<p>{x}</p>" for x in r)}</details>' for t, r in C.FAQ)
     ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
         {"@type": "Question", "name": t, "acceptedAnswer": {"@type": "Answer", "text": " ".join(r)}} for t, r in C.FAQ]}
     corps = f'<section class="w etroit titre-page"><h1>FAQ</h1></section><section class="w etroit faq">{q}</section>'
