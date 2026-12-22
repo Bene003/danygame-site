@@ -125,6 +125,8 @@ class Navigateur(unittest.TestCase):
         self.assertNotIn("checked", h[h.index('<fieldset class="choix3"'):h.index("</fieldset>")])   # rien de coché d'avance
         self.assertIn('<p class="lots-resume" role="status" hidden></p>', h)
         self.assertIn('"Ton lot de " + lot + " : "', lire("assets/site.js"))
+        self.assertIn('<p class="px grand" data-px-grand>24,95 $</p>', h)        # le grand prix suit le lot choisi
+        self.assertIn('grand.textContent = (L.PRIX[lot] / 100)', lire("assets/site.js"))
         self.assertNotIn("18,95", h)
 
 

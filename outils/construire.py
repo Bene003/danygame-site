@@ -373,7 +373,7 @@ def produit(p):
   <div class="infos">
     <h1>{E(p['nom'])}</h1>{intro}
     <p class="livr"><img src="/img/camion-480.webp" alt="" width="152" height="63"> {E(C.TEXTE_LIVRAISON)}</p>
-    <p class="px grand">{argent(p['prix'])}</p>
+    <p class="px grand" data-px-grand>{argent(p['prix'])}</p>
     <p class="age">Âge : de {E(p['age'])}</p>{joueurs}
     {achat}
   </div>

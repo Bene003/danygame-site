@@ -111,6 +111,9 @@
         lot = parseInt(b.dataset.lot, 10) || 1;
         f.querySelectorAll(".lots [data-lot]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
         if (choix) choix.hidden = lot === 1;
+        // 22/12 (Superviseur, QG 1709) : le grand prix de la fiche suit le choix (24,95 / 39,95 / 74,95 $)
+        var grand = document.querySelector("[data-px-grand]"), L = window.DGLotsJeux;
+        if (grand && L && L.PRIX[lot]) grand.textContent = (L.PRIX[lot] / 100).toFixed(2).replace(".", ",") + " $";
         var garde = 0;
         cases().forEach(function (c) { if (c.checked && ++garde > lot - 1) c.checked = false; });
         limiter();
