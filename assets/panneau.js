@@ -1,7 +1,7 @@
 /* Panier Dany Game Collection en PANNEAU, comme Pop’nDance (07/12, l'utilisateur : « la même manière de payer que
    popndance : je peux payer depuis n'importe où, sans changer de page, en deux étapes »).
    Sur TOUTES les pages : l'icône panier et « Ajouter au panier » ouvrent un panneau par-dessus la page (une feuille qui
-   monte du bas sur téléphone) : 1. le panier (articles, quantités, livraison gratuite dès 30 $, rangée de recommandations),
+   monte du bas sur téléphone) : 1. le panier (articles, quantités, livraison gratuite dès 30 $, rangée des 5 peluches),
    2. le paiement Stripe intégré DANS le panneau, avec « ← Panier ». À la fin : merci et panier vidé, toujours dans le
    panneau. /panier/ reste une adresse de secours : elle ouvre le panneau.
    Les prix affichés viennent de assets/catalogue.js et de GET /api/paiement (peluches) ; les prix réels sont fixés par
@@ -90,11 +90,12 @@
         "<div><h3>" + esc(c.nom) + "</h3><small>" + (estPeluche(k) ? "Peluche Pop’nDance" : "Jeu de société") + " · " + argent(prixDe(k)) + "</small>" +
         '<div class="pn-qte"><button type="button" data-a="-" aria-label="Moins">−</button><span>' + art[k] + '</span><button type="button" data-a="+" aria-label="Plus">+</button></div></div>' +
         '<div><div class="prix">' + argent(s) + '</div><button type="button" class="pn-suppr" data-a="x">Retirer</button></div></div>';
-    }).join("") + lotsJeux(nj) + encore(nj);
+    }).join("") + (window.DGReco ? window.DGReco.pel5(CAT, PEL, art, '<p class="pel5-t">Ajoute une peluche Pop’nDance</p>') : "") + lotsJeux(nj) + encore(nj);
     var port = total >= LIV.gratuit_des ? 0 : LIV.prix, manque = LIV.gratuit_des - total;
     h += '<div class="pn-livr">' + (port ? "Plus que <b>" + argent(manque) + "</b> d’achat et la livraison est <b>gratuite</b>." : "🎉 La livraison est <b>gratuite</b>.") +
       '<div class="barre"><i style="width:' + Math.min(100, total / LIV.gratuit_des * 100) + '%"></i></div></div>';
-    h += recommandations(art);
+    // 22/12 (QG 1710) : l'ancien bloc de recommandations (coupé sous les montants) est remplacé par la rangée
+    // des 5 peluches, juste sous les articles (DGReco.pel5) : le bouton « Continuer vers le paiement » reste à l'écran.
     h += '<p class="pn-autre-site"><a href="https://www.popndance.com/compagnons.html">Nos peluches compagnons →</a></p>';   // 08/12 (Lucas) : le lien vers les peluches ; le panier suit
     corps.innerHTML = avis + h;
     var bientot = ouverte === false;
@@ -104,16 +105,6 @@
       (bientot ? '<p class="pn-preco">La boutique en ligne ouvre très bientôt. En attendant, nos jeux sont en vente dans nos points de vente.</p>' : "");
   }
 
-  // La rangée horizontale : MÉLANGE ALTERNÉ peluche / jeu (assets/reco.js), sans ce qui est déjà dans le panier.
-  function recommandations(art) {
-    var R = window.DGReco; if (!R) return "";
-    var ids = R.ordre(CAT, art);
-    if (!ids.length) return "";
-    return '<div class="p-pel pn-reco" id="peluches"><div class="rang-tete"><h3>Complétez votre commande</h3>' +
-      '<span class="rang-nav"><button type="button" data-rang="-1" aria-label="Précédents">‹</button><button type="button" data-rang="1" aria-label="Suivants">›</button></span></div>' +
-      '<p class="sous">Les peluches Pop’nDance prennent vie dans l’appli. Tout part dans le même colis.</p><div class="p-pel-g rang-h">' +
-      ids.map(function (k) { return R.carte(k, CAT, PEL); }).join("") + "</div></div>";
-  }
 
   // ---- clics dans le panneau
   pn.addEventListener("click", function (e) {

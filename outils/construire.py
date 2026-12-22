@@ -322,6 +322,17 @@ def bloc_video(p):
             f'<img src="{poster}" alt="" loading="lazy" width="1280" height="720"><span class="lire" aria-hidden="true"></span></button></figure></section>')
 
 
+def pel5_fiche():
+    """22/12 (l'utilisateur, QG 1710 ; style d'Edith 1711) : sous « Ajouter au panier », les 5 peluches BIEN VISIBLES (photo,
+    nom, prix, « + » qui ajoute en un toucher), même HTML que la rangée du panier (assets/reco.js, DGReco.pel5). Rien
+    d'ajouté d'avance ; assets/site.js met « ✓ » sur celles qui sont déjà au panier."""
+    li = "".join(f'<li class="pel5-c"><span class="ph"><img src="/img/{x["img"]}-480.webp" alt="" loading="lazy"></span><b>{E(x["nom"])}</b>'
+                 f'<span class="px">{argent(C.PELUCHE_PRIX)}</span><button type="button" class="pel5-plus" data-reco-ajout="peluche-{x["id"]}" aria-label="Ajouter {E(x["nom"])}">+</button></li>'
+                 for x in C.PELUCHES)
+    return ('<section class="pel5" aria-label="Peluches Pop’nDance"><h2>Avec une peluche Pop’nDance ?</h2>'
+            '<p class="pel5-s">Elle prend vie dans l’appli. Tout part dans le même colis.</p><ul class="pel5-l">' + li + "</ul></section>")
+
+
 def peluches_fiche():
     """06/12 puis 07/12 (l'utilisateur) : sous « Ajouter au panier », après l'ajout du jeu, une rangée qui MÉLANGE peluches
     Pop’nDance et autres jeux (peluche, jeu, peluche…), sans ce qui est déjà dans le panier. Elle est construite dans le
@@ -358,7 +369,7 @@ def produit(p):
         achat = f"""<form class="achat-f" data-produit="{p['slug']}">
   {lots_fiche(p)}
   <button class="btn" type="submit">Ajouter au panier</button>
-</form><p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a></p>""" + peluches_fiche()
+</form><p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a></p>""" + pel5_fiche() + peluches_fiche()
     else:
         achat = f"""<p class="rupture-f" role="status"><b>{E(rupture(p))}</b></p>
 <div class="achat-f grise"><button class="btn" type="button" disabled aria-disabled="true">Ajouter au panier</button></div>"""

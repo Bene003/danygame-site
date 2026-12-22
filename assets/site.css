@@ -668,3 +668,31 @@ html.noel .jeux .grille > .carte { order: var(--age, 0); }
 .achat-f .lots-resume[hidden] { display: none; }
 .pn-lotj { margin: 10px 0 0; padding: 9px 12px; border-radius: 12px; background: #fff7d6; border: 1px solid #f0d77a; color: #3d2f00; font-size: 14px; }
 .pn-encore { margin: 8px 0 0; font-size: 13.5px; color: var(--doux); }
+
+/* 22/12 (l'utilisateur, QG 1710) : les 5 peluches BIEN VISIBLES, dans le panier (juste sous les articles) et sur la
+   fiche d'un jeu (sous « Ajouter au panier »). Les 5 sur UNE ligne sans défiler, aux couleurs de Dany Game (sombre, or) ;
+   la peluche s'ajoute en un toucher (bouton « + » rond, or). HTML et logique : Sam. */
+.pel5 { margin: 14px 0 4px; padding: 14px 12px 12px; border: 1px solid color-mix(in srgb, var(--or) 55%, transparent); border-radius: 18px;
+  background: linear-gradient(160deg, #26241f, #161513); color: var(--texte); box-shadow: 0 8px 22px rgba(0,0,0,.18); }
+.achat-f ~ .pel5, .fiche .pel5 { margin-top: 18px; }
+.pel5 h2, .pel5 .pel5-t { margin: 0 0 4px; font-size: 17px; font-weight: 800; line-height: 1.25; color: var(--or2); }
+.pel5 .pel5-s { margin: 0 0 12px; font-size: 13px; line-height: 1.4; color: var(--doux); }
+.pel5-l { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; gap: 6px; }
+.pel5-c { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; text-align: center; }
+.pel5-c .ph { position: relative; display: block; width: 100%; max-width: 76px; aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #fff, #f1ead9); border: 2px solid color-mix(in srgb, var(--or) 70%, transparent); }
+.pel5-c .ph img { width: 100%; height: 100%; object-fit: cover; }
+.pel5-c b { display: block; margin-top: 4px; max-width: 100%; font-size: 12px; line-height: 1.15; font-weight: 800; color: var(--creme); hyphens: none; }
+.pel5-c .px { margin-bottom: 4px; font-size: 12px; font-weight: 700; color: var(--or2); white-space: nowrap; }
+.pel5-plus { display: grid; place-items: center; width: 34px; height: 34px; margin-top: auto; padding: 0; border: 0; border-radius: 50%;
+  background: var(--or); color: #1a1408; font: 800 22px/1 "Sen", sans-serif; cursor: pointer; box-shadow: 0 4px 12px rgba(238,168,31,.35);
+  transition: transform .15s, background .15s; }
+.pel5-plus:hover { background: var(--or2); transform: scale(1.06); }
+.pel5-plus:focus-visible { outline: 3px solid var(--creme); outline-offset: 2px; }
+.pel5-c.pris .pel5-plus { background: #2e7d4f; color: #fff; box-shadow: none; }      /* ajoutée : ✓ vert (le texte du bouton : Sam) */
+.pel5-c .deja { min-height: 1.1em; font-size: 11px; font-weight: 700; color: #7fd6a0; }
+.pel5[hidden] { display: none; }
+.pn .pel5 { margin: 12px 0 6px; }
+@media (max-height: 740px) { .pn .pel5 .pel5-s { display: none; } .pn .pel5 { padding-top: 10px; } }   /* petits écrans : la rangée remonte */
+@media (min-width: 700px) { .pel5 { padding: 18px 18px 14px; } .pel5-l { gap: 12px; } .pel5-c b { font-size: 13px; } }
+@media (max-width: 340px) { .pel5 { padding: 12px 8px 10px; } .pel5-l { gap: 4px; } .pel5-c b { font-size: 10px; } .pel5-c .px { font-size: 11px; } .pel5-plus { width: 30px; height: 30px; font-size: 20px; } }

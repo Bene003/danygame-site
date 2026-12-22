@@ -129,11 +129,9 @@ class TestPaiement(unittest.TestCase):
 class TestPanier(unittest.TestCase):
     def test_bloc_dans_le_panier(self):
         p = lire("assets/panneau.js")
-        self.assertIn("h += recommandations(art);", p)                       # 07/12 : la rangée dans le panneau, sous les articles
-        self.assertIn('id="peluches"', p)
-        # 07/12 : mélange alterné peluche / jeu (assets/reco.js), sans les articles déjà dans le panier
-        self.assertIn("var ids = R.ordre(CAT, art);", p)
-        self.assertIn("return R.carte(k, CAT, PEL);", p)
+        # 22/12 (QG 1710) : la rangée des 5 peluches juste sous les articles, à la place de « Complétez votre commande »
+        self.assertIn("}).join(\"\") + (window.DGReco ? window.DGReco.pel5(CAT, PEL, art,", p)
+        self.assertNotIn("Complétez votre commande", p)
         self.assertIn("if (b.dataset.recoAjout) return ajouter(b.dataset.recoAjout, false);", p)
         self.assertIn("PEL = d.peluche", p)                                  # prix donné par le serveur
         self.assertIn("estPeluche(k) && PEL ? PEL.prix : CAT[k].prix", p)
@@ -154,8 +152,7 @@ class TestRangee(unittest.TestCase):
         self.assertIn("scroll-snap-type: x mandatory", c)
         self.assertIn(".rang-h > * { flex: 0 0 var(--carte, 150px); scroll-snap-align: start; }", c)   # même taille
         self.assertIn(".rang-h > * { flex-basis: 42%; }", c)                 # téléphone : un bout de la carte suivante
-        p = lire("assets/panneau.js")
-        self.assertIn('<div class="p-pel-g rang-h">', p)
+        # 22/12 (QG 1710) : dans le panier, la rangée des 5 peluches (tests/test_pel5.py) ; la rangée horizontale reste sur la fiche
         self.assertIn('<div class="fp-g rang-h"></div>', lire("produit/dragonsdeal/index.html"))   # remplie dans le navigateur
         self.assertIn('closest("[data-rang]")', lire("assets/site.js"))     # flèches ‹ › sur ordinateur
 

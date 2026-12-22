@@ -49,6 +49,22 @@
       '<span class="px" data-px>' + px + "</span>" +
       '<button type="button" class="btn ' + (peluche ? "pnd " : "") + 'petit" data-reco-ajout="' + esc(k) + '">Ajouter</button><span class="deja" role="status"></span></div>';
   }
+  // 22/12 (l'utilisateur, QG 1710 ; style d'Edith 1711) : les 5 peluches BIEN VISIBLES, en une rangée (photo, nom, prix,
+  // « + » qui ajoute en un toucher). Panier : juste sous les articles ; fiche d'un jeu : sous « Ajouter au panier ».
+  // Une peluche en rupture n'est pas montrée ; une peluche déjà au panier porte « ✓ » ; rien n'est ajouté d'avance.
+  function pel5(cat, pel, art, titre) {
+    var ids = Object.keys(cat).filter(function (k) { return cat[k].type === "peluche" && cat[k].stock !== false; });
+    if (!ids.length) return "";
+    var px = function (k) { return argent((pel && pel.prix) || cat[k].prix); };
+    return '<section class="pel5" aria-label="Peluches Pop’nDance">' + titre +
+      '<p class="pel5-s">Elle prend vie dans l’appli. Tout part dans le même colis.</p><ul class="pel5-l">' +
+      ids.map(function (k) {
+        var nom = esc(cat[k].nom.replace(/^Peluche /, "")), pris = (art || {})[k] > 0;
+        return '<li class="pel5-c' + (pris ? " pris" : "") + '"><span class="ph"><img src="' + esc(cat[k].image) + '" alt="" loading="lazy"></span><b>' + nom +
+          '</b><span class="px">' + px(k) + '</span><button type="button" class="pel5-plus" data-reco-ajout="' + esc(k) + '" aria-label="Ajouter ' + nom + '">' +
+          (pris ? "✓" : "+") + "</button></li>";
+      }).join("") + "</ul></section>";
+  }
   // 08/12 (l'utilisateur : la fiche PAREILLE au panier) : le changement d'image des peluches, le même partout (panneau
   // et fiche), même quand la rangée est redessinée. Une horloge pour toute la page : chaque carte change toutes les
   // ALTERNANCE_MS, décalée de DECALAGE_MS sur sa voisine ; pas pendant le survol de la souris, ni page cachée ; moins
@@ -69,5 +85,5 @@
       });
     }, DECALAGE_MS);
   }
-  racine.DGReco = { ordre: ordre, carte: carte, lien: lien, animer: animer, ALTERNANCE_MS: ALTERNANCE_MS, DECALAGE_MS: DECALAGE_MS };
+  racine.DGReco = { ordre: ordre, carte: carte, lien: lien, pel5: pel5, animer: animer, ALTERNANCE_MS: ALTERNANCE_MS, DECALAGE_MS: DECALAGE_MS };
 })(typeof window !== "undefined" ? window : this);

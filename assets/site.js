@@ -138,6 +138,27 @@
     });
   });
 
+  // 22/12 (QG 1710) : la rangée des 5 peluches sous « Ajouter au panier » : « + » ajoute en un toucher, « ✓ » si déjà au panier
+  function marquerPel5() {
+    var p = lire();
+    document.querySelectorAll(".pel5-c").forEach(function (li) {
+      var b = li.querySelector(".pel5-plus"); if (!b || li.closest(".pn")) return;
+      var pris = (parseInt(p[b.dataset.recoAjout], 10) || 0) > 0;
+      li.classList.toggle("pris", pris); b.textContent = pris ? "✓" : "+";
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".pel5-plus");
+    if (!b || b.closest(".pn")) return;
+    var p = lire(), k = b.dataset.recoAjout;
+    p[k] = Math.min(10, (parseInt(p[k], 10) || 0) + 1);
+    garder(p); bondir(); marquerPel5();
+    if (window.dgSuivi) window.dgSuivi("panier", { id: k, nb: 1 });
+  });
+  marquerPel5();
+  addEventListener("storage", function (e) { if (e.key === CLE) marquerPel5(); });
+  document.addEventListener("panier-commun", marquerPel5);
+
   // 06/12 : les peluches Pop’nDance sur la fiche d'un jeu (photo seule ↔ photo avec un enfant, ajout sans quitter la page)
   // 07/12 (l'utilisateur : « trop vite ») : chaque photo reste ~3,5 s, fondu de 0,8 s (assets/site.css, .fp-ph .b).
   // 08/12 : la durée et le décalage sont réglés dans assets/reco.js (DGReco.animer), pareils pour la fiche et le panier.
