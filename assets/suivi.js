@@ -77,6 +77,6 @@
     return o;
   };
   envoyer("vue");
-  var m = location.pathname.match(/^\/produit\/([a-z0-9-]+)\/?$/);
+  var m = location.pathname.match(/^\/(?:produit|jouer)\/([a-z0-9-]+)\/?$/);   // 22/12 : la page d'arrivée des pubs compte comme une fiche
   if (m) envoyer("produit", { id: m[1] });
 })();

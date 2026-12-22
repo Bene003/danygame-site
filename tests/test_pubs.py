@@ -162,6 +162,17 @@ class AcheterMaintenant(unittest.TestCase):
         self.assertIn("payer: payer,", lire("assets/panneau.js"))
 
 
+class PagesDArrivee(unittest.TestCase):                                 # 22/12 : /jouer/ d'Edith, fusionnée
+    def test_bouton_pixel_suivi(self):
+        for j in ("runner-100", "dragonsdeal", "miss-cucaracha"):
+            h = lire("jouer/%s/index.html" % j)
+            self.assertIn('data-acheter>Acheter maintenant</button>', h, j)
+            self.assertLess(h.index("/assets/panneau.js"), h.index("/assets/pixel.js"), j)
+            self.assertIn("/assets/suivi.js", h, j)
+        self.assertIn("/^\\/(?:produit|jouer)\\/([a-z0-9-]+)\\/?$/", lire("assets/suivi.js"))
+        self.assertIn("/^\\/(?:produit|jouer)\\/([a-z0-9-]+)\\/?$/", PIXEL)
+
+
 class PouletBBQ(unittest.TestCase):
     def test_3_jetons(self):                                               # le règlement (fr et en) dit 3 (Lucas, QG 1728)
         h = lire("produit/poulet-bbq/index.html")

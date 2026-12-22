@@ -321,3 +321,41 @@ LEGAL = {
         ("p", "Pour débuter une procédure de retour, veuillez nous contacter par courriel à <a href=\"mailto:danygamecollection@gmail.com\">danygamecollection@gmail.com</a> avec votre numéro de commande. Nous vous transmettrons alors l’adresse postale pour l’expédition."),
     ]),
 }
+
+
+# 22/12 (l'utilisateur, QG 1725 et 1729) : pages d'arrivée des PUBS, une par jeu, à /jouer/<slug>/ (noindex, hors menu).
+# Tout est VRAI et sourcé (Lucas, QG 1728) : contenu de la boîte mot pour mot du règlement. « joueurs » et « duree » :
+# None tant que l'utilisateur ne les a pas donnés (rien d'inventé ; Miss Cucaracha a « De 3 à 10 joueurs » dans sa fiche).
+# « etapes » : comment on joue en 3 images, phrases tirées de la description du jeu ci-dessus.
+PUBS = {
+    "runner-100": {
+        "accroche": "Le duel de dés où chaque lancer compte : le premier à 100 points gagne.",
+        "joueurs": None, "duree": None,
+        "etapes": [
+            ("jouer-runner-des", "Lance les dés", "Les dés bleus te propulsent vers l’avant. Les dés rouges te freinent."),
+            ("jouer-runner-defi", "Le dé vert, c’est le défi", "Il active les cartes Défi : bonus en solo ou duel direct contre un adversaire."),
+            ("jouer-runner-100", "Premier à 100 points", "Note tes points sur la feuille de pointage. Le premier à 100 gagne\u00a0!"),
+        ],
+        "boite": ["3 dés bleus", "3 dés rouges", "1 dé vert", "10 cartes Défi", "Fiches de pointage", "1 feuillet de règlement"],
+    },
+    "dragonsdeal": {
+        "accroche": "Bâtis ton empire, vole tes adversaires : le premier à 2\u00a0000\u00a0000\u00a0$ devient le Maître des Dragons du Deal.",
+        "joueurs": None, "duree": None,
+        "etapes": [
+            ("jouer-dragons-demande", "Les dés de la demande", "Ils activent un des 8 secteurs : saisis la meilleure occasion au bon moment."),
+            ("jouer-dragons-acheter", "Achète des entreprises", "Réussis tes lancers de dés réguliers (chiffres pairs). Mode un coup ou deux coups : à toi de choisir."),
+            ("jouer-dragons-strategie", "Protège ton empire", "Tes adversaires tenteront de te voler. Le premier à 2\u00a0000\u00a0000\u00a0$ gagne\u00a0!"),
+        ],
+        "boite": ["3 dés de la demande", "2 dés réguliers", "1 jeton Stratégie", "1 mini planchette", "30 cartes Entreprise (8 catégories)", "1 feuillet de règlement"],
+    },
+    "miss-cucaracha": {
+        "accroche": "Le jeu d’ambiance plein d’humour : 9 animaux aux pouvoirs uniques, le plus malin atteint 1\u00a0000 points.",
+        "joueurs": None, "duree": None,
+        "etapes": [
+            ("jouer-miss-animaux", "9 animaux, 9 pouvoirs", "Chaque personnage a une force spéciale et une valeur stratégique différente."),
+            ("jouer-miss-pouvoir", "Ruse et audace", "Décisions audacieuses et retournements surprenants, pour petits et grands."),
+            ("jouer-miss-1000", "Premier à 1\u00a0000 points", "Note tes points sur la feuille de pointage. Le plus malin gagne\u00a0!"),
+        ],
+        "boite": ["25 cartes animales", "Feuilles de pointage", "1 feuillet de règlement"],
+    },
+}
