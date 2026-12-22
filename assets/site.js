@@ -85,7 +85,19 @@
   document.querySelectorAll("form.achat-f").forEach(function (f) {
     // 22/12 : « 1 jeu / Lot de 2 / Lot de 4 » (à la place de la quantité) et, pour un lot, les autres jeux cochés.
     // Le prix des lots se fait tout seul dans le panier (assets/lots-jeux.js) : ici on ne fait qu'ajouter les jeux.
-    var lot = 1, choix = f.querySelector(".choix3");
+    // 22/12 (QG 1779) : le lot de départ est celui que la page montre choisi (Lot de 2)
+    var dep = f.querySelector(".lots [aria-pressed=true]"), lot = dep ? parseInt(dep.dataset.lot, 10) || 1 : 1;
+    var choix = f.querySelector(".choix3");
+    // 22/12 (QG 1781) : le Lot de 3 = un lot de 4 avec un exemplaire de moins du jeu de la fiche. Le bloc commun des lots
+    // (DGLotsJeux.panierDuLot, le même sur popndance) ne change pas ; le panier calcule ensuite 64,90 $ tout seul.
+    // site.js est chargé AVANT lots-jeux.js : DGLotsJeux se lit au moment de l'appel, jamais au chargement
+    function lotDe(id, n, ch) {
+      var L = window.DGLotsJeux;
+      if (n !== 3) return L.panierDuLot(id, n, ch);
+      var p = L.panierDuLot(id, 4, (ch || []).slice(0, 2));
+      if (!--p[id]) delete p[id];
+      return p;
+    }
     function cases() { return choix ? [].slice.call(choix.querySelectorAll("input[type=checkbox]")) : []; }
     var resume = f.querySelector(".lots-resume");
     function choisis() { return cases().filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); }
@@ -94,7 +106,7 @@
       if (!resume) return;
       var L = window.DGLotsJeux, cat = window.DG_CATALOGUE || {};
       if (!L || lot === 1) { resume.hidden = true; return; }
-      var p = L.panierDuLot(f.dataset.produit, lot, choisis());
+      var p = lotDe(f.dataset.produit, lot, choisis());
       resume.textContent = "Ton lot de " + lot + " : " + Object.keys(p).map(function (k) {
         return (p[k] > 1 ? p[k] + " × " : "") + ((cat[k] && cat[k].nom) || k);
       }).join(", ");
@@ -106,6 +118,8 @@
       montrerResume();
     }
     cases().forEach(function (c) { c.addEventListener("change", limiter); });
+    // le Lot de 2 de départ : cases limitées, résumé montré, quand lots-jeux.js est là (chargé après ce fichier)
+    if (window.DGLotsJeux) limiter(); else addEventListener("DOMContentLoaded", limiter);
     f.querySelectorAll(".lots [data-lot]").forEach(function (b) {
       b.addEventListener("click", function () {
         lot = parseInt(b.dataset.lot, 10) || 1;
@@ -113,7 +127,7 @@
         if (choix) choix.hidden = lot === 1;
         // 22/12 (Superviseur, QG 1709) : le grand prix de la fiche suit le choix (24,95 / 39,95 / 74,95 $)
         var grand = document.querySelector("[data-px-grand]"), L = window.DGLotsJeux;
-        if (grand && L && L.PRIX[lot]) grand.textContent = (L.PRIX[lot] / 100).toFixed(2).replace(".", ",") + " $";
+        if (grand && L) grand.textContent = (L.total(lot) / 100).toFixed(2).replace(".", ",") + " $";
         var garde = 0;
         cases().forEach(function (c) { if (c.checked && ++garde > lot - 1) c.checked = false; });
         limiter();
@@ -129,7 +143,7 @@
     });
     function ajouterLot() {
       var p = lire(), id = f.dataset.produit, L = window.DGLotsJeux;
-      var ajouts = L ? L.panierDuLot(id, lot, choisis()) : {};
+      var ajouts = L ? lotDe(id, lot, choisis()) : {};
       if (!L) ajouts[id] = 1;
       var ajout = 0;
       Object.keys(ajouts).forEach(function (k) { p[k] = Math.min(10, (parseInt(p[k], 10) || 0) + ajouts[k]); ajout += ajouts[k]; });
