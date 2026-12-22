@@ -208,3 +208,19 @@ class VraiesPhotos(unittest.TestCase):                                   # 22/12
             self.assertIn('"photo": "/img/peluche-%s-enfant-480.webp"' % i, c)          # les photos avec enfant restent
         self.assertEqual(lire("jouer/runner-100/index.html").count("-rond-216.webp"), 5)
         self.assertIn("esc(cat[k].rond || cat[k].image)", lire("assets/reco.js"))
+
+
+class TextesLucas(unittest.TestCase):                                    # 22/12 (Lucas, QG 1750)
+    def test_politique_complete(self):
+        h = lire("politique-de-confidentialite/index.html")
+        self.assertIn("<b>Google (Google Sheets) :</b> notre registre des commandes", h)
+        self.assertIn("<b>Meta (Facebook, Instagram) :</b> seulement si vous avez accepté les témoins publicitaires", h)
+        self.assertIn("carte, Apple Pay et les autres moyens offerts par Stripe", h)
+        self.assertNotIn("Google Pay", h)                                 # jamais vu sur nos paiements
+
+    def test_miss_cucaracha_sans_10_animaux(self):
+        import pathlib
+        racine = pathlib.Path(__file__).resolve().parent.parent
+        for f in racine.glob("**/*.html"):
+            if ".git" not in f.parts:
+                self.assertNotIn("10 animaux", f.read_text(encoding="utf-8"), f)

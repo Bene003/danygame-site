@@ -173,7 +173,7 @@ VIDEOS = {
         "jeu": "Miss Cucaracha", "produit": "miss-cucaracha",
         "titre": "Apprendre à jouer à Miss Cucaracha",
         "texte": [
-            "Découvrez les règles de Miss Cucaracha à travers cette série de vidéos. Apprenez à maîtriser les pouvoirs uniques des 10 animaux, affinez votre stratégie et découvrez comment atteindre les 1000 points pour devenir le plus malin de la table!",
+            "Découvrez les règles de Miss Cucaracha à travers cette série de vidéos. Apprenez à maîtriser les pouvoirs uniques des animaux, affinez votre stratégie et découvrez comment atteindre les 1000 points pour devenir le plus malin de la table!",
             "Miss Cucaracha vous propose maintenant deux versions officielles du jeu. Découvrez la Version 1.0, le classique qui a conquis les joueurs, ainsi que la Version 2.0, qui ajoute de nouvelles possibilités stratégiques et une expérience de jeu renouvelée. Choisissez votre version préférée ou essayez-les toutes les deux !",
         ],
         "sections": [
@@ -286,8 +286,11 @@ LEGAL = {
         ("p", "<b>Marketing et communications :</b> Nous ne vous envoyons des promotions ou des nouvelles sur nos jeux qu’avec votre consentement explicite. Vous pouvez retirer ce consentement à tout moment en cliquant sur le lien ‘Se désabonner’ présent en bas de chacun de nos envois, ou en nous contactant directement."),
         ("h4", "3. Partage de vos informations personnelles"),
         ("p", "Nous partageons vos informations seulement avec les fournisseurs qui nous aident à faire fonctionner la boutique, et seulement ce qui leur est nécessaire :"),
-        ("ul", ["<b>Stripe :</b> pour traiter vos paiements de manière sécurisée (carte, Apple Pay, Google Pay) et calculer les taxes.",
+        ("ul", ["<b>Stripe :</b> pour traiter vos paiements de manière sécurisée (carte, Apple Pay et les autres moyens offerts par Stripe) et calculer les taxes.",
                 "<b>Brevo :</b> pour vous envoyer vos reçus et nos réponses par courriel.",
+                # 22/12 (Lucas, QG 1750) : la liste des destinataires complète (Loi 25)
+                "<b>Google (Google Sheets) :</b> notre registre des commandes, pour préparer et suivre les envois (numéro de commande, produits, montants, nom, adresse, courriel, téléphone).",
+                "<b>Meta (Facebook, Instagram) :</b> seulement si vous avez accepté les témoins publicitaires : les étapes d’achat et, pour un achat, vos coordonnées sous forme hachée (voir la section 1).",
                 "<b>Postes Canada et notre service d’expédition :</b> pour livrer votre colis (nom, adresse, téléphone).",
                 "<b>Vercel :</b> l’hébergement du Site.",
                 "<b>YouTube :</b> les vidéos « Comment jouer » ne se chargent que lorsque vous cliquez dessus ; YouTube applique alors sa propre politique de confidentialité.",
