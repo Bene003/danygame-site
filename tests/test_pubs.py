@@ -215,8 +215,10 @@ class TextesLucas(unittest.TestCase):                                    # 22/12
         h = lire("politique-de-confidentialite/index.html")
         self.assertIn("<b>Google (Google Sheets) :</b> notre registre des commandes", h)
         self.assertIn("<b>Meta (Facebook, Instagram) :</b> seulement si vous avez accepté les témoins publicitaires", h)
-        self.assertIn("carte, Apple Pay et les autres moyens offerts par Stripe", h)
-        self.assertNotIn("Google Pay", h)                                 # jamais vu sur nos paiements
+        self.assertIn("carte, Apple Pay, Google Pay et les autres moyens offerts par Stripe", h)   # activé (QG 1784)
+        f = lire("faq/index.html")                                        # 22/12 (QG 1795) : un seul délai partout
+        self.assertIn("Comptez 3 à 7 jours ouvrables au total", f)
+        self.assertNotIn("2 à 5 jours", f)
 
     def test_miss_cucaracha_sans_10_animaux(self):
         import pathlib

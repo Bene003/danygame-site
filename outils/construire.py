@@ -396,9 +396,8 @@ LOT_DEPART = 2     # 22/12 (l'utilisateur, QG 1779) : « Lot de 2 » choisi d'av
 def lots_fiche(p):
     """22/12 (l'utilisateur, QG 1692 ; HTML d'Edith, QG 1693) : « 1 jeu / Lot de 2 / Lot de 4 » à la place de la quantité,
     puis, pour un lot, le choix des autres jeux (vignettes carrées). Sans choix, le jeu de la fiche remplit le lot.
-    22/12 (l'utilisateur, QG 1779 et 1781) : 4 cartes (1 · 2 · 3 · 4), le Lot de 2 choisi d'avance, et sous chaque lot le
-    PRIX PAR JEU (arrondi au cent, demi vers le haut) au lieu de « au lieu de ». Aucun prix changé : le Lot de 3 coûte ce que
-    le serveur calcule déjà pour 3 jeux (lot de 2 + 1 jeu = 64,90 $)."""
+    22/12 (l'utilisateur, QG 1779 et 1793) : 1 jeu · Lot de 2 · Lot de 4 (pas de Lot de 3), le Lot de 2 choisi d'avance, et
+    sous chaque lot le PRIX PAR JEU (arrondi au cent, demi vers le haut) au lieu de « au lieu de ». Aucun prix changé."""
     def bouton(n, nom):
         prix = total_jeux(n)
         par = f"{argent((2 * prix + n) // (2 * n))} / jeu" if n > 1 else ""
@@ -407,7 +406,7 @@ def lots_fiche(p):
     # 22/12 (Superviseur 1704) : un jeu en rupture n'est JAMAIS proposé dans un lot ; rien n'est coché d'avance
     autres = "".join(f'<label><input type="checkbox" value="{x["slug"]}"><i><img src="/img/{x["img"]}-480.webp" alt="" loading="lazy"></i>{E(x["nom"])}</label>'
                      for x in C.PRODUITS if x["slug"] != p["slug"] and x["stock"])
-    return (f'<div class="lots" role="group" aria-label="Combien de jeux ?">{bouton(1, "1 jeu")}{bouton(2, "Lot de 2")}{bouton(3, "Lot de 3")}{bouton(4, "Lot de 4")}</div>\n'
+    return (f'<div class="lots" role="group" aria-label="Combien de jeux ?">{bouton(1, "1 jeu")}{bouton(2, "Lot de 2")}{bouton(4, "Lot de 4")}</div>\n'
             f'  <fieldset class="choix3"{" hidden" if LOT_DEPART == 1 else ""}><legend>Mélangez les jeux du lot : cochez les autres (sinon, {E(p["nom"])} en plusieurs exemplaires)</legend>{autres}</fieldset>\n'
             f'  <p class="lots-resume" role="status" hidden></p>')
 

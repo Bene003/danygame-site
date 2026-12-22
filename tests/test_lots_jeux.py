@@ -118,11 +118,10 @@ class Navigateur(unittest.TestCase):
         self.assertIn('<div class="lots" role="group"', h)
         # 22/12 (l'utilisateur, QG 1779 et 1781) : 4 cartes, Lot de 2 choisi d'avance, le prix PAR JEU au lieu de « au lieu de »
         lots = h[h.index('<div class="lots"'):h.index("</div>", h.index('<div class="lots"'))]
-        self.assertEqual(re.findall(r'data-lot="(\d)"', lots), ["1", "2", "3", "4"])
+        self.assertEqual(re.findall(r'data-lot="(\d)"', lots), ["1", "2", "4"])          # pas de Lot de 3 (QG 1793)
         self.assertIn('data-lot="2" aria-pressed="true"', lots)
         self.assertEqual(lots.count('aria-pressed="true"'), 1)
         self.assertIn('<span class="px">39,95 $</span><small>19,98 $ / jeu</small>', lots)     # 39,95 / 2 = 19,975
-        self.assertIn('<span class="px">64,90 $</span><small>21,63 $ / jeu</small>', lots)     # le calcul du serveur : 2 + 1
         self.assertIn('<span class="px">74,95 $</span><small>18,74 $ / jeu</small>', lots)     # 74,95 / 4 = 18,7375
         self.assertNotIn("au lieu de", lots)
         self.assertIn('<p class="px grand" data-px-grand>39,95 $</p>', h)                    # le prix du lot choisi
@@ -140,23 +139,16 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class LotDe3(unittest.TestCase):
-    """22/12 (QG 1781) : le Lot de 3 au prix du calcul automatique du serveur, qui ne change pas."""
+class SansLotDe3(unittest.TestCase):
+    """22/12 (l'utilisateur, QG 1793) : « enlève le lot de 3, juste 1, 2, 4 ». Le calcul du serveur ne change pas."""
 
-    def test_prix_du_serveur(self):
-        self.assertEqual(js(LJ + "print(L.total(3))"), 6490)
+    def test_nulle_part(self):
+        for f in ("produit/runner-100/index.html", "jouer/runner-100/index.html"):
+            self.assertNotIn("Lot de 3", lire(f), f)
+            self.assertNotIn('data-lot="3"', lire(f), f)
 
-    def test_ajout_de_3_jeux(self):
+    def test_lu_a_l_appel(self):
         s = lire("assets/site.js")
-        self.assertIn("function lotDe(id, n, ch) {\n      var L = window.DGLotsJeux;", s)   # lu à l'appel (chargé après site.js)
-        self.assertLess(lire("produit/runner-100/index.html").index("/assets/site.js"), lire("produit/runner-100/index.html").index("/assets/lots-jeux.js"))
-        code = re.search(r"function lotDe\(id, n, ch\) \{.*?\n    \}", s, re.S).group(0)
-        for ch, attendu in (([], {"runner-100": 3}), (["dragonsdeal"], {"runner-100": 2, "dragonsdeal": 1}),
-                            (["dragonsdeal", "miss-cucaracha"], {"runner-100": 1, "dragonsdeal": 1, "miss-cucaracha": 1})):
-            r = js(LJ + "var window = { DGLotsJeux: L }; " + code + " print(JSON.stringify(lotDe('runner-100', 3, " + json.dumps(ch) + ")))")
-            self.assertEqual(r, attendu, ch)
-
-    def test_grand_prix_par_total(self):
-        s = lire("assets/site.js")
-        self.assertIn("grand.textContent = (L.total(lot) / 100)", s)        # L.PRIX n'a pas de 3
+        self.assertIn("function lotDe(id, n, ch) { return window.DGLotsJeux.panierDuLot(id, n, ch); }", s)
+        self.assertIn("grand.textContent = (L.total(lot) / 100)", s)
         self.assertIn('var dep = f.querySelector(".lots [aria-pressed=true]"), lot = dep ? parseInt(dep.dataset.lot, 10) || 1 : 1;', s)

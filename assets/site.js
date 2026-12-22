@@ -88,16 +88,8 @@
     // 22/12 (QG 1779) : le lot de départ est celui que la page montre choisi (Lot de 2)
     var dep = f.querySelector(".lots [aria-pressed=true]"), lot = dep ? parseInt(dep.dataset.lot, 10) || 1 : 1;
     var choix = f.querySelector(".choix3");
-    // 22/12 (QG 1781) : le Lot de 3 = un lot de 4 avec un exemplaire de moins du jeu de la fiche. Le bloc commun des lots
-    // (DGLotsJeux.panierDuLot, le même sur popndance) ne change pas ; le panier calcule ensuite 64,90 $ tout seul.
     // site.js est chargé AVANT lots-jeux.js : DGLotsJeux se lit au moment de l'appel, jamais au chargement
-    function lotDe(id, n, ch) {
-      var L = window.DGLotsJeux;
-      if (n !== 3) return L.panierDuLot(id, n, ch);
-      var p = L.panierDuLot(id, 4, (ch || []).slice(0, 2));
-      if (!--p[id]) delete p[id];
-      return p;
-    }
+    function lotDe(id, n, ch) { return window.DGLotsJeux.panierDuLot(id, n, ch); }
     function cases() { return choix ? [].slice.call(choix.querySelectorAll("input[type=checkbox]")) : []; }
     var resume = f.querySelector(".lots-resume");
     function choisis() { return cases().filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); }

@@ -209,7 +209,7 @@ FAQ = [
      ["La majorité de nos titres, incluant Dragons Deal et Miss Cucaracha, sont conçus pour être accessibles à tous. Les composants et les règles sont présentés en français et en anglais. C’est l’option idéale pour les groupes de joueurs bilingues ou pour pratiquer une langue tout en s’amusant !"]),
     ("Quel est le délai de livraison et quand ma commande sera-t-elle expédiée ?",
      ["Nous traitons et expédions les colis du lundi au vendredi. Une fois votre commande confirmée, elle est remise à Postes Canada dans un délai de 24 à 48 heures ouvrables.",
-      "<b>Délai de livraison :</b> Le temps de transport dépend ensuite des standards de Postes Canada (généralement 2 à 5 jours ouvrables pour le Québec).",
+      "<b>Délai de livraison :</b> Comptez 3 à 7 jours ouvrables au total, selon les standards de Postes Canada. Nous ne pouvons pas promettre une date.",
       "<b>Suivi :</b> Si votre envoi a un numéro de suivi, nous vous l’envoyons par courriel dès que votre colis est parti."]),
     ("Où livrez-vous ?",
      ["Nous livrons partout au Canada, avec Postes Canada."] +
@@ -286,7 +286,7 @@ LEGAL = {
         ("p", "<b>Marketing et communications :</b> Nous ne vous envoyons des promotions ou des nouvelles sur nos jeux qu’avec votre consentement explicite. Vous pouvez retirer ce consentement à tout moment en cliquant sur le lien ‘Se désabonner’ présent en bas de chacun de nos envois, ou en nous contactant directement."),
         ("h4", "3. Partage de vos informations personnelles"),
         ("p", "Nous partageons vos informations seulement avec les fournisseurs qui nous aident à faire fonctionner la boutique, et seulement ce qui leur est nécessaire :"),
-        ("ul", ["<b>Stripe :</b> pour traiter vos paiements de manière sécurisée (carte, Apple Pay et les autres moyens offerts par Stripe) et calculer les taxes.",
+        ("ul", ["<b>Stripe :</b> pour traiter vos paiements de manière sécurisée (carte, Apple Pay, Google Pay et les autres moyens offerts par Stripe) et calculer les taxes.",
                 "<b>Brevo :</b> pour vous envoyer vos reçus et nos réponses par courriel.",
                 # 22/12 (Lucas, QG 1750) : la liste des destinataires complète (Loi 25)
                 "<b>Google (Google Sheets) :</b> notre registre des commandes, pour préparer et suivre les envois (numéro de commande, produits, montants, nom, adresse, courriel, téléphone).",
