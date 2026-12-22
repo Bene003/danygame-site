@@ -217,7 +217,7 @@
     return essai(0);
   }
   // 22/12 (QG 1775) : sous le bouton de paiement, comme sur popndance : les logos des moyens acceptés, puis la ligne de confiance.
-  var CONF = '<p class="paie" aria-label="Moyens de paiement acceptés"><span class="ap">Apple Pay</span><span class="visa">VISA</span>' +
+  var CONF = '<p class="paie" aria-label="Moyens de paiement acceptés"><span class="ap">Apple Pay</span><span class="gp" title="Google Pay"><b>G</b> Pay</span><span class="visa">VISA</span>' +
     '<span class="mc" title="Mastercard"><i></i><i></i></span><span class="amex">AMEX</span></p>' +
     '<p class="conf-l"><span>🔒 Paiement sécurisé</span> <span>Expédié du Québec</span> <span>3 à 7 jours ouvrables</span> <span>Annulation possible avant l’expédition</span></p>';
   function payer() {
