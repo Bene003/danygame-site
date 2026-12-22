@@ -46,7 +46,7 @@ class TestCatalogue(unittest.TestCase):
     def test_un_seul_prix_promo_ou_pas(self):
         r = js("""var P = require("./_peluches.js"), C = require("./_catalogue.js").CATALOGUE;
 print(JSON.stringify([P.prixDe(C["peluche-toby"], true), P.prixDe(C["peluche-toby"], false), P.prixDe(C["dragonsdeal"], true)]))""")
-        self.assertEqual(r, [1999, 1999, 1895])                              # ni les peluches ni les jeux ne changent de prix
+        self.assertEqual(r, [1999, 1999, 2495])                              # ni les peluches ni les jeux ne changent de prix (22/12 : jeu 24,95 $)
 
     def test_le_prix_barre_est_parti_partout(self):
         """14/12 (l'utilisateur) : 19,99 $ seul, comme sur popndance ; ni affiché, ni en réserve dans un script."""
@@ -54,10 +54,13 @@ print(JSON.stringify([P.prixDe(C["peluche-toby"], true), P.prixDe(C["peluche-tob
             r = f.relative_to(RACINE)
             if f.suffix in (".html", ".js", ".css", ".py") and r.parts[0] not in ("tests", "docs"):
                 t = f.read_text(encoding="utf-8")
-                for mot in ("2495", "px-avant", "Prix habituel", "PELUCHE_AVANT", ".avant"):
+                for mot in ("px-avant", "Prix habituel", "PELUCHE_AVANT", ".avant"):
                     self.assertNotIn(mot, t, f"{r} : {mot}")
-                if r.parts[0] != "outils":
-                    self.assertNotIn("24,95", t, str(r))
+                # 22/12 : 24,95 $ est devenu le prix d'un JEU ; il ne doit jamais côtoyer une peluche (ancien prix barré)
+                for ligne in t.splitlines():
+                    for bout in re.split(r"[{}]", ligne):                 # un objet du catalogue à la fois
+                        if "2495" in bout or "24,95" in bout:
+                            self.assertNotRegex(bout.lower(), r"peluche|<s>|barr", f"{r} : {bout[:80]}")
 
     def test_prix_fixe_19_99(self):
         """08/12 : le prix des peluches reste 19,99 $ même au plafond du compteur (aucun prix ne change tout seul)."""
@@ -194,7 +197,7 @@ print(JSON.stringify([DGReco.carte("peluche-toby", C, { prix: 1999 }), DGReco.ca
         self.assertEqual(jeu.count('href="/produit/runner-100/"'), 3)       # photo, nom et « Voir »
         self.assertNotIn("_blank", jeu)
         self.assertIn('data-reco-ajout="runner-100"', jeu)
-        self.assertIn("<b>18,95 $</b>", jeu)
+        self.assertIn("<b>24,95 $</b>", jeu)
         self.assertTrue(all('loading="lazy"' in i for i in re.findall(r"<img[^>]*>", pel + jeu)))
         s = lire("assets/site.js")
         # téléphone : 1er toucher sur la photo d'une peluche = 2e image ; 2e toucher (ou le nom) = la fiche

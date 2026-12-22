@@ -16,6 +16,28 @@
   var calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var PEL = null, ouverte = null, etape = 1, checkout = null, dernierFocus = null, fondu = null, infos = null;
   var prixDe = function (k) { return estPeluche(k) && PEL ? PEL.prix : CAT[k].prix; };
+  // 22/12 : les jeux en LOTS AUTOMATIQUES (assets/lots-jeux.js, le même calcul que le serveur) : 2 jeux = 39,95 $,
+  // 4 jeux = 74,95 $. Les peluches gardent leur prix.
+  var LJ = window.DGLotsJeux;
+  function nbJeux(art) { return Object.keys(art).reduce(function (n, k) { return n + (estPeluche(k) ? 0 : art[k]); }, 0); }
+  function sousTotal(art) {
+    var pel = Object.keys(art).reduce(function (s, k) { return s + (estPeluche(k) ? prixDe(k) * art[k] : 0); }, 0);
+    return pel + (LJ ? LJ.total(nbJeux(art)) : Object.keys(art).reduce(function (s, k) { return s + (estPeluche(k) ? 0 : prixDe(k) * art[k]); }, 0));
+  }
+  function lotsJeux(n) {
+    if (!LJ) return "";
+    var vus = {};
+    LJ.groupes(n).forEach(function (t) { if (t > 1) vus[t] = (vus[t] || 0) + 1; });
+    return Object.keys(vus).sort().reverse().map(function (t) {
+      return '<div class="pn-lotj">🎲 ' + (vus[t] > 1 ? vus[t] + " × " : "") + "<b>Lot de " + t + " jeux</b> · " + argent(LJ.PRIX[t]) +
+        " au lieu de " + argent(LJ.PRIX[1] * t) + "</div>";
+    }).join("");
+  }
+  // « Encore 1 jeu pour le lot de 2 » : court, sans prix total (règle des incitations)
+  function encore(n) {
+    var m = LJ && n > 0 ? LJ.manque(n) : null;
+    return m ? '<p class="pn-encore">Encore <b>' + m.jeux + " jeu" + (m.jeux > 1 ? "x" : "") + "</b> pour le lot de " + m.lot + ".</p>" : "";
+  }
 
   // ---- le panier : produits connus, en stock, quantités de 1 à 10
   function propre() {
@@ -60,15 +82,15 @@
       pied.innerHTML = '<button type="button" class="pn-go" disabled>Continuer vers le paiement</button>';
       return;
     }
-    var total = 0;
+    var total = sousTotal(art), nj = nbJeux(art);
     var h = cles.map(function (k) {
-      var c = CAT[k], s = prixDe(k) * art[k]; total += s;
+      var c = CAT[k], s = prixDe(k) * art[k];
       // 06/12 : une peluche dans le panier montre la 2e photo de sa fiche Pop’nDance (avec un enfant)
       return '<div class="pn-art" data-k="' + esc(k) + '"><div class="im' + (c.photo ? " ph" : "") + '"><img src="' + esc(c.photo || c.image) + '" alt=""></div>' +
         "<div><h3>" + esc(c.nom) + "</h3><small>" + (estPeluche(k) ? "Peluche Pop’nDance" : "Jeu de société") + " · " + argent(prixDe(k)) + "</small>" +
         '<div class="pn-qte"><button type="button" data-a="-" aria-label="Moins">−</button><span>' + art[k] + '</span><button type="button" data-a="+" aria-label="Plus">+</button></div></div>' +
         '<div><div class="prix">' + argent(s) + '</div><button type="button" class="pn-suppr" data-a="x">Retirer</button></div></div>';
-    }).join("");
+    }).join("") + lotsJeux(nj) + encore(nj);
     var port = total >= LIV.gratuit_des ? 0 : LIV.prix, manque = LIV.gratuit_des - total;
     h += '<div class="pn-livr">' + (port ? "Plus que <b>" + argent(manque) + "</b> d’achat et la livraison est <b>gratuite</b>." : "🎉 La livraison est <b>gratuite</b>.") +
       '<div class="barre"><i style="width:' + Math.min(100, total / LIV.gratuit_des * 100) + '%"></i></div></div>';
@@ -208,7 +230,7 @@
     var moi = tour, actuel = function () { return moi === tour && etape === 2; };
     pied.style.pointerEvents = "none"; setTimeout(function () { pied.style.pointerEvents = ""; }, 700);   // la 2e touche ne tombe pas sur un lien
     var art = propre().art, articles = Object.keys(art).map(function (k) { return { id: k, qte: art[k] }; });
-    var total = articles.reduce(function (s, a) { return s + prixDe(a.id) * a.qte; }, 0), nb = articles.reduce(function (s, a) { return s + a.qte; }, 0);
+    var total = sousTotal(art), nb = articles.reduce(function (s, a) { return s + a.qte; }, 0);
     var port = total >= LIV.gratuit_des ? 0 : LIV.prix, secret = null;
     etape = 2; rendre();
     corps.innerHTML = '<p class="pn-recap">' + nb + " article" + (nb > 1 ? "s" : "") + " · " + argent(total + port) + " avant taxes</p>" +

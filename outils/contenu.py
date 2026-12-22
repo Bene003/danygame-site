@@ -133,7 +133,7 @@ PRODUITS = [
 
 # Les peluches Pop’nDance : présentées dans la boutique (bouton vers leur fiche sur popndance.com) et, depuis le 05/12,
 # proposées dans le panier Dany Game pour être achetées avec un jeu (même paiement, même colis).
-# 19,99 $, seul prix : le 24,95 $ barré est retiré (l'utilisateur, 14/12), comme sur popndance.
+# 19,99 $, un seul prix depuis le 14/12 (l'utilisateur), comme sur popndance.
 PELUCHES = [
     {"id": "toby", "nom": "Toby", "titre": "Peluche Pop’nDance", "img": "peluche-toby"},
     {"id": "bongo", "nom": "Bongo", "titre": "Peluche Pop’nDance", "img": "peluche-bongo"},

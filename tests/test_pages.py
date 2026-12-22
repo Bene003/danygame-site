@@ -121,8 +121,9 @@ class TestPages(unittest.TestCase):
         import hashlib, re as _re
         h = hashlib.sha256()
         for f in sorted((RACINE / "assets").glob("*")):
-            if f.name != "catalogue.js":
+            if f.name not in ("catalogue.js", "lots-jeux.js"):
                 h.update(f.name.encode() + f.read_bytes())
+        h.update((RACINE / "api" / "_lots_jeux.js").read_bytes())      # 22/12 : lots-jeux.js en est la copie
         h.update((RACINE / "outils" / "contenu.py").read_bytes())      # 08/12 : le stock change aussi la version
         v = h.hexdigest()[:10]
         for a in ADRESSES:

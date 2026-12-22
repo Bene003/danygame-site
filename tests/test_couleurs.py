@@ -136,7 +136,8 @@ class TestPeluches(unittest.TestCase):
             self.assertIn(f"<h3>{nom}</h3>", h)
             self.assertTrue((RACINE / f"img/peluche-{pid}-480.webp").exists())
         self.assertEqual(h.count("19,99 $"), 5)
-        self.assertNotIn("24,95", h)                                  # 14/12 : plus de prix barré
+        self.assertNotIn("24,95", h[h.index('class="peluches"'):])     # 14/12 : plus de prix barré (22/12 : 24,95 $ = prix d'un JEU)
+        self.assertNotIn("<s>", h)
         self.assertEqual(h.count("Voir sur Pop’nDance"), 5)
         seg = h[h.index('class="peluches"'):]
         self.assertNotIn("data-produit", seg)                         # aucune vente de peluches ici

@@ -18,8 +18,10 @@ def _version():
     import hashlib
     h = hashlib.sha256()
     for f in sorted((pathlib.Path(RACINE) / "assets").glob("*")):
-        if f.name != "catalogue.js":
+        if f.name not in ("catalogue.js", "lots-jeux.js"):
             h.update(f.name.encode() + f.read_bytes())
+    # 22/12 : assets/lots-jeux.js est la copie de api/_lots_jeux.js (écrite plus bas) : c'est la source qui compte
+    h.update((pathlib.Path(RACINE) / "api" / "_lots_jeux.js").read_bytes())
     # 08/12 : catalogue.js vient de contenu.py (prix, stock, rupture) : un changement de stock doit aussi changer la
     # version, sinon les navigateurs gardent l'ancien catalogue un an.
     h.update((pathlib.Path(RACINE) / "outils" / "contenu.py").read_bytes())
@@ -27,6 +29,9 @@ def _version():
 
 
 VERSION = _version()
+# 22/12 : les prix des lots de jeux viennent du MÊME fichier que le serveur (api/_lots_jeux.js)
+LOTS_PRIX = {int(k): int(v) for k, v in re.findall(r"(\d): (\d+)", re.search(r"var PRIX = \{([^}]*)\}", (pathlib.Path(RACINE) / "api" / "_lots_jeux.js").read_text(encoding="utf-8")).group(1))}
+assert all(p["prix"] == LOTS_PRIX[1] for p in C.PRODUITS), "le prix d'un jeu (contenu.py) doit être celui de api/_lots_jeux.js"
 E = html.escape
 PAR_SLUG = {p["slug"]: p for p in C.PRODUITS}
 MAIL = f'<a href="mailto:{C.COURRIEL}">{C.COURRIEL}</a>'
@@ -118,7 +123,7 @@ def page(chemin, titre, desc, corps, actif=None, jsonld=None, extra_tete="", scr
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
     robots = "" if index else '<meta name="robots" content="noindex">'
     # 07/12 : le panneau panier (assets/panneau.js) sur TOUTES les pages, comme Pop’nDance
-    js = "".join(f'<script src="/assets/{s}?v={VERSION}" defer></script>' for s in ("suivi.js", "site.js", "catalogue.js", "reco.js", "panneau.js") + tuple(scripts))
+    js = "".join(f'<script src="/assets/{s}?v={VERSION}" defer></script>' for s in ("suivi.js", "site.js", "catalogue.js", "reco.js", "lots-jeux.js", "panneau.js") + tuple(scripts))
     t = titre + (" – Dany Game Collection" if titre != "Dany Game Collection" else "")
     return f"""<!doctype html>
 <html lang="fr-CA">
@@ -330,12 +335,26 @@ def peluches_fiche():
   <div class="fp-g rang-h"></div></section>"""
 
 
+def lots_fiche(p):
+    """22/12 (l'utilisateur, QG 1692 ; HTML d'Edith, QG 1693) : « 1 jeu / Lot de 2 / Lot de 4 » à la place de la quantité,
+    puis, pour un lot, le choix des autres jeux (vignettes carrées). Sans choix, le jeu de la fiche remplit le lot.
+    « au lieu de » seulement parce que c'est vrai (2 × 24,95 = 49,90 $ ; 4 × 24,95 = 99,80 $)."""
+    def bouton(n, nom):
+        avant = f"au lieu de {argent(LOTS_PRIX[1] * n)}" if n > 1 else ""
+        return (f'<button type="button" data-lot="{n}" aria-pressed="{"true" if n == 1 else "false"}"><b>{nom}</b>'
+                f'<span class="px">{argent(LOTS_PRIX[n])}</span><small>{avant}</small></button>')
+    autres = "".join(f'<label><input type="checkbox" value="{x["slug"]}"{"" if x["stock"] else " disabled"}><i><img src="/img/{x["img"]}-480.webp" alt="" loading="lazy"></i>{E(x["nom"])}</label>'
+                     for x in C.PRODUITS if x["slug"] != p["slug"])
+    return (f'<div class="lots" role="group" aria-label="Combien de jeux ?">{bouton(1, "1 jeu")}{bouton(2, "Lot de 2")}{bouton(4, "Lot de 4")}</div>\n'
+            f'  <fieldset class="choix3" hidden><legend>Mélangez les jeux du lot : cochez les autres (sinon, {E(p["nom"])} en plusieurs exemplaires)</legend>{autres}</fieldset>')
+
+
 def produit(p):
     gal = "".join(f'<button type="button" class="vig{" on" if i == 0 else ""}" data-i="{i}" aria-label="Image {i + 1}">{img(n, "", "80px")}</button>' for i, n in enumerate(p["galerie"]))
     grandes = "".join(f'<div class="g{" on" if i == 0 else ""}">{img(n, p["nom"] + ("" if i == 0 else f" – image {i + 1}"), "(max-width: 900px) 92vw, 540px", charge="eager" if i == 0 else "lazy")}</div>' for i, n in enumerate(p["galerie"]))
     if p["stock"]:
         achat = f"""<form class="achat-f" data-produit="{p['slug']}">
-  <div class="qte"><span>Quantité</span><button type="button" data-q="-" aria-label="Moins">−</button><input type="number" name="qte" value="1" min="1" max="10" inputmode="numeric" aria-label="Quantité"><button type="button" data-q="+" aria-label="Plus">+</button></div>
+  {lots_fiche(p)}
   <button class="btn" type="submit">Ajouter au panier</button>
 </form><p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a></p>""" + peluches_fiche()
     else:
@@ -508,6 +527,8 @@ def catalogue_js():
     ecrire("api/_catalogue.js", "// GÉNÉRÉ par outils/construire.py depuis outils/contenu.py — ne pas modifier à la main.\n"
            "// Prix en cents (CAD). stock=false : affiché « bientôt de retour », refusé au paiement.\n"
            f"const CATALOGUE = {json.dumps(cat, ensure_ascii=False, indent=2)};\nmodule.exports = {{ CATALOGUE }};\n")
+    ecrire("assets/lots-jeux.js", "/* COPIE de api/_lots_jeux.js, faite par outils/construire.py : ne pas modifier ici. */\n"
+           + (pathlib.Path(RACINE) / "api" / "_lots_jeux.js").read_text(encoding="utf-8"))
     ecrire("assets/catalogue.js", "/* GÉNÉRÉ par outils/construire.py — affichage seulement : les prix réels sont fixés par le serveur. */\n"
            f"window.DG_CATALOGUE = {json.dumps(cat, ensure_ascii=False)};\n"
            f"window.DG_LIVRAISON = {json.dumps(C.LIVRAISON)};\n")

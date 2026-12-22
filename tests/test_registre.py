@@ -67,6 +67,14 @@ class TestLigne(unittest.TestCase):
         self.assertEqual(valeur(ligne(avec_leon, passe=True), "Traitement"), "En traitement")
         self.assertEqual(valeur(ligne(avec_leon), "Traitement"), "En traitement")         # une nouvelle vente : toujours
 
+    def test_cahier_numerique(self):
+        # 22/12 (Superviseur 1700) : le cahier de popndance (metadata.type=numerique) est marqué, pour ne pas l'emballer
+        cahier = {"description": "Cahier de coloriages Pop’nDance (PDF)", "quantity": 1, "amount_total": 299,
+                  "price": {"product": {"name": "x", "metadata": {"id": "cahier", "type": "numerique"}}}}
+        jeu = {"description": "RUNNER 100", "quantity": 1, "amount_total": 2495, "price": {"product": {"metadata": {"id": "runner-100"}}}}
+        l = ligne(session(line_items={"data": [jeu, cahier]}))
+        self.assertEqual(valeur(l, "Articles"), "RUNNER 100 x1 ; Cahier de coloriages Pop’nDance (PDF) (numérique) x1")
+
     def test_daniel_dube_test(self):
         for nom in ("Daniel Dubé", "DANIEL DUBE", "daniel dube"):
             l = ligne(session(customer_details={"name": nom, "email": "d@example.com", "address": {}}), passe=True)

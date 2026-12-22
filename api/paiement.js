@@ -12,6 +12,7 @@ const { CATALOGUE } = require("./_catalogue.js");
 const CONFIG = require("./_config.js");
 const { frais } = require("./_livraison.js");
 const PELUCHES = require("./_peluches.js");
+const LOTS = require("./_lots_jeux.js");
 
 async function stripe(chemin, params, methode = "POST") {
   const corps = params ? new URLSearchParams(params).toString() : undefined;
@@ -48,7 +49,11 @@ const estPeluche = (id) => CATALOGUE[id] && CATALOGUE[id].type === "peluche";
 function parametres(articles, hote, taxes, promo = false) {
   const L = CONFIG.LIVRAISON;
   const prix = (id) => PELUCHES.prixDe(CATALOGUE[id], promo);
-  const sousTotal = articles.reduce((s, a) => s + prix(a.id) * a.qte, 0);   // jeux + peluches, avant taxes
+  // 22/12 : les jeux en lots automatiques (api/_lots_jeux.js) : une ligne par jeu, au prix réparti du lot ; puis les peluches
+  const unites = [];
+  articles.filter((a) => !estPeluche(a.id)).forEach((a) => { for (let k = 0; k < a.qte; k++) unites.push(a.id); });
+  const ventes = LOTS.lignes(unites).concat(articles.filter((a) => estPeluche(a.id)).map((a) => ({ id: a.id, qte: a.qte, prix: prix(a.id), lot: 0 })));
+  const sousTotal = ventes.reduce((s, v) => s + v.prix * v.qte, 0);   // jeux + peluches, avant taxes
   const port = frais(sousTotal);                       // 5,99 $ sous 30 $, 0 $ dès 30 $ (avant taxes)
   const p = {
     mode: "payment",
@@ -75,14 +80,17 @@ function parametres(articles, hote, taxes, promo = false) {
     p["automatic_tax[enabled]"] = "true";
     p["shipping_options[0][shipping_rate_data][tax_behavior]"] = "exclusive";
   }
-  articles.forEach((a, i) => {
+  const euros = (c) => (c / 100).toFixed(2).replace(".", ",") + " $";
+  ventes.forEach((a, i) => {
     const c = CATALOGUE[a.id];
     p[`line_items[${i}][quantity]`] = String(a.qte);
     p[`line_items[${i}][price_data][currency]`] = "cad";
-    p[`line_items[${i}][price_data][unit_amount]`] = String(prix(a.id));
-    p[`line_items[${i}][price_data][product_data][name]`] = c.nom;
+    p[`line_items[${i}][price_data][unit_amount]`] = String(a.prix);
+    p[`line_items[${i}][price_data][product_data][name]`] = c.nom + (a.lot ? ` (lot de ${a.lot} jeux)` : "");
     p[`line_items[${i}][price_data][product_data][description]`] = estPeluche(a.id)
-      ? "Peluche Pop’nDance : elle prend vie dans l’appli (code QR sur la peluche)" : "Jeu de société Dany Game Collection";
+      ? "Peluche Pop’nDance : elle prend vie dans l’appli (code QR sur la peluche)"
+      : a.lot ? `Lot de ${a.lot} jeux : ${euros(LOTS.PRIX[a.lot])} au lieu de ${euros(LOTS.PRIX[1] * a.lot)}` : "Jeu de société Dany Game Collection";
+    if (a.lot) p[`line_items[${i}][price_data][product_data][metadata][lot]`] = String(a.lot);
     if (estPeluche(a.id)) p[`line_items[${i}][price_data][product_data][metadata][type]`] = "peluche";
     p[`line_items[${i}][price_data][product_data][metadata][id]`] = a.id;
     p[`line_items[${i}][price_data][product_data][metadata][boutique]`] = CONFIG.BOUTIQUE;

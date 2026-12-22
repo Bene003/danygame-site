@@ -83,20 +83,37 @@
 
   // ajout au panier (fiche produit)
   document.querySelectorAll("form.achat-f").forEach(function (f) {
-    var champ = f.querySelector("input[name=qte]");
-    function borne(v) { v = parseInt(v, 10); return isNaN(v) ? 1 : Math.max(1, Math.min(10, v)); }
-    f.querySelectorAll("[data-q]").forEach(function (b) {
-      b.addEventListener("click", function () { champ.value = borne(champ.value) + (b.dataset.q === "+" ? 1 : -1); champ.value = borne(champ.value); });
+    // 22/12 : « 1 jeu / Lot de 2 / Lot de 4 » (à la place de la quantité) et, pour un lot, les autres jeux cochés.
+    // Le prix des lots se fait tout seul dans le panier (assets/lots-jeux.js) : ici on ne fait qu'ajouter les jeux.
+    var lot = 1, choix = f.querySelector(".choix3");
+    function cases() { return choix ? [].slice.call(choix.querySelectorAll("input[type=checkbox]")) : []; }
+    function limiter() {
+      var coches = cases().filter(function (c) { return c.checked; }).length;
+      cases().forEach(function (c) { if (!c.checked) c.disabled = c.hasAttribute("data-rupture") || coches >= lot - 1; });
+    }
+    cases().forEach(function (c) { if (c.disabled) c.setAttribute("data-rupture", ""); c.addEventListener("change", limiter); });
+    f.querySelectorAll(".lots [data-lot]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        lot = parseInt(b.dataset.lot, 10) || 1;
+        f.querySelectorAll(".lots [data-lot]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        if (choix) choix.hidden = lot === 1;
+        var garde = 0;
+        cases().forEach(function (c) { if (c.checked && ++garde > lot - 1) c.checked = false; });
+        limiter();
+      });
     });
     f.addEventListener("submit", function (e) {
       e.preventDefault();
-      var p = lire(), id = f.dataset.produit;
-      var ajout = borne(champ.value);
-      p[id] = Math.min(10, (parseInt(p[id], 10) || 0) + ajout);
+      var p = lire(), id = f.dataset.produit, L = window.DGLotsJeux;
+      var choisis = cases().filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+      var ajouts = L ? L.panierDuLot(id, lot, choisis) : {};
+      if (!L) ajouts[id] = 1;
+      var ajout = 0;
+      Object.keys(ajouts).forEach(function (k) { p[k] = Math.min(10, (parseInt(p[k], 10) || 0) + ajouts[k]); ajout += ajouts[k]; });
       garder(p);
       if (window.dgSuivi) window.dgSuivi("panier", { id: id, nb: ajout });
       var msg = f.nextElementSibling;
-      if (msg && msg.classList.contains("ajoute")) { msg.hidden = false; msg.firstChild.textContent = "Ajouté au panier (" + p[id] + ") · "; }
+      if (msg && msg.classList.contains("ajoute")) { msg.hidden = false; msg.firstChild.textContent = (ajout > 1 ? ajout + " jeux ajoutés au panier" : "Ajouté au panier") + " · "; }
       // 08/12 (l'utilisateur) : le panier ne s'ouvre PLUS tout seul (le client clique sur l'icône du panier). Signe
       // discret : « Ajouté ✓ » sur le bouton et le compteur qui bondit. Le bloc des recommandations apparaît (06/12),
       // sans faire défiler la page.
