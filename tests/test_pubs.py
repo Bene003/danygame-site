@@ -241,3 +241,21 @@ class JoueursDuree(unittest.TestCase):                                   # 22/12
         for j in ("runner-100", "dragonsdeal", "miss-cucaracha"):
             n, d = self.VRAI[j]
             self.assertIn("<li>%s</li><li>%s</li>" % (n, d), lire("jouer/%s/index.html" % j), j)
+
+
+class VideoLCN(unittest.TestCase):                                       # 22/12 (l'utilisateur, QG 1759 ; place d'Edith)
+    def test_fichier_leger(self):
+        import pathlib
+        f = pathlib.Path(__file__).resolve().parent.parent / "media" / "lcn-720.mp4"
+        self.assertTrue(f.is_file())
+        self.assertLess(f.stat().st_size, 4_000_000)                     # sous 4 Mo (Vercel la met en cache)
+        self.assertIn(b"avc1", f.read_bytes()[:200_000])                 # H.264, lisible partout (pas HEVC)
+
+    def test_rien_avant_d_etre_visible(self):
+        h = lire("index.html")
+        self.assertIn('preload="none" poster="/media/lcn-poster.webp" data-src="/media/lcn-720.mp4"', h)
+        self.assertNotIn('src="/media/lcn-720.mp4"', h.replace('data-src="/media/lcn-720.mp4"', ""))
+        s = lire("assets/site.js")
+        self.assertIn('if (!v.getAttribute("src") && v.dataset.src) { v.src = v.dataset.src; v.load(); }', s)
+        self.assertIn("prefers-reduced-motion: reduce", s)
+        self.assertIn('b.setAttribute("aria-pressed", String(!v.muted));', s)

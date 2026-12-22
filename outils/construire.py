@@ -277,6 +277,14 @@ def accueil():
   <video class="heros-v" muted loop playsinline preload="none" poster="/media/hero-poster.webp" data-src720="/media/hero-720.mp4" data-src1280="/media/hero-1280.mp4" aria-hidden="true"></video>
   <div class="heros-t w"><h1>{E(a['titre'])}</h1><p>{E(a['texte'])}</p><a class="btn" href="/shop/">Voir plus</a></div>
 </section>
+<section class="lcn" aria-labelledby="t-lcn"><div class="w lcn-w">
+  <div class="lcn-t"><p class="lcn-sur">Reportage télé</p><h2 id="t-lcn">Vu à LCN</h2>
+    <p>« Le Québec en cadeau » : nos jeux, disponibles dans des commerces de proximité.</p></div>
+  <figure class="lcn-v" data-lcn><video muted loop playsinline preload="none" poster="/media/lcn-poster.webp" data-src="/media/lcn-720.mp4"
+    width="1280" height="720" aria-label="Extrait du reportage de LCN « Le Québec en cadeau »"></video>
+    <button type="button" class="lcn-son" data-lcn-son aria-pressed="false"><span aria-hidden="true">🔇</span> Activer le son</button>
+    <figcaption>Extrait · LCN</figcaption></figure>
+</div></section>
 <section class="clair jeux-fond"><div class="w jeux" aria-labelledby="t-jeux"><h2 id="t-jeux"><span class="nl-non">Nos jeux</span><span class="nl-oui">Offrez un jeu d’ici</span></h2>
   <div class="grille-sticker">{STICKER}<div class="grille">{jeux}</div></div></div></section>
 {banderole()}

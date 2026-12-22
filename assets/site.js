@@ -150,6 +150,33 @@
     });
   });
 
+  // 22/12 (l'utilisateur, QG 1759 ; place d'Edith) : l'extrait LCN de l'accueil. Rien n'est téléchargé avant que la vidéo
+  // approche de l'écran (l'accueil reste rapide) ; ensuite elle joue MUETTE en boucle tant qu'elle est visible. Un toucher
+  // sur la vidéo la met en pause ou la relance ; le bouton active ou coupe le son. Mouvement réduit : rien ne part seul.
+  document.querySelectorAll("[data-lcn]").forEach(function (fig) {
+    var v = fig.querySelector("video"), b = fig.querySelector("[data-lcn-son]"), arret = false;
+    if (!v) return;
+    var calme = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function charger() { if (!v.getAttribute("src") && v.dataset.src) { v.src = v.dataset.src; v.load(); } }
+    function jouer() { charger(); var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (e.isIntersecting) { charger(); if (!calme && !arret) jouer(); }
+          else if (!v.paused) v.pause();
+        });
+      }, { rootMargin: "200px 0px" }).observe(fig);
+    } else charger();
+    v.addEventListener("click", function () { if (v.paused) { arret = false; jouer(); } else { arret = true; v.pause(); } });
+    if (b) b.addEventListener("click", function () {
+      v.muted = !v.muted;
+      b.setAttribute("aria-pressed", String(!v.muted));
+      b.innerHTML = v.muted ? '<span aria-hidden="true">🔇</span> Activer le son' : '<span aria-hidden="true">🔊</span> Couper le son';
+      if (!v.muted) { arret = false; jouer(); }
+      if (window.dgSuivi) window.dgSuivi("video", { id: "lcn", son: !v.muted });
+    });
+  });
+
   // 22/12 (QG 1710) : la rangée des 5 peluches sous « Ajouter au panier » : « + » ajoute en un toucher, « ✓ » si déjà au panier
   function marquerPel5() {
     var p = lire();
