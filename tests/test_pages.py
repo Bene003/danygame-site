@@ -77,10 +77,11 @@ class TestPages(unittest.TestCase):
             h = page(f"/produit/{slug}/")
             ld = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', h).group(1))
             with self.subTest(slug=slug):
-                self.assertEqual(ld["offers"]["price"], "18.95")
+                self.assertEqual(ld["offers"]["price"], "24.95")       # 22/12 : nouveau prix des jeux
                 self.assertEqual(ld["offers"]["priceCurrency"], "CAD")
                 self.assertEqual(ld["offers"]["availability"].endswith("InStock"), stock)
-                self.assertIn("18,95 $", h)
+                self.assertIn("24,95 $", h)
+                self.assertNotIn("18,95", h)                                 # aucun ancien prix barré
                 self.assertEqual('data-produit="' + slug + '"' in h, stock)     # pas de bouton d'achat en rupture
                 self.assertNotIn("Bientôt de retour", h)
 

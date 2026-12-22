@@ -24,7 +24,7 @@ class TestConfig(unittest.TestCase):
         cat = js('print(JSON.stringify(require("./_catalogue.js").CATALOGUE))')
         jeux = {k: v for k, v in cat.items() if v.get("type") != "peluche"}
         self.assertEqual(sorted(jeux), ["dragonsdeal", "miss-cucaracha", "poulet-bbq", "runner-100"])
-        self.assertTrue(all(v["prix"] == 1895 for v in jeux.values()))
+        self.assertTrue(all(v["prix"] == 2495 for v in jeux.values()))   # 22/12 : 24,95 $
         self.assertEqual([k for k, v in cat.items() if not v["stock"]], ["poulet-bbq"])   # 08/12 : seul Poulet BBQ en rupture
 
 
@@ -41,8 +41,8 @@ class TestLivraison(unittest.TestCase):
         un = js('print(JSON.stringify(require("./paiement.js").parametres([{id:"dragonsdeal",qte:1}], "https://x", true)))')
         deux = js('print(JSON.stringify(require("./paiement.js").parametres([{id:"dragonsdeal",qte:1},{id:"runner-100",qte:1}], "https://x", true)))')
         k = "shipping_options[0][shipping_rate_data][fixed_amount][amount]"
-        self.assertEqual(un[k], "599")                                   # 18,95 $ → 5,99 $
-        self.assertEqual(deux[k], "0")                                   # 2 jeux = 37,90 $ → gratuite
+        self.assertEqual(un[k], "599")                                   # 24,95 $ → 5,99 $
+        self.assertEqual(deux[k], "0")                                   # 2 jeux → gratuite
         self.assertEqual(deux["shipping_options[0][shipping_rate_data][display_name]"], "Livraison gratuite")
         self.assertEqual(un["shipping_options[0][shipping_rate_data][tax_behavior]"], "exclusive")
 
@@ -94,8 +94,8 @@ class TestParametres(unittest.TestCase):
         self.assertEqual(p["metadata[boutique]"], "danygame")
         self.assertEqual(p["payment_intent_data[metadata][boutique]"], "danygame")
         self.assertEqual(p["metadata[panier]"], "dragonsdeal-2.runner-100-1")
-        self.assertEqual(p["line_items[0][price_data][unit_amount]"], "1895")
-        self.assertEqual(p["line_items[1][price_data][unit_amount]"], "1895")
+        self.assertEqual(p["line_items[0][price_data][unit_amount]"], "2495")
+        self.assertEqual(p["line_items[1][price_data][unit_amount]"], "2495")
         self.assertEqual(p["line_items[0][quantity]"], "2")
         self.assertEqual(p["line_items[0][price_data][currency]"], "cad")
         self.assertEqual(p["automatic_tax[enabled]"], "true")
