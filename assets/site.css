@@ -808,3 +808,20 @@ body.lp-bas-on .temoins { bottom: calc(82px + env(safe-area-inset-bottom)); }
    (peluche entière et centrée sur fond noir) : fond sombre au lieu du blanc, pour ne voir aucun liseré clair. */
 .pel5-c .ph { background: #1b1a1e; }
 .pel5-c .ph img { object-fit: contain; }
+
+/* 22/12 (Edith, QG 1759) : « Vu à LCN » sur l'accueil, juste sous le héros. Fond sombre de la marque, vidéo 16:9 encadrée
+   d'or, bouton son en haut à droite (le bas porte le bandeau LCN). Aucun prix ni bouton d'achat collé à la vidéo. Lecture et son : Sam (data-lcn). */
+.lcn { background: var(--fond); color: var(--creme); padding: 34px 0 38px; }
+.lcn-w { display: grid; gap: 16px 32px; align-items: center; }
+.lcn-sur { margin: 0 0 2px; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--or); }
+.lcn h2 { margin: 0 0 6px; color: var(--or2); font-size: clamp(28px, 7vw, 44px); line-height: 1.05; }
+.lcn-t p:last-child { margin: 0; font-size: 15.5px; line-height: 1.45; color: color-mix(in srgb, var(--creme) 88%, transparent); }
+.lcn-v { position: relative; margin: 0; border-radius: 16px; overflow: hidden; border: 2px solid color-mix(in srgb, var(--or) 75%, transparent);
+  box-shadow: 0 14px 34px rgba(0,0,0,.45); background: #000; aspect-ratio: 16 / 9; }
+.lcn-v video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lcn-son { position: absolute; right: 10px; top: 10px; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px;
+  border: 1.5px solid var(--or); border-radius: 999px; background: rgba(18,17,16,.82); color: var(--creme); font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+.lcn-son[aria-pressed=true] { background: var(--or); color: var(--encre); }
+.lcn-v figcaption { position: absolute; left: 10px; top: 10px; padding: 3px 9px; border-radius: 999px; background: rgba(18,17,16,.7);
+  font-size: 11.5px; font-weight: 700; color: var(--creme); }
+@media (min-width: 860px) { .lcn { padding: 52px 0; } .lcn-w { grid-template-columns: 0.8fr 1.2fr; } }
