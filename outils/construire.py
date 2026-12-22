@@ -394,6 +394,8 @@ def produit(p):
     autres = "".join(carte(x) for x in C.PRODUITS if x["slug"] != p["slug"])
     intro = f'<hr class="filet"><p class="intro">{p["intro"]}</p>' if p["intro"] else ""     # texte du site (gras gardé)
     joueurs = f'<p class="age">{E(p["joueurs"])}</p>' if p.get("joueurs") else ""
+    if p.get("duree"):                                     # 22/12 : la durée d'une partie (boîte imprimée)
+        joueurs += f'<p class="age">Durée d’une partie : {E(p["duree"])}</p>'
     v = C.VIDEOS[p["videos_page"]]
     videos = f'<p><a class="btn ghost" href="/{p["videos_page"]}/">▶ Comment jouer à {E(v["jeu"])}</a></p>' if v["sections"] else ""
     corps = f"""<div class="blanc fiche-page" {teinte(p)}><div class="fiche-fond"><div class="w fiche">
@@ -429,8 +431,8 @@ def jouer(p):
     d'achat collée en bas quand le bouton sort de l'écran (assets/jouer.js), comment on joue en 3 images, la vidéo,
     la boîte, la livraison. noindex, hors du menu et du plan du site, en-tête sans menu. Aucun avis, compteur ni rareté."""
     x = C.PUBS[p["slug"]]
-    joueurs = x["joueurs"] if "joueurs" in x else p.get("joueurs")   # None : en attente de l'utilisateur (QG 1730)
-    pastilles = [f"De {p['age']}"] + ([joueurs] if joueurs else []) + ([x["duree"]] if x.get("duree") else [])
+    joueurs = x["joueurs"] if "joueurs" in x else p.get("joueurs")   # 22/12 : ceux de la fiche (boîtes imprimées, QG 1759)
+    pastilles = [f"De {p['age']}"] + ([joueurs] if joueurs else []) + ([x.get("duree") or p["duree"]] if (x.get("duree") or p.get("duree")) else [])
     pas = "".join(f"<li>{E(t)}</li>" for t in pastilles)
     etapes = "".join(f'<li><span class="lp-im">{img(n, "", "(max-width: 700px) 30vw, 220px")}</span><b><i>{i + 1}</i>{E(t)}</b><p>{E(d)}</p></li>'
                      for i, (n, t, d) in enumerate(x["etapes"]))

@@ -38,7 +38,7 @@ class TestDescriptionCourte(unittest.TestCase):
             i = h.index('class="intro"')
             self.assertLess(h.index("<h1>"), i)                                    # sous le titre…
             self.assertLess(i, h.index('class="px grand"'))                        # …au-dessus du prix
-        self.assertIn("De 3 à 10 joueurs", page("/produit/miss-cucaracha/"))
+        self.assertIn("De 2 à 10 joueurs", page("/produit/miss-cucaracha/"))
 
 
 class TestConstruction(unittest.TestCase):

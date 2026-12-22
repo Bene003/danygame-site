@@ -39,7 +39,7 @@ SOCIAUX = [
 #   REMETTRE EN VENTE : « stock »: True (le champ « retour » est alors ignoré), puis outils/construire.py.
 PRODUITS = [
     {
-        "slug": "dragonsdeal", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": None, "video": None, "couleur": ("#e8521f", "#fde6d8", "#c2261b"), "nom": "Dragons Deal", "court": "DragonsDeal", "prix": 2495, "stock": True, "age": "10 à 99 ans",
+        "slug": "dragonsdeal", "joueurs": "De 2 à 6 joueurs", "duree": "20 min", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": None, "video": None, "couleur": ("#e8521f", "#fde6d8", "#c2261b"), "nom": "Dragons Deal", "court": "DragonsDeal", "prix": 2495, "stock": True, "age": "10 à 99 ans",
         "img": "dragons-2026-logo-qc", "galerie": ["dragons-2026-logo-qc", "dragons-couche", "dragons-1"],
         "accroche": "Un jeu de conquête rapide et stratégique où vous devrez allier flair, audace et gestion des risques pour bâtir votre empire, voler vos adversaires et devenir, le premier, le Maître des Dragons du Deal.",
         "intro": "Devenez le plus riche magnat de <b>Dragons Deal</b>, un jeu de conquête où stratégie et chance dictent votre ascension. Entre prises de risques audacieuses pour enchaîner les acquisitions et défense acharnée de vos secteurs face aux rivaux, soyez le premier à amasser 2 000 000 $ pour dominer la table !",
@@ -63,7 +63,7 @@ PRODUITS = [
         "videos_page": "videohowtoplay3",
     },
     {
-        "slug": "runner-100", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "8VsoA72GP84", "en": "Q8zzwBLMN3s", "es": "-OiFUVfvL_k"}, "video": None, "couleur": ("#2f6fd6", "#e1ebfb", "#d8312b"), "nom": "RUNNER 100", "court": "RUNNER 100", "prix": 2495, "stock": True, "age": "10 à 99 ans",
+        "slug": "runner-100", "joueurs": "De 2 à 10 joueurs", "duree": "15 min", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "8VsoA72GP84", "en": "Q8zzwBLMN3s", "es": "-OiFUVfvL_k"}, "video": None, "couleur": ("#2f6fd6", "#e1ebfb", "#d8312b"), "nom": "RUNNER 100", "court": "RUNNER 100", "prix": 2495, "stock": True, "age": "10 à 99 ans",
         "img": "runner-2026-logo-qc", "galerie": ["runner-2026-logo-qc", "runner-c", "runner-1"],
         "accroche": "Un duel mathématique intense où vous devrez maîtriser la tension des dés, braver les risques du hasard et pivoter stratégiquement grâce aux cartes Défi pour être le premier à atteindre les 100 points.",
         "intro": "Lancez-vous dans le duel mathématique de <b>Runner 100</b>, où dés bleus et rouges dictent votre progression vers la victoire. Entre bonus stratégiques, duels directs et retournements de situation grâce au dé vert, gérez chaque risque avec précision pour être le premier à atteindre 100 points dans ce jeu de course ultra-tendu !",
@@ -89,7 +89,7 @@ PRODUITS = [
         "videos_page": "videohowtoplay2",
     },
     {
-        "slug": "poulet-bbq", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "_yJz-YwgDBw", "en": "MWBM-1k95HE", "es": "jJqNKhuvfNA"}, "video": None, "couleur": ("#f08a1c", "#fdebd4", "#b8471a"), "nom": "Poulet BBQ", "court": "Poulet BBQ", "prix": 2495, "stock": False, "retour": "en janvier", "age": "7 à 99 ans",
+        "slug": "poulet-bbq", "joueurs": "De 2 à 5 joueurs", "duree": "20 min", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "_yJz-YwgDBw", "en": "MWBM-1k95HE", "es": "jJqNKhuvfNA"}, "video": None, "couleur": ("#f08a1c", "#fdebd4", "#b8471a"), "nom": "Poulet BBQ", "court": "Poulet BBQ", "prix": 2495, "stock": False, "retour": "en janvier", "age": "7 à 99 ans",
         "img": "poulet-2026-logo-qc", "galerie": ["poulet-2026-logo-qc", "poulet-couche", "poulet-back"],
         "accroche": "Un jeu haletant où mémoire, timing et audace sont indispensables pour relever les défis, flipper le poulet au bon moment et accumuler cinq jetons pour devenir Maître du Grill.",
         "intro": "Dans <b>Poulet BBQ</b>, survivez à la chaleur du grill en répondant aux demandes de température avec mémoire et précision. Si vous ne pouvez plus suivre le rythme, flippez le poulet avec agilité pour rester en jeu ! Accumulez 3 jetons Super Chef pour devenir le Maître du Grill dans ce jeu familial rapide et plein de rebondissements.",
@@ -111,7 +111,7 @@ PRODUITS = [
         "videos_page": "videohowtoplay4",
     },
     {
-        "slug": "miss-cucaracha", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "Gx506L7XGHk", "en": "bdROQ_OJy4o", "es": "m1KRwC4Z9SE"}, "joueurs": "De 3 à 10 joueurs", "video": None, "couleur": ("#f2b705", "#fdf3cc", "#8a5a00"), "nom": "Miss Cucaracha", "court": "Miss Cucaracha", "prix": 2495, "stock": True, "age": "5 à 99 ans",
+        "slug": "miss-cucaracha", "duree": "15 min", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "Gx506L7XGHk", "en": "bdROQ_OJy4o", "es": "m1KRwC4Z9SE"}, "joueurs": "De 2 à 10 joueurs", "video": None, "couleur": ("#f2b705", "#fdf3cc", "#8a5a00"), "nom": "Miss Cucaracha", "court": "Miss Cucaracha", "prix": 2495, "stock": True, "age": "5 à 99 ans",
         "img": "cucaracha-2026-logo-qc", "galerie": ["cucaracha-2026-logo-qc", "cucaracha-couche", "cucaracha-back"],
         "accroche": "Un jeu familial dynamique et plein d’humour où vous devrez exploiter les pouvoirs uniques de neuf animaux, user de ruse et d’audace stratégique pour accumuler 1000 points et triompher.",
         "intro": "Plongez dans l’univers coloré de <b>Miss Cucaracha</b>, un jeu familial où neuf animaux aux pouvoirs uniques s’affrontent. Alliez ruse et audace pour activer leurs capacités spéciales, déjouer les retournements de situation et être le premier à atteindre 1000 points !",
@@ -330,12 +330,11 @@ LEGAL = {
 
 # 22/12 (l'utilisateur, QG 1725 et 1729) : pages d'arrivée des PUBS, une par jeu, à /jouer/<slug>/ (noindex, hors menu).
 # Tout est VRAI et sourcé (Lucas, QG 1728) : contenu de la boîte mot pour mot du règlement. « joueurs » et « duree » :
-# None tant que l'utilisateur ne les a pas donnés (rien d'inventé ; Miss Cucaracha a « De 3 à 10 joueurs » dans sa fiche).
+# ceux de la fiche du jeu (PRODUITS), lus sur les boîtes imprimées et confirmés par l'utilisateur le 22/12 (QG 1759).
 # « etapes » : comment on joue en 3 images, phrases tirées de la description du jeu ci-dessus.
 PUBS = {
     "runner-100": {
         "accroche": "Le duel de dés où chaque lancer compte : le premier à 100 points gagne.",
-        "joueurs": None, "duree": None,
         "etapes": [
             ("jouer-runner-des", "Lance les dés", "Les dés bleus te propulsent vers l’avant. Les dés rouges te freinent."),
             ("jouer-runner-defi", "Le dé vert, c’est le défi", "Il active les cartes Défi : bonus en solo ou duel direct contre un adversaire."),
@@ -345,7 +344,6 @@ PUBS = {
     },
     "dragonsdeal": {
         "accroche": "Bâtis ton empire, vole tes adversaires : le premier à 2\u00a0000\u00a0000\u00a0$ devient le Maître des Dragons du Deal.",
-        "joueurs": None, "duree": None,
         "etapes": [
             ("jouer-dragons-demande", "Les dés de la demande", "Ils activent un des 8 secteurs : saisis la meilleure occasion au bon moment."),
             ("jouer-dragons-acheter", "Achète des entreprises", "Réussis tes lancers de dés réguliers (chiffres pairs). Mode un coup ou deux coups : à toi de choisir."),
@@ -355,7 +353,6 @@ PUBS = {
     },
     "miss-cucaracha": {
         "accroche": "Le jeu d’ambiance plein d’humour : 9 animaux aux pouvoirs uniques, le plus malin atteint 1\u00a0000 points.",
-        "joueurs": None, "duree": None,
         "etapes": [
             ("jouer-miss-animaux", "9 animaux, 9 pouvoirs", "Chaque personnage a une force spéciale et une valeur stratégique différente."),
             ("jouer-miss-pouvoir", "Ruse et audace", "Décisions audacieuses et retournements surprenants, pour petits et grands."),

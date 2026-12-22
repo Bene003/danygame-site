@@ -224,3 +224,20 @@ class TextesLucas(unittest.TestCase):                                    # 22/12
         for f in racine.glob("**/*.html"):
             if ".git" not in f.parts:
                 self.assertNotIn("10 animaux", f.read_text(encoding="utf-8"), f)
+
+
+class JoueursDuree(unittest.TestCase):                                   # 22/12 (l'utilisateur, QG 1759 : boîtes imprimées)
+    VRAI = {"runner-100": ("De 2 à 10 joueurs", "15 min"), "dragonsdeal": ("De 2 à 6 joueurs", "20 min"),
+            "poulet-bbq": ("De 2 à 5 joueurs", "20 min"), "miss-cucaracha": ("De 2 à 10 joueurs", "15 min")}
+
+    def test_fiches(self):
+        for j, (n, d) in self.VRAI.items():
+            h = lire("produit/%s/index.html" % j)
+            self.assertIn('<p class="age">%s</p>' % n, h, j)
+            self.assertIn('<p class="age">Durée d’une partie : %s</p>' % d, h, j)
+        self.assertNotIn("3 à 10", lire("produit/miss-cucaracha/index.html"))
+
+    def test_pages_d_arrivee(self):
+        for j in ("runner-100", "dragonsdeal", "miss-cucaracha"):
+            n, d = self.VRAI[j]
+            self.assertIn("<li>%s</li><li>%s</li>" % (n, d), lire("jouer/%s/index.html" % j), j)
