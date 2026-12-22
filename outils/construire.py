@@ -105,7 +105,7 @@ def entete(actif):
 
 # 22/12 (l'utilisateur, QG 1775) : éléments de confiance repris de popndance. Logos dessinés en CSS : seulement les moyens
 # vraiment acceptés (jamais Google Pay). Une seule formule pour l'annulation.
-PAIE = ('<p class="paie" aria-label="Moyens de paiement acceptés"><span class="ap">Apple Pay</span><span class="visa">VISA</span>'
+PAIE = ('<p class="paie" aria-label="Moyens de paiement acceptés"><span class="ap">Apple Pay</span><span class="gp" title="Google Pay"><b>G</b> Pay</span><span class="visa">VISA</span>'
         '<span class="mc" title="Mastercard"><i></i><i></i></span><span class="amex">AMEX</span></p>')
 CONF_LIGNE = '<p class="conf-l"><span>🔒 Paiement sécurisé</span> <span>Expédié du Québec</span> <span>3 à 7 jours ouvrables</span> <span>Annulation possible avant l’expédition</span></p>'
 

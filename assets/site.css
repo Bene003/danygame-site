@@ -849,7 +849,8 @@ body.lp-bas-on .temoins { bottom: calc(82px + env(safe-area-inset-bottom)); }
 .pied-conf ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; font-weight: 700; color: var(--creme); }
 .pied-conf a { color: var(--or2); }
 .merci-conf { font-weight: 700; }
-.paie .gp { background: #fff; color: #3c4043; font-weight: 700; }   /* Google Pay : prêt, affiché seulement si Sam confirme qu'il est vraiment activé (QG 1777) */
+.paie .gp { background: #fff; color: #3c4043; font-weight: 700; font-size: 12px; gap: 3px; }   /* Google Pay : activé, vérifié dans Stripe (QG 1784) */
+.paie .gp b { font-weight: 800; font-size: 13px; background: conic-gradient(from -45deg, #ea4335 0 25%, #4285f4 0 50%, #34a853 0 75%, #fbbc05 0); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 /* 22/12 (Edith, QG 1779) : le sélecteur prend 3 OU 4 cartes (1 · 2 · 3 · 4), toujours sur UNE ligne, colonnes égales.
    Sous le prix : le prix par jeu (« 19,98 $ / jeu »). Petits écrans : textes resserrés, sans couper un prix. */
