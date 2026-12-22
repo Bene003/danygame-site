@@ -24,10 +24,7 @@ function URLSearchParams(init) {           // jsc n'en a pas : le minimum (objet
 var fetch = function (url, o) { APPELS.push(String(url)); return Promise.resolve({ ok: true, status: 200,
   headers: { get: function () { return null; } }, json: function () { return Promise.resolve({}); }, text: function () { return Promise.resolve(""); } }); };
 function require(n) {
-  if (n === "crypto") return { randomUUID: function () { return "id"; },
-    // 22/12 : un faux SHA-256 (empreinte courte, jamais le texte en clair), pour api/_pub.js
-    createHash: function () { var s = ""; return { update: function (v) { s += v; return this; },
-      digest: function () { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return "h" + h.toString(16); } }; } };
+  if (n === "crypto") return { randomUUID: function () { return "id"; } };
   var k = n.replace(/^\.\//, "");
   if (__cache[k]) return __cache[k].exports;
   if (!(k in __mods)) throw new Error("module inconnu " + n);

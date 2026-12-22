@@ -3,26 +3,26 @@
 const CATALOGUE = {
   "dragonsdeal": {
     "nom": "Dragons Deal",
-    "prix": 2495,
+    "prix": 1895,
     "stock": true,
     "image": "/img/dragons-2026-logo-qc-480.webp"
   },
   "runner-100": {
     "nom": "RUNNER 100",
-    "prix": 2495,
+    "prix": 1895,
     "stock": true,
     "image": "/img/runner-2026-logo-qc-480.webp"
   },
   "poulet-bbq": {
     "nom": "Poulet BBQ",
-    "prix": 2495,
+    "prix": 1895,
     "stock": false,
     "image": "/img/poulet-2026-logo-qc-480.webp",
     "rupture": "Rupture de stock — retour en janvier"
   },
   "miss-cucaracha": {
     "nom": "Miss Cucaracha",
-    "prix": 2495,
+    "prix": 1895,
     "stock": true,
     "image": "/img/cucaracha-2026-logo-qc-480.webp"
   },
@@ -32,8 +32,7 @@ const CATALOGUE = {
     "type": "peluche",
     "prix": 1999,
     "stock": true,
-    "image": "/img/peluche-toby-vraie-600.webp",
-    "rond": "/img/peluche-toby-rond-216.webp",
+    "image": "/img/peluche-toby-480.webp",
     "photo": "/img/peluche-toby-enfant-480.webp"
   },
   "peluche-bongo": {
@@ -42,8 +41,7 @@ const CATALOGUE = {
     "type": "peluche",
     "prix": 1999,
     "stock": true,
-    "image": "/img/peluche-bongo-vraie-600.webp",
-    "rond": "/img/peluche-bongo-rond-216.webp",
+    "image": "/img/peluche-bongo-480.webp",
     "photo": "/img/peluche-bongo-enfant-480.webp"
   },
   "peluche-leon": {
@@ -52,8 +50,7 @@ const CATALOGUE = {
     "type": "peluche",
     "prix": 1999,
     "stock": true,
-    "image": "/img/peluche-leon-vraie-600.webp",
-    "rond": "/img/peluche-leon-rond-216.webp",
+    "image": "/img/peluche-leon-480.webp",
     "photo": "/img/peluche-leon-enfant-480.webp"
   },
   "peluche-bamboo": {
@@ -62,8 +59,7 @@ const CATALOGUE = {
     "type": "peluche",
     "prix": 1999,
     "stock": true,
-    "image": "/img/peluche-bamboo-vraie-600.webp",
-    "rond": "/img/peluche-bamboo-rond-216.webp",
+    "image": "/img/peluche-bamboo-480.webp",
     "photo": "/img/peluche-bamboo-enfant-480.webp"
   },
   "peluche-missbella": {
@@ -72,8 +68,7 @@ const CATALOGUE = {
     "type": "peluche",
     "prix": 1999,
     "stock": true,
-    "image": "/img/peluche-missbella-vraie-600.webp",
-    "rond": "/img/peluche-missbella-rond-216.webp",
+    "image": "/img/peluche-missbella-480.webp",
     "photo": "/img/peluche-missbella-enfant-480.webp"
   }
 };

@@ -17,7 +17,7 @@ def page(chemin):
 class TestRupture(unittest.TestCase):
     def test_un_seul_reglage(self):
         c = lire("outils/contenu.py")
-        self.assertIn('"nom": "Poulet BBQ", "court": "Poulet BBQ", "prix": 2495, "stock": False, "retour": "en janvier",', c)
+        self.assertIn('"nom": "Poulet BBQ", "court": "Poulet BBQ", "prix": 1895, "stock": False, "retour": "en janvier",', c)
         self.assertIn("REMETTRE EN VENTE : « stock »: True", c)
 
     def test_fiche_badge_et_bouton_grise(self):

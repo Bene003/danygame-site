@@ -17,7 +17,6 @@ const { CATALOGUE } = require("./_catalogue.js");
 const boutique = require("./_recu_boutique.js");
 const { fetchReessai } = require("./_reessai.js");
 
-const PRIX_JEU_WOOCOMMERCE = 1895;              // le prix d'un jeu sur l'ancienne boutique (jusqu'au 22/12 sur le nouveau site aussi)
 const COMMANDES = {
   "wc-2026-12-04-runner100x2": { articles: [{ id: "runner-100", qte: 2, image: "/img/courriel/runner-100.png" }], livraison: 0, total: 4358, date: Date.UTC(2026, 11, 4, 17) / 1000 },
 };
@@ -28,9 +27,7 @@ const courrielValide = (s) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i.test(Strin
 
 // La commande complète, avec taxes recalculées en cents entiers (TPS 5 %, TVQ 9,975 %, arrondi au cent).
 function montants(def) {
-  // 22/12 : les jeux passent à 24,95 $, mais ces commandes WooCommerce ont été PAYÉES 18,95 $ : leur prix d'alors
-  const prixAlors = (id) => (CATALOGUE[id].type === "peluche" ? CATALOGUE[id].prix : PRIX_JEU_WOOCOMMERCE);
-  const articles = def.articles.map((a) => ({ id: a.id, nom: CATALOGUE[a.id].nom, qte: a.qte, total: prixAlors(a.id) * a.qte,
+  const articles = def.articles.map((a) => ({ id: a.id, nom: CATALOGUE[a.id].nom, qte: a.qte, total: CATALOGUE[a.id].prix * a.qte,
     image: a.image ? IMAGES + a.image : undefined }));
   const sous = articles.reduce((t, a) => t + a.total, 0);
   const base = sous + def.livraison;

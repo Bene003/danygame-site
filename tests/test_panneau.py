@@ -29,7 +29,7 @@ class TestPanneau(unittest.TestCase):
 
     def test_deux_etapes_dans_le_panneau(self):
         for t in ('<i>1</i>Panier', '<i>2</i>Paiement', "← Panier", "Continuer vers le paiement →", "Plus que <b>",
-                  "window.DGReco.pel5(CAT, PEL, art,", "initEmbeddedCheckout", 'co.mount("#pnPay")'):
+                  "h += recommandations(art);", "initEmbeddedCheckout", 'co.mount("#pnPay")'):
             self.assertIn(t, self.p, t)
 
     def test_fermeture(self):

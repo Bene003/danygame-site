@@ -49,7 +49,7 @@ class TestRecuManuel(unittest.TestCase):
         e = envois(r)
         self.assertEqual(len(e), 1)
         self.assertEqual(e[0]["to"], [{"email": "client@example.com", "name": "Alex Tremblay"}])
-        self.assertEqual([b["email"] for b in e[0]["bcc"]], ["info@novabellax7.com"])
+        self.assertEqual([b["email"] for b in e[0]["bcc"]], ["daniel@example.com", "info@novabellax7.com"])
         self.assertEqual(e[0]["sender"]["email"], "info@novabellax7.com")
         self.assertIn("dg-recu-manuel-wc-2026-12-04-runner100x2", e[0]["tags"])
         self.assertEqual(e[0]["subject"], "Votre reçu Dany Game Collection · commande du 4 décembre 2026")

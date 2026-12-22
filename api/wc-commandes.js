@@ -30,7 +30,6 @@ const ENTREPRISE = { nom: "Ready Go Game (10985139 Canada Inc.)", adresse: "1008
 const IMAGES = "https://danygame-site.vercel.app";
 const PHOTOS = { "runner-100": "/img/courriel/runner-100.png" };
 const courrielValide = (s) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i.test(String(s || ""));
-const PRIX_JEU_WOOCOMMERCE = 1895;              // le prix d'un jeu sur l'ancienne boutique WooCommerce
 const nomVersId = (n) => Object.keys(CATALOGUE).find((k) => CATALOGUE[k].nom.toLowerCase() === String(n || "").trim().toLowerCase());
 
 // Montants d'une commande WooCommerce : prix du catalogue, TPS 5 % et TVQ 9,975 % arrondies LIGNE PAR LIGNE.
@@ -40,8 +39,7 @@ function montants(produits, livraison = 0) {
   for (const p of produits || []) {
     const id = nomVersId(p.nom), q = Number(p.qte);
     if (!id || !Number.isInteger(q) || q < 1 || q > 20) return { erreur: "produit inconnu : " + String(p.nom).slice(0, 40) };
-    // 22/12 : les jeux passent à 24,95 $, mais une commande WooCommerce a été PAYÉE 18,95 $ le jeu : son prix d'alors
-    const ligne = (CATALOGUE[id].type === "peluche" ? CATALOGUE[id].prix : PRIX_JEU_WOOCOMMERCE) * q;
+    const ligne = CATALOGUE[id].prix * q;
     articles.push({ id, nom: CATALOGUE[id].nom, qte: q, total: ligne, image: PHOTOS[id] ? IMAGES + PHOTOS[id] : undefined });
     tps += Math.round(ligne * 5 / 100);
     tvq += Math.round(ligne * 9975 / 100000);

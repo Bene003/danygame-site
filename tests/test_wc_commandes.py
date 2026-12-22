@@ -63,7 +63,7 @@ class TestRecus(unittest.TestCase):
         e = brevo(r)[0]
         self.assertEqual(e["subject"], "Votre reçu Dany Game Collection · commande 4196")
         self.assertIn("dg-recu-wc-4196", e["tags"])
-        self.assertEqual([b["email"] for b in e["bcc"]], ["info@novabellax7.com"])
+        self.assertEqual([b["email"] for b in e["bcc"]], ["daniel@example.com", "info@novabellax7.com"])
         self.assertIn("43,58 $", e["htmlContent"])
         self.assertIn("img/courriel/runner-100.png", e["htmlContent"])
         r = appel({"action": "recu", "commande": commande()}, deja=True)
@@ -94,7 +94,7 @@ class TestEtiquettes(unittest.TestCase):
         r = appel({"action": "envoyer_etiquettes"})
         self.assertEqual((r["corps"]["etat"], r["corps"]["etiquettes"]), ("envoyé", 2), r)
         e = brevo(r)[0]
-        self.assertEqual([t["email"] for t in e["to"]], ["info@novabellax7.com"])
+        self.assertEqual([t["email"] for t in e["to"]], ["daniel@example.com", "info@novabellax7.com"])
         self.assertEqual(e["attachment"], [{"url": "https://cc/1.pdf", "name": "etiquette-WC-4195.pdf"}, {"url": "https://cc/2.pdf", "name": "etiquette-WC-4170.pdf"}])
         self.assertIn("WC-4170 : https://cc/2.pdf", e["textContent"])         # les liens aussi, si les pièces jointes manquent
         self.assertFalse([a for a in r["appels"] if "/buy" in a["url"]])      # aucun achat
@@ -145,7 +145,7 @@ print(JSON.stringify({ statut: res.statut, corps: res.corps, appels: APPELS }))"
         self.assertEqual(r["corps"]["envois"], [{"commande": "NB-ABCD1234", "statut": "ready", "etiquette": True}])
         m = brevo(r)
         self.assertEqual(len(m), 1)
-        self.assertEqual([d["email"] for d in m[0]["to"]], ["info@novabellax7.com"])
+        self.assertEqual(sorted(d["email"] for d in m[0]["to"]), ["daniel@example.com", "info@novabellax7.com"])
         self.assertEqual(m[0]["attachment"], [{"url": "https://cc/f.pdf", "name": "etiquette-NB-ABCD1234.pdf"}])
         self.assertIn("8888", m[0]["textContent"])
         self.assertFalse(any("/buy" in a["url"] or a["methode"] in ("POST", "PATCH") and "chitchats" in a["url"] for a in r["appels"]))

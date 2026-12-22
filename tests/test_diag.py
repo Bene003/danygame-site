@@ -33,7 +33,7 @@ class TestRejouer(unittest.TestCase):
 print(JSON.stringify({ r: x.v || null, e: x.e || null, appels: APPELS }))""", ENV, fetch=faux())
         self.assertIsNone(r["e"])
         self.assertEqual(r["r"]["numero"], "DG-12345678")
-        self.assertEqual(r["r"]["etapes"], ["reçu client envoyé DG-12345678", "ticket envoyé DG-12345678",
+        self.assertEqual(r["r"]["etapes"], ["reçu client envoyé DG-12345678", "reçu boutique envoyé DG-12345678",
                                             "registre : REGISTRE_CLE absente"])      # 08/12 : registre, sans clé = rien
         brevo = [a for a in r["appels"] if "brevo" in a["url"]]
         self.assertEqual(len(brevo), 2)
@@ -55,7 +55,7 @@ print(JSON.stringify(x.v))""", ENV, fetch=f)
         self.assertEqual(r["etapes"], ["reçus déjà envoyés (marques posées)", "registre : REGISTRE_CLE absente"])   # rien n'est renvoyé
         r = js("""var x = attendre(require("./stripe-webhook.js").traiter("cs_live_abcdefgh12345678", { forcer: true }));
 print(JSON.stringify(x.v))""", ENV, fetch=f)
-        self.assertEqual(r["etapes"][:3], ["renvoi forcé (marques ignorées)", "reçu client envoyé DG-12345678", "ticket envoyé DG-12345678"])
+        self.assertEqual(r["etapes"][:3], ["renvoi forcé (marques ignorées)", "reçu client envoyé DG-12345678", "reçu boutique envoyé DG-12345678"])
 
     def test_erreur_sans_courriel(self):
         self.assertEqual(js('print(JSON.stringify(require("./stripe-webhook.js").propre("sender client@example.com not valid")))'),

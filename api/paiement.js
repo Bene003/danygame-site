@@ -10,9 +10,8 @@ const crypto = require("crypto");
 const { fetchReessai } = require("./_reessai.js");
 const { CATALOGUE } = require("./_catalogue.js");
 const CONFIG = require("./_config.js");
-const { frais, LIVRAISON } = require("./_livraison.js");
+const { frais } = require("./_livraison.js");
 const PELUCHES = require("./_peluches.js");
-const LOTS = require("./_lots_jeux.js");
 
 async function stripe(chemin, params, methode = "POST") {
   const corps = params ? new URLSearchParams(params).toString() : undefined;
@@ -46,38 +45,11 @@ function nettoyer(brut) {
 const estPeluche = (id) => CATALOGUE[id] && CATALOGUE[id].type === "peluche";
 
 // Les paramètres de la session Stripe (fonction pure, testée). promo : la promo Pop’nDance est-elle active (peluches).
-// 22/12 (QG 1729, campagne des jeux) : la pub d'où vient l'acheteur, jointe à la commande (metadata Stripe), pour le
-// relevé par pub. Seulement des noms de pub (lettres, chiffres, - _ .), jamais de donnée personnelle.
-function provenance(pub, req) {
-  const m = {};
-  if (!pub || typeof pub !== "object") return m;
-  // 22/12 : témoins acceptés sur le site → l'achat pourra aller à Meta (api/_pub.js), avec l'adresse IP et le navigateur
-  // (comme Pop’nDance) ; refusés ou pas de choix → rien de cela n'est gardé.
-  if (pub.temoins === "oui") {
-    m["metadata[pub]"] = "oui";
-    const h = (req && req.headers) || {};
-    const ip = String(h["x-forwarded-for"] || "").split(",")[0].trim(), ua = String(h["user-agent"] || "").slice(0, 400);
-    if (/^[\d.:a-fA-F]{3,45}$/.test(ip)) m["metadata[ip]"] = ip;
-    if (ua) m["metadata[ua]"] = ua;
-  }
-  for (const k of ["utm_source", "utm_campaign", "utm_content"]) {
-    // un nom de pub Meta peut avoir des espaces ou des accents (« Runner Noël 1 ») : ramené à « Runner-Noel-1 »
-    const v = typeof pub[k] === "string" ? pub[k].normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^\w.\-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) : "";
-    if (v) m[`metadata[${k}]`] = v;
-  }
-  return m;
-}
-
-function parametres(articles, hote, taxes, promo = false, pub = null, req = null) {
+function parametres(articles, hote, taxes, promo = false) {
   const L = CONFIG.LIVRAISON;
   const prix = (id) => PELUCHES.prixDe(CATALOGUE[id], promo);
-  // 22/12 : les jeux en lots automatiques (api/_lots_jeux.js) : une ligne par jeu, au prix réparti du lot ; puis les peluches
-  const unites = [];
-  articles.filter((a) => !estPeluche(a.id)).forEach((a) => { for (let k = 0; k < a.qte; k++) unites.push(a.id); });
-  const ventes = LOTS.lignes(unites).concat(articles.filter((a) => estPeluche(a.id)).map((a) => ({ id: a.id, qte: a.qte, prix: prix(a.id), lot: 0 })));
-  const sousTotal = ventes.reduce((s, v) => s + v.prix * v.qte, 0);   // jeux + peluches, avant taxes
-  const port = frais(sousTotal);                       // 5,99 $ sous le seuil (35 $ depuis le 22/12), 0 $ à partir du seuil (avant taxes)
+  const sousTotal = articles.reduce((s, a) => s + prix(a.id) * a.qte, 0);   // jeux + peluches, avant taxes
+  const port = frais(sousTotal);                       // 5,99 $ sous 30 $, 0 $ dès 30 $ (avant taxes)
   const p = {
     mode: "payment",
     ui_mode: "embedded_page",
@@ -89,12 +61,11 @@ function parametres(articles, hote, taxes, promo = false, pub = null, req = null
     "shipping_options[0][shipping_rate_data][type]": "fixed_amount",
     "shipping_options[0][shipping_rate_data][fixed_amount][amount]": String(port),
     "shipping_options[0][shipping_rate_data][fixed_amount][currency]": "cad",
-    "shipping_options[0][shipping_rate_data][display_name]": port ? `Livraison standard (gratuite dès ${LIVRAISON.gratuit_des / 100} $)` : "Livraison gratuite",
+    "shipping_options[0][shipping_rate_data][display_name]": port ? "Livraison standard (gratuite dès 30 $)" : "Livraison gratuite",
     "phone_number_collection[enabled]": "true",
     "metadata[boutique]": CONFIG.BOUTIQUE,
     "metadata[panier]": articles.map((a) => `${a.id}-${a.qte}`).join("."),
     "metadata[peluches]": String(articles.filter((a) => estPeluche(a.id)).reduce((t, a) => t + a.qte, 0)),
-    ...provenance(pub, req),
     "payment_intent_data[metadata][boutique]": CONFIG.BOUTIQUE,
     "payment_intent_data[description]": "Dany Game Collection",
     expires_at: String(Math.floor(Date.now() / 1000) + 3600),
@@ -104,17 +75,14 @@ function parametres(articles, hote, taxes, promo = false, pub = null, req = null
     p["automatic_tax[enabled]"] = "true";
     p["shipping_options[0][shipping_rate_data][tax_behavior]"] = "exclusive";
   }
-  const euros = (c) => (c / 100).toFixed(2).replace(".", ",") + " $";
-  ventes.forEach((a, i) => {
+  articles.forEach((a, i) => {
     const c = CATALOGUE[a.id];
     p[`line_items[${i}][quantity]`] = String(a.qte);
     p[`line_items[${i}][price_data][currency]`] = "cad";
-    p[`line_items[${i}][price_data][unit_amount]`] = String(a.prix);
-    p[`line_items[${i}][price_data][product_data][name]`] = c.nom + (a.lot ? ` (lot de ${a.lot} jeux)` : "");
+    p[`line_items[${i}][price_data][unit_amount]`] = String(prix(a.id));
+    p[`line_items[${i}][price_data][product_data][name]`] = c.nom;
     p[`line_items[${i}][price_data][product_data][description]`] = estPeluche(a.id)
-      ? "Peluche Pop’nDance : elle prend vie dans l’appli (code QR sur la peluche)"
-      : a.lot ? `Lot de ${a.lot} jeux : ${euros(LOTS.PRIX[a.lot])} au lieu de ${euros(LOTS.PRIX[1] * a.lot)}` : "Jeu de société Dany Game Collection";
-    if (a.lot) p[`line_items[${i}][price_data][product_data][metadata][lot_jeux]`] = String(a.lot);
+      ? "Peluche Pop’nDance : elle prend vie dans l’appli (code QR sur la peluche)" : "Jeu de société Dany Game Collection";
     if (estPeluche(a.id)) p[`line_items[${i}][price_data][product_data][metadata][type]`] = "peluche";
     p[`line_items[${i}][price_data][product_data][metadata][id]`] = a.id;
     p[`line_items[${i}][price_data][product_data][metadata][boutique]`] = CONFIG.BOUTIQUE;
@@ -171,7 +139,7 @@ module.exports = async (req, res) => {
     if (n.erreur) return res.status(400).json({ erreur: n.erreur, message: n.message, id: n.id });
     const hote = "https://" + (req.headers["x-forwarded-host"] || req.headers.host);
     const promo = n.articles.some((a) => estPeluche(a.id)) ? await PELUCHES.promoActive() : false;
-    const p = parametres(n.articles, hote, ["1", "true"].includes(String(process.env.STRIPE_TAXES || "").trim().toLowerCase()), promo, corps.pub, req);
+    const p = parametres(n.articles, hote, ["1", "true"].includes(String(process.env.STRIPE_TAXES || "").trim().toLowerCase()), promo);
     let s;
     try {
       s = await stripe("checkout/sessions", p);
@@ -186,6 +154,5 @@ module.exports = async (req, res) => {
   }
 };
 module.exports.nettoyer = nettoyer;
-module.exports.provenance = provenance;
 module.exports.parametres = parametres;
 module.exports.etatReglages = etatReglages;
