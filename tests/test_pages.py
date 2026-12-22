@@ -105,8 +105,10 @@ class TestPages(unittest.TestCase):
         h = page("/politique-de-confidentialite/")
         for x in ("<b>Google Analytics", "WooCommerce", "PayPal"):     # plus parmi les fournisseurs
             self.assertNotIn(x, h)
-        self.assertIn("ni aucun outil de mesure d’audience d’un tiers (comme Google Analytics)", h)
-        self.assertIn("Aucun témoin (cookie)", h)
+        # 22/12 : le pixel de Meta est déclaré, seulement avec l'accord du bandeau « Témoins » (assets/pixel.js)
+        self.assertIn("Aucun autre outil de mesure d’un tiers (comme Google Analytics) n’est utilisé.", h)
+        self.assertIn("Témoins publicitaires de Meta (Facebook, Instagram) : seulement avec votre accord.", h)
+        self.assertIn("rien n’est chargé ni transmis à Meta", h)
         self.assertIn("nous comptons les visites de façon anonyme", h)      # les statistiques maison sont déclarées
         self.assertIn("<b>Stripe :</b>", h)
         c = page("/condition-dutilisation/")
