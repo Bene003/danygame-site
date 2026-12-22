@@ -81,8 +81,12 @@ function ligneSession(s, { passe = false } = {}) {
   const a = liv.address || det.address || {};
   const nomComplet = liv.name || det.name || "";
   const [prenom, nom] = decouperNom(nomComplet);
+  // 22/12 (Superviseur 1700) : le cahier de coloriages de popndance est un PDF (metadata.type=numerique) : marqué
+  // « numérique » dans le registre, pour que personne ne cherche à l'emballer.
+  const numerique = (l) => { const pr = l.price && l.price.product; return !!(pr && typeof pr === "object" && pr.metadata && pr.metadata.type === "numerique"); };
   const articles = ((s.line_items && s.line_items.data) || []).map((l) => ({
-    nom: l.description || (l.price && l.price.product && l.price.product.name) || "", qte: l.quantity || 1,
+    nom: (l.description || (l.price && l.price.product && l.price.product.name) || "") + (numerique(l) ? " (numérique)" : ""),
+    qte: l.quantity || 1,
     montant: l.amount_total != null ? l.amount_total : l.amount_subtotal || 0 }));
   const pi = typeof s.payment_intent === "object" && s.payment_intent ? s.payment_intent : {};
   const meta = pi.metadata || {};

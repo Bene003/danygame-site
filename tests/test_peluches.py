@@ -46,7 +46,7 @@ class TestCatalogue(unittest.TestCase):
     def test_un_seul_prix_promo_ou_pas(self):
         r = js("""var P = require("./_peluches.js"), C = require("./_catalogue.js").CATALOGUE;
 print(JSON.stringify([P.prixDe(C["peluche-toby"], true), P.prixDe(C["peluche-toby"], false), P.prixDe(C["dragonsdeal"], true)]))""")
-        self.assertEqual(r, [1999, 1999, 1895])                              # ni les peluches ni les jeux ne changent de prix
+        self.assertEqual(r, [1999, 1999, 2495])                              # ni les peluches ni les jeux ne changent de prix (22/12 : jeu 24,95 $)
 
     def test_le_prix_barre_est_parti_partout(self):
         """14/12 (l'utilisateur) : 19,99 $ seul, comme sur popndance ; ni affiché, ni en réserve dans un script."""
@@ -54,10 +54,13 @@ print(JSON.stringify([P.prixDe(C["peluche-toby"], true), P.prixDe(C["peluche-tob
             r = f.relative_to(RACINE)
             if f.suffix in (".html", ".js", ".css", ".py") and r.parts[0] not in ("tests", "docs"):
                 t = f.read_text(encoding="utf-8")
-                for mot in ("2495", "px-avant", "Prix habituel", "PELUCHE_AVANT", ".avant"):
+                for mot in ("px-avant", "Prix habituel", "PELUCHE_AVANT", ".avant"):
                     self.assertNotIn(mot, t, f"{r} : {mot}")
-                if r.parts[0] != "outils":
-                    self.assertNotIn("24,95", t, str(r))
+                # 22/12 : 24,95 $ est devenu le prix d'un JEU ; il ne doit jamais côtoyer une peluche (ancien prix barré)
+                for ligne in t.splitlines():
+                    for bout in re.split(r"[{}]", ligne):                 # un objet du catalogue à la fois
+                        if "2495" in bout or "24,95" in bout:
+                            self.assertNotRegex(bout.lower(), r"peluche|<s>|barr", f"{r} : {bout[:80]}")
 
     def test_prix_fixe_19_99(self):
         """08/12 : le prix des peluches reste 19,99 $ même au plafond du compteur (aucun prix ne change tout seul)."""
@@ -93,7 +96,7 @@ class TestPaiement(unittest.TestCase):
         self.assertEqual(p["metadata[boutique]"], "danygame")
         self.assertEqual(p["metadata[panier]"], "dragonsdeal-1.peluche-toby-1")
         self.assertEqual(p["metadata[peluches]"], "1")
-        self.assertEqual(p["shipping_options[0][shipping_rate_data][fixed_amount][amount]"], "0")   # 38,94 $ ≥ 30 $
+        self.assertEqual(p["shipping_options[0][shipping_rate_data][fixed_amount][amount]"], "0")   # 38,94 $ ≥ 35 $
 
     def test_promo_finie_ou_injoignable(self):
         # 08/12 : même compteur fini ou injoignable, la peluche reste à 19,99 $ (l'utilisateur décide seul d'un changement)
@@ -115,7 +118,7 @@ class TestPaiement(unittest.TestCase):
         self.assertEqual(port('[{id:"peluche-toby",qte:1}]', True), "599")                        # 19,99 $ seule
         self.assertEqual(port('[{id:"dragonsdeal",qte:1},{id:"peluche-toby",qte:1}]', True), "0")  # 38,94 $
         self.assertEqual(port('[{id:"peluche-toby",qte:1}]', False), "599")                       # promo ou pas, 19,99 $
-        r = js('var L = require("./_livraison.js"); print(JSON.stringify([L.frais(2999), L.frais(3000), L.frais(3894)]))')
+        r = js('var L = require("./_livraison.js"); print(JSON.stringify([L.frais(3499), L.frais(3500), L.frais(3894)]))')
         self.assertEqual(r, [599, 0, 0])
 
     def test_quantite_bornee(self):
@@ -126,11 +129,9 @@ class TestPaiement(unittest.TestCase):
 class TestPanier(unittest.TestCase):
     def test_bloc_dans_le_panier(self):
         p = lire("assets/panneau.js")
-        self.assertIn("h += recommandations(art);", p)                       # 07/12 : la rangée dans le panneau, sous les articles
-        self.assertIn('id="peluches"', p)
-        # 07/12 : mélange alterné peluche / jeu (assets/reco.js), sans les articles déjà dans le panier
-        self.assertIn("var ids = R.ordre(CAT, art);", p)
-        self.assertIn("return R.carte(k, CAT, PEL);", p)
+        # 22/12 (QG 1710) : la rangée des 5 peluches juste sous les articles, à la place de « Complétez votre commande »
+        self.assertIn("}).join(\"\") + (window.DGReco ? window.DGReco.pel5(CAT, PEL, art,", p)
+        self.assertNotIn("Complétez votre commande", p)
         self.assertIn("if (b.dataset.recoAjout) return ajouter(b.dataset.recoAjout, false);", p)
         self.assertIn("PEL = d.peluche", p)                                  # prix donné par le serveur
         self.assertIn("estPeluche(k) && PEL ? PEL.prix : CAT[k].prix", p)
@@ -151,9 +152,8 @@ class TestRangee(unittest.TestCase):
         self.assertIn("scroll-snap-type: x mandatory", c)
         self.assertIn(".rang-h > * { flex: 0 0 var(--carte, 150px); scroll-snap-align: start; }", c)   # même taille
         self.assertIn(".rang-h > * { flex-basis: 42%; }", c)                 # téléphone : un bout de la carte suivante
-        p = lire("assets/panneau.js")
-        self.assertIn('<div class="p-pel-g rang-h">', p)
-        self.assertIn('<div class="fp-g rang-h"></div>', lire("produit/dragonsdeal/index.html"))   # remplie dans le navigateur
+        # 22/12 (QG 1710) : dans le panier, la rangée des 5 peluches (tests/test_pel5.py) ; la rangée horizontale reste sur la fiche
+        self.assertNotIn('<div class="fp-g rang-h"></div>', lire("produit/dragonsdeal/index.html"))   # 22/12 : panier seulement
         self.assertIn('closest("[data-rang]")', lire("assets/site.js"))     # flèches ‹ › sur ordinateur
 
 
@@ -163,8 +163,7 @@ class TestFiche(unittest.TestCase):
     def test_bloc_sous_ajouter_au_panier(self):
         for slug in ("dragonsdeal", "runner-100", "miss-cucaracha"):          # 08/12 : poulet-bbq en rupture (test_rupture)
             h = lire(f"produit/{slug}/index.html")
-            self.assertLess(h.index("Ajouter au panier"), h.index('<section class="fp" hidden'), slug)   # caché avant l'ajout du jeu
-            self.assertIn("Complétez votre commande", h)
+            self.assertNotIn('<section class="fp"', h, slug)                 # 22/12 (QG 1772) : peluches seulement dans le panier
             self.assertIn("/assets/reco.js", h)
         s = lire("assets/site.js")
         # 07/12 : rangée construite dans le navigateur (elle dépend du panier) : mélange alterné, sans le jeu de la fiche
@@ -184,7 +183,7 @@ class TestFiche(unittest.TestCase):
         pel, jeu = js(lire("assets/reco.js") + """
 var C = require("./_catalogue.js").CATALOGUE;
 print(JSON.stringify([DGReco.carte("peluche-toby", C, { prix: 1999 }), DGReco.carte("runner-100", C, null)]))""")
-        self.assertIn('<img class="a" src="/img/peluche-toby-480.webp"', pel)
+        self.assertIn('<img class="a" src="/img/peluche-toby-vraie-600.webp"', pel)
         self.assertIn('<img class="b" src="/img/peluche-toby-enfant-480.webp"', pel)
         self.assertIn("<b>19,99 $</b>", pel)
         self.assertNotIn("<s>", pel)
@@ -194,7 +193,7 @@ print(JSON.stringify([DGReco.carte("peluche-toby", C, { prix: 1999 }), DGReco.ca
         self.assertEqual(jeu.count('href="/produit/runner-100/"'), 3)       # photo, nom et « Voir »
         self.assertNotIn("_blank", jeu)
         self.assertIn('data-reco-ajout="runner-100"', jeu)
-        self.assertIn("<b>18,95 $</b>", jeu)
+        self.assertIn("<b>24,95 $</b>", jeu)
         self.assertTrue(all('loading="lazy"' in i for i in re.findall(r"<img[^>]*>", pel + jeu)))
         s = lire("assets/site.js")
         # téléphone : 1er toucher sur la photo d'une peluche = 2e image ; 2e toucher (ou le nom) = la fiche

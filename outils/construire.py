@@ -18,8 +18,10 @@ def _version():
     import hashlib
     h = hashlib.sha256()
     for f in sorted((pathlib.Path(RACINE) / "assets").glob("*")):
-        if f.name != "catalogue.js":
+        if f.name not in ("catalogue.js", "lots-jeux.js"):
             h.update(f.name.encode() + f.read_bytes())
+    # 22/12 : assets/lots-jeux.js est la copie de api/_lots_jeux.js (écrite plus bas) : c'est la source qui compte
+    h.update((pathlib.Path(RACINE) / "api" / "_lots_jeux.js").read_bytes())
     # 08/12 : catalogue.js vient de contenu.py (prix, stock, rupture) : un changement de stock doit aussi changer la
     # version, sinon les navigateurs gardent l'ancien catalogue un an.
     h.update((pathlib.Path(RACINE) / "outils" / "contenu.py").read_bytes())
@@ -27,6 +29,9 @@ def _version():
 
 
 VERSION = _version()
+# 22/12 : les prix des lots de jeux viennent du MÊME fichier que le serveur (api/_lots_jeux.js)
+LOTS_PRIX = {int(k): int(v) for k, v in re.findall(r"(\d): (\d+)", re.search(r"var PRIX = \{([^}]*)\}", (pathlib.Path(RACINE) / "api" / "_lots_jeux.js").read_text(encoding="utf-8")).group(1))}
+assert all(p["prix"] == LOTS_PRIX[1] for p in C.PRODUITS), "le prix d'un jeu (contenu.py) doit être celui de api/_lots_jeux.js"
 E = html.escape
 PAR_SLUG = {p["slug"]: p for p in C.PRODUITS}
 MAIL = f'<a href="mailto:{C.COURRIEL}">{C.COURRIEL}</a>'
@@ -78,6 +83,11 @@ SAC = ('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentC
        'stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>')
 
 
+def annonce():
+    """22/12 (l'utilisateur, QG 1801 et 1806) : la barre d'annonce, tout en haut de chaque page, pages des pubs comprises."""
+    return f'<p class="annonce">{E(C.ANNONCE)}</p>'
+
+
 def entete(actif):
     liens = []
     for href, nom in MENU:
@@ -89,7 +99,7 @@ def entete(actif):
             cur = ' aria-current="page"' if href == actif else ""
             liens.append(f'<li><a href="{href}"{cur}>{E(nom)}</a></li>')
     return f"""<a class="saut" href="#contenu">Aller au contenu</a>
-<header class="tete"><div class="w">
+{annonce()}<header class="tete"><div class="w">
   <a class="logo" href="/" aria-label="Dany Game Collection, accueil"><img src="/img/logo-164.webp" alt="Dany Game Collection" width="164" height="163"></a>
   <nav class="menu" aria-label="Menu principal"><ul>{''.join(liens)}</ul></nav>
   <a class="sac" href="/panier/" aria-label="Panier">{SAC}<em data-panier-nb></em></a>
@@ -98,12 +108,23 @@ def entete(actif):
 <div class="fil-or" data-noel aria-hidden="true"><span>✦</span><span>✦</span><span>✦</span></div>"""
 
 
+# 22/12 (l'utilisateur, QG 1775) : éléments de confiance repris de popndance. Logos dessinés en CSS : seulement les moyens
+# vraiment acceptés (Google Pay compris : activé dans Stripe, vérifié QG 1784). Une seule formule pour l'annulation.
+PAIE = ('<p class="paie" aria-label="Moyens de paiement acceptés"><span class="ap">Apple Pay</span><span class="gp" title="Google Pay"><b>G</b> Pay</span><span class="visa">VISA</span>'
+        '<span class="mc" title="Mastercard"><i></i><i></i></span><span class="amex">AMEX</span></p>')
+CONF_LIGNE = '<p class="conf-l"><span>🔒 Paiement sécurisé</span> <span>Expédié du Québec</span> <span>3 à 7 jours ouvrables</span> <span>Annulation possible avant l’expédition</span></p>'
+
+
 def pied():
     soc = "".join(f'<a href="{u}" rel="noopener" target="_blank">{n}</a>' for n, u in C.SOCIAUX)
     menu = "".join(f'<li><a href="{h}">{E(n)}</a></li>' for h, n in [("/", "Accueil"), ("/shop/", "Boutique"), ("/videohowtoplay1/", "Comment jouer"), ("/contact/", "Contact"), ("/ou-trouver-nos-jeux/", "Où trouver nos jeux")])
     pol = "".join(f'<li><a href="{h}">{E(n)}</a></li>' for h, n in [("/faq/", "FAQ"), ("/politique-de-retour/", "Politique de retour"), ("/condition-dutilisation/", "Condition d’utilisation"), ("/politique-de-confidentialite/", "Politique de confidentialité")])
+    pol += '<li><a href="/politique-de-confidentialite/" data-temoins>Témoins</a></li>'   # 22/12 : changer son choix (assets/pixel.js)
     return f"""<footer class="pied">
   <div class="w quebec"><p class="rg">Ready Go! Game</p><p class="fier">Fièrement Québécois!</p></div>
+  <div class="w pied-conf">{PAIE}<ul>
+    <li>🔒 Paiement sécurisé par Stripe</li><li>⚜️ Expédié du Québec</li><li>🚚 Expédition par Postes Canada</li>
+    <li><a href="/faq/#annuler">↩️ Annulation possible avant l’expédition</a></li></ul></div>
   <div class="w cols">
     <div><h2>Menu</h2><ul>{menu}</ul></div>
     <div><h2>Informations de contact</h2><p>{MAIL}</p><p class="soc">{soc}</p></div>
@@ -113,12 +134,27 @@ def pied():
 </footer>"""
 
 
-def page(chemin, titre, desc, corps, actif=None, jsonld=None, extra_tete="", scripts=(), index=True):
+def entete_court():
+    """22/12 (pages des pubs) : le logo et le panier seulement, pas de menu qui fait sortir de la page."""
+    return f"""<a class="saut" href="#contenu">Aller au contenu</a>
+{annonce()}<header class="tete tete-courte"><div class="w">
+  <a class="logo" href="/" aria-label="Dany Game Collection, accueil"><img src="/img/logo-164.webp" alt="Dany Game Collection" width="164" height="163"></a>
+  <a class="sac" href="/panier/" aria-label="Panier">{SAC}<em data-panier-nb></em></a>
+</div></header>"""
+
+
+def pied_court():
+    pol = " · ".join(f'<a href="{h}">{E(n)}</a>' for h, n in [("/politique-de-retour/", "Politique de retour"), ("/politique-de-confidentialite/", "Confidentialité"), ("/faq/", "FAQ"), ("/contact/", "Contact")])
+    return f"""<footer class="pied pied-court"><div class="w"><p class="fier">Ready Go! Game · Fièrement Québécois!</p><p class="pol">{pol}</p>
+  <p class="copy">© 2026 • Ready Go Game • Tous les droits réservés</p></div></footer>"""
+
+
+def page(chemin, titre, desc, corps, actif=None, jsonld=None, extra_tete="", scripts=(), index=True, court=False):
     canon = C.SITE + chemin
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
     robots = "" if index else '<meta name="robots" content="noindex">'
     # 07/12 : le panneau panier (assets/panneau.js) sur TOUTES les pages, comme Pop’nDance
-    js = "".join(f'<script src="/assets/{s}?v={VERSION}" defer></script>' for s in ("suivi.js", "site.js", "catalogue.js", "reco.js", "panneau.js") + tuple(scripts))
+    js = "".join(f'<script src="/assets/{s}?v={VERSION}" defer></script>' for s in ("suivi.js", "site.js", "catalogue.js", "reco.js", "lots-jeux.js", "panneau.js", "pixel.js") + tuple(scripts))
     t = titre + (" – Dany Game Collection" if titre != "Dany Game Collection" else "")
     return f"""<!doctype html>
 <html lang="fr-CA">
@@ -139,11 +175,11 @@ def page(chemin, titre, desc, corps, actif=None, jsonld=None, extra_tete="", scr
 {extra_tete}{ld}
 </head>
 <body>
-{entete(actif or chemin)}
+{entete_court() if court else entete(actif or chemin)}
 <main id="contenu">
 {corps}
 </main>
-{pied()}
+{pied_court() if court else pied()}
 {js}
 </body>
 </html>
@@ -256,6 +292,14 @@ def accueil():
   <video class="heros-v" muted loop playsinline preload="none" poster="/media/hero-poster.webp" data-src720="/media/hero-720.mp4" data-src1280="/media/hero-1280.mp4" aria-hidden="true"></video>
   <div class="heros-t w"><h1>{E(a['titre'])}</h1><p>{E(a['texte'])}</p><a class="btn" href="/shop/">Voir plus</a></div>
 </section>
+<section class="lcn" aria-labelledby="t-lcn"><div class="w lcn-w">
+  <div class="lcn-t"><p class="lcn-sur">Reportage télé</p><h2 id="t-lcn">Vu à LCN</h2>
+    <p>« Le Québec en cadeau » : nos jeux, disponibles dans des commerces de proximité.</p></div>
+  <figure class="lcn-v" data-lcn><video muted loop playsinline preload="none" poster="/media/lcn-poster.webp" data-src="/media/lcn-720.mp4"
+    width="1280" height="720" aria-label="Extrait du reportage de LCN « Le Québec en cadeau »"></video>
+    <button type="button" class="lcn-son" data-lcn-son aria-pressed="false"><span aria-hidden="true">🔇</span> Activer le son</button>
+    <figcaption>Extrait · LCN</figcaption></figure>
+</div></section>
 <section class="clair jeux-fond"><div class="w jeux" aria-labelledby="t-jeux"><h2 id="t-jeux"><span class="nl-non">Nos jeux</span><span class="nl-oui">Offrez un jeu d’ici</span></h2>
   <div class="grille-sticker">{STICKER}<div class="grille">{jeux}</div></div></div></section>
 {banderole()}
@@ -317,6 +361,17 @@ def bloc_video(p):
             f'<img src="{poster}" alt="" loading="lazy" width="1280" height="720"><span class="lire" aria-hidden="true"></span></button></figure></section>')
 
 
+def pel5_fiche():
+    """22/12 (l'utilisateur, QG 1710 ; style d'Edith 1711) : sous « Ajouter au panier », les 5 peluches BIEN VISIBLES (photo,
+    nom, prix, « + » qui ajoute en un toucher), même HTML que la rangée du panier (assets/reco.js, DGReco.pel5). Rien
+    d'ajouté d'avance ; assets/site.js met « ✓ » sur celles qui sont déjà au panier."""
+    li = "".join(f'<li class="pel5-c"><span class="ph"><img src="/img/peluche-{x["id"]}-rond-216.webp" alt="" width="216" height="216" loading="lazy"></span><b>{E(x["nom"])}</b>'
+                 f'<span class="px">{argent(C.PELUCHE_PRIX)}</span><button type="button" class="pel5-plus" data-reco-ajout="peluche-{x["id"]}" aria-label="Ajouter {E(x["nom"])}">+</button></li>'
+                 for x in C.PELUCHES)
+    return ('<section class="pel5" aria-label="Peluches Pop’nDance"><h2>Avec une peluche Pop’nDance ?</h2>'
+            '<p class="pel5-s">Elle prend vie dans l’appli. Tout part dans le même colis.</p><ul class="pel5-l">' + li + "</ul></section>")
+
+
 def peluches_fiche():
     """06/12 puis 07/12 (l'utilisateur) : sous « Ajouter au panier », après l'ajout du jeu, une rangée qui MÉLANGE peluches
     Pop’nDance et autres jeux (peluche, jeu, peluche…), sans ce qui est déjà dans le panier. Elle est construite dans le
@@ -330,14 +385,46 @@ def peluches_fiche():
   <div class="fp-g rang-h"></div></section>"""
 
 
+def total_jeux(n):
+    """Le prix de n jeux, en cents : le même calcul que DGLotsJeux.total (des lots de 4, puis un lot de 2, le reste à l'unité)."""
+    t = 0
+    while n >= 4:
+        t += LOTS_PRIX[4]; n -= 4
+    if n >= 2:
+        t += LOTS_PRIX[2]; n -= 2
+    return t + n * LOTS_PRIX[1]
+
+
+LOT_DEPART = 2     # 22/12 (l'utilisateur, QG 1779) : « Lot de 2 » choisi d'avance ; rien n'est ajouté sans un toucher
+
+
+def lots_fiche(p):
+    """22/12 (l'utilisateur, QG 1692 ; HTML d'Edith, QG 1693) : « 1 jeu / Lot de 2 / Lot de 4 » à la place de la quantité,
+    puis, pour un lot, le choix des autres jeux (vignettes carrées). Sans choix, le jeu de la fiche remplit le lot.
+    22/12 (l'utilisateur, QG 1779 et 1793) : 1 jeu · Lot de 2 · Lot de 4 (pas de Lot de 3), le Lot de 2 choisi d'avance, et
+    sous chaque lot le PRIX PAR JEU (arrondi au cent, demi vers le haut) au lieu de « au lieu de ». Aucun prix changé."""
+    def bouton(n, nom):
+        prix = total_jeux(n)
+        par = f"{argent((2 * prix + n) // (2 * n))} / jeu" if n > 1 else ""
+        return (f'<button type="button" data-lot="{n}" aria-pressed="{"true" if n == LOT_DEPART else "false"}"><b>{nom}</b>'
+                f'<span class="px">{argent(prix)}</span><small>{par}</small></button>')
+    # 22/12 (Superviseur 1704) : un jeu en rupture n'est JAMAIS proposé dans un lot ; rien n'est coché d'avance
+    autres = "".join(f'<label><input type="checkbox" value="{x["slug"]}"><i><img src="/img/{x["img"]}-480.webp" alt="" loading="lazy"></i>{E(x["nom"])}</label>'
+                     for x in C.PRODUITS if x["slug"] != p["slug"] and x["stock"])
+    return (f'<div class="lots" role="group" aria-label="Combien de jeux ?">{bouton(1, "1 jeu")}{bouton(2, "Lot de 2")}{bouton(4, "Lot de 4")}</div>\n'
+            f'  <fieldset class="choix3"{" hidden" if LOT_DEPART == 1 else ""}><legend>Mélangez les jeux du lot : cochez les autres (sinon, {E(p["nom"])} en plusieurs exemplaires)</legend>{autres}</fieldset>\n'
+            f'  <p class="lots-resume" role="status" hidden></p>')
+
+
 def produit(p):
     gal = "".join(f'<button type="button" class="vig{" on" if i == 0 else ""}" data-i="{i}" aria-label="Image {i + 1}">{img(n, "", "80px")}</button>' for i, n in enumerate(p["galerie"]))
     grandes = "".join(f'<div class="g{" on" if i == 0 else ""}">{img(n, p["nom"] + ("" if i == 0 else f" – image {i + 1}"), "(max-width: 900px) 92vw, 540px", charge="eager" if i == 0 else "lazy")}</div>' for i, n in enumerate(p["galerie"]))
     if p["stock"]:
         achat = f"""<form class="achat-f" data-produit="{p['slug']}">
-  <div class="qte"><span>Quantité</span><button type="button" data-q="-" aria-label="Moins">−</button><input type="number" name="qte" value="1" min="1" max="10" inputmode="numeric" aria-label="Quantité"><button type="button" data-q="+" aria-label="Plus">+</button></div>
+  {lots_fiche(p)}
   <button class="btn" type="submit">Ajouter au panier</button>
-</form><p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a></p>""" + peluches_fiche()
+  <button class="btn sombre acheter-vite" type="button" data-acheter>Acheter maintenant</button>
+</form>{PAIE}{CONF_LIGNE}<p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a></p>"""   # 22/12 (l'utilisateur, QG 1772) : les peluches seulement DANS LE PANIER
     else:
         achat = f"""<p class="rupture-f" role="status"><b>{E(rupture(p))}</b></p>
 <div class="achat-f grise"><button class="btn" type="button" disabled aria-disabled="true">Ajouter au panier</button></div>"""
@@ -345,6 +432,8 @@ def produit(p):
     autres = "".join(carte(x) for x in C.PRODUITS if x["slug"] != p["slug"])
     intro = f'<hr class="filet"><p class="intro">{p["intro"]}</p>' if p["intro"] else ""     # texte du site (gras gardé)
     joueurs = f'<p class="age">{E(p["joueurs"])}</p>' if p.get("joueurs") else ""
+    if p.get("duree"):                                     # 22/12 : la durée d'une partie (boîte imprimée)
+        joueurs += f'<p class="age">Durée d’une partie : {E(p["duree"])}</p>'
     v = C.VIDEOS[p["videos_page"]]
     videos = f'<p><a class="btn ghost" href="/{p["videos_page"]}/">▶ Comment jouer à {E(v["jeu"])}</a></p>' if v["sections"] else ""
     corps = f"""<div class="blanc fiche-page" {teinte(p)}><div class="fiche-fond"><div class="w fiche">
@@ -352,7 +441,7 @@ def produit(p):
   <div class="infos">
     <h1>{E(p['nom'])}</h1>{intro}
     <p class="livr"><img src="/img/camion-480.webp" alt="" width="152" height="63"> {E(C.TEXTE_LIVRAISON)}</p>
-    <p class="px grand">{argent(p['prix'])}</p>
+    <p class="px grand" data-px-grand>{argent(total_jeux(LOT_DEPART) if p["stock"] else p['prix'])}</p>
     <p class="age">Âge : de {E(p['age'])}</p>{joueurs}
     {achat}
   </div>
@@ -374,6 +463,59 @@ def produit(p):
     ecrire(f"produit/{p['slug']}/index.html", page(f"/produit/{p['slug']}/", p["nom"], p["accroche"], corps, actif="/shop/", jsonld=ld))
 
 
+def jouer(p):
+    """22/12 (l'utilisateur, QG 1725 ; propositions d'Edith 1726, feu vert 1729) : la PAGE D'ARRIVÉE DES PUBS d'un jeu,
+    /jouer/<slug>/, au format téléphone. Tout l'achat dans le 1er écran (boîte, prix, lots, âge, bouton), une barre
+    d'achat collée en bas quand le bouton sort de l'écran (assets/jouer.js), comment on joue en 3 images, la vidéo,
+    la boîte, la livraison. noindex, hors du menu et du plan du site, en-tête sans menu. Aucun avis, compteur ni rareté."""
+    x = C.PUBS[p["slug"]]
+    joueurs = x["joueurs"] if "joueurs" in x else p.get("joueurs")   # 22/12 : ceux de la fiche (boîtes imprimées, QG 1759)
+    pastilles = [f"De {p['age']}"] + ([joueurs] if joueurs else []) + ([x.get("duree") or p["duree"]] if (x.get("duree") or p.get("duree")) else [])
+    pas = "".join(f"<li>{E(t)}</li>" for t in pastilles)
+    etapes = "".join(f'<li><span class="lp-im">{img(n, "", "(max-width: 700px) 30vw, 220px")}</span><b><i>{i + 1}</i>{E(t)}</b><p>{E(d)}</p></li>'
+                     for i, (n, t, d) in enumerate(x["etapes"]))
+    boite = "".join(f"<li>{E(t)}</li>" for t in x["boite"])
+    gratuit = argent(C.LIVRAISON["gratuit_des"]).replace(",00", "")
+    corps = f"""<div class="lp" {teinte(p)}>
+<section class="lp-heros"><div class="w">
+  <div class="lp-boite">{img(p['img'], p['nom'], "(max-width: 700px) 46vw, 360px", charge="eager")}</div>
+  <div class="lp-tete">
+    <h1>{E(p['nom'])}</h1>
+    <p class="lp-accroche">{E(x['accroche'])}</p>
+    <ul class="lp-pastilles">{pas}</ul>
+    <p class="px grand" data-px-grand>{argent(total_jeux(LOT_DEPART) if p["stock"] else p['prix'])}</p>
+  </div>
+  <div class="lp-achat">
+    <form class="achat-f" id="lp-achat" data-produit="{p['slug']}">
+  {lots_fiche(p)}
+  <button class="btn" type="submit">Ajouter au panier</button>
+  <button class="btn sombre acheter-vite" type="button" data-acheter>Acheter maintenant</button>
+</form><p class="ajoute" role="status" hidden>Ajouté au panier · <button type="button" class="lien" data-ouvrir-panier>Voir le panier et payer →</button></p>
+    <p class="lp-livr">🚚 Lot de 2 = livraison gratuite (dès {gratuit} d’achat) · Expédié du Québec</p>
+    {PAIE}{CONF_LIGNE}
+  </div>
+</div></section>
+<section class="lp-jeu"><div class="w">
+  <h2>Comment on joue</h2>
+  <ol class="lp-etapes">{etapes}</ol>
+  {bloc_comment_jouer(p)}
+</div></section>
+<section class="lp-dedans"><div class="w">
+  <h2>Dans la boîte</h2>
+  <div class="lp-dedans-g"><figure>{img(p['contenu_img'], 'Contenu de la boîte de ' + p['nom'], "(max-width: 700px) 92vw, 480px")}</figure><ul>{boite}</ul></div>
+</div></section>
+<section class="lp-confiance"><div class="w"><ul>
+  <li><b>Livraison partout au Canada</b>{E(argent(C.LIVRAISON['prix']))}, gratuite dès {gratuit} d’achat</li>
+  <li><b>Expédié du Québec</b>Un jeu de Ready Go! Game, conçu au Québec</li>
+  <li><b>Annulation possible avant l’expédition</b>Écris-nous par la <a href="/contact/">page Contact</a></li>
+  <li><b>Paiement par Stripe</b>Apple Pay, Visa, Mastercard, American Express</li>
+</ul></div></section>
+</div>
+<div class="lp-bas" hidden><div class="w"><span><b>{E(p['nom'])}</b><span class="px" data-px-bas>{argent(p['prix'])}</span></span>
+  <button class="btn" type="submit" form="lp-achat">Ajouter au panier</button></div></div>"""
+    ecrire(f"jouer/{p['slug']}/index.html", page(f"/jouer/{p['slug']}/", p["nom"], p["accroche"], corps, index=False, court=True, scripts=("jouer.js",)))
+
+
 def videos(cle, v):
     secs = []
     for titre, liste in v["sections"]:
@@ -389,7 +531,8 @@ def videos(cle, v):
 
 
 def faq():
-    q = "".join(f'<details><summary>{E(t)}</summary>{"".join(f"<p>{x}</p>" for x in r)}</details>' for t, r in C.FAQ)
+    ident = lambda t: ' id="annuler"' if t.startswith("Puis-je annuler") else ""      # 22/12 : lien « Annulation » du pied de page
+    q = "".join(f'<details{ident(t)}><summary>{E(t)}</summary>{"".join(f"<p>{x}</p>" for x in r)}</details>' for t, r in C.FAQ)
     ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
         {"@type": "Question", "name": t, "acceptedAnswer": {"@type": "Answer", "text": " ".join(r)}} for t, r in C.FAQ]}
     corps = f'<section class="w etroit titre-page"><h1>FAQ</h1></section><section class="w etroit faq">{q}</section>'
@@ -446,6 +589,7 @@ def panier_et_merci():
     ecrire("panier/index.html", page("/panier/", "Panier", "Votre panier Dany Game Collection.", corps, index=False))
     corps = f"""<section class="w etroit titre-page merci"><h1>Merci pour votre commande!</h1>
 <p data-merci>Votre paiement est confirmé. Vous recevrez votre reçu par courriel dans quelques minutes.</p>
+<p class="merci-conf">Votre colis part du Québec avec Postes Canada : comptez 3 à 7 jours ouvrables. Vous pouvez annuler avant l’expédition.</p>
 <p>Une question? Écrivez-nous à {MAIL}.</p>
 <p><a class="btn" href="/shop/">Retour à la boutique</a></p></section>"""
     ecrire("merci/index.html", page("/merci/", "Merci", "Merci pour votre commande.", corps, index=False, scripts=("merci.js",)))
@@ -501,13 +645,17 @@ def catalogue_js():
     # habituel barré). Un champ « promo » (prix réduit) reste possible : api/_peluches.js l'appliquerait.
     for x in C.PELUCHES:
         cat["peluche-" + x["id"]] = {"nom": f"Peluche {x['nom']}", "titre": x["titre"], "type": "peluche", "prix": C.PELUCHE_PRIX,
-                                     "stock": True, "image": f"/img/{x['img']}-480.webp",
+                                     "stock": True, "image": f"/img/{x['img']}-600.webp",
+                                     # 22/12 : le rond de la rangée des 5 (peluche entière et centrée, Edith)
+                                     "rond": f"/img/peluche-{x['id']}-rond-216.webp",
                                      # 06/12 (l'utilisateur) : dans le bloc du panier, la 2e photo de sa fiche Pop’nDance
                                      # (avec un enfant), recadrée en carré : img/peluche-<id>-enfant-480.webp
                                      "photo": f"/img/peluche-{x['id']}-enfant-480.webp"}
     ecrire("api/_catalogue.js", "// GÉNÉRÉ par outils/construire.py depuis outils/contenu.py — ne pas modifier à la main.\n"
            "// Prix en cents (CAD). stock=false : affiché « bientôt de retour », refusé au paiement.\n"
            f"const CATALOGUE = {json.dumps(cat, ensure_ascii=False, indent=2)};\nmodule.exports = {{ CATALOGUE }};\n")
+    ecrire("assets/lots-jeux.js", "/* COPIE de api/_lots_jeux.js, faite par outils/construire.py : ne pas modifier ici. */\n"
+           + (pathlib.Path(RACINE) / "api" / "_lots_jeux.js").read_text(encoding="utf-8"))
     ecrire("assets/catalogue.js", "/* GÉNÉRÉ par outils/construire.py — affichage seulement : les prix réels sont fixés par le serveur. */\n"
            f"window.DG_CATALOGUE = {json.dumps(cat, ensure_ascii=False)};\n"
            f"window.DG_LIVRAISON = {json.dumps(C.LIVRAISON)};\n")
@@ -528,6 +676,6 @@ def plan_du_site():
 
 
 if __name__ == "__main__":
-    accueil(); boutique(); [produit(p) for p in C.PRODUITS]; [videos(k, v) for k, v in C.VIDEOS.items()]
+    accueil(); boutique(); [produit(p) for p in C.PRODUITS]; [jouer(p) for p in C.PRODUITS if p['slug'] in C.PUBS and p['stock']]; [videos(k, v) for k, v in C.VIDEOS.items()]
     faq(); contact(); magasins(); legal(); panier_et_merci(); suivi_commande(); avis(); erreur404(); catalogue_js(); plan_du_site()
     print("ok")

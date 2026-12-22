@@ -1,5 +1,5 @@
 """Webhook Stripe Dany Game : seulement les sessions boutique=danygame ; reçus au nom de Dany Game Collection ;
-reçu boutique à COURRIEL_BOUTIQUE (variable Vercel), une seule fois, jamais bloquant."""
+21/12 : le ticket (api/_ticket.js) à info@ seulement, une seule fois ; s'il rate, Stripe renvoie."""
 import re
 import unittest
 
@@ -26,7 +26,7 @@ print(JSON.stringify([w.pourNous({metadata:{boutique:"danygame"}}), w.pourNous({
         t = lire("api/stripe-webhook.js")
         # 05/12 : une marque par reçu (Dany Game : recu_envoye / recu_boutique ; Pop’nDance : les mêmes + « _nb »)
         self.assertIn('if (!fait["recu_envoye" + k] && c.courriel)', t)
-        self.assertIn('if (!fait["recu_boutique" + k] && boutique.BOUTIQUE())', t)
+        self.assertIn('if (!fait["recu_boutique" + k]) {', t)
         self.assertIn('noter("recu_boutique" + k', t)
         self.assertIn('const k = pop ? "_nb" : "";', t)
         self.assertIn('console.log("recu envoyé", part.commande.numero)', t)    # jamais le courriel du client dans les journaux
@@ -64,13 +64,14 @@ print(JSON.stringify({{ c: c, sujet: recu.sujet, html: recu.html, texte: recu.te
         self.assertIn("https://danygamecollection.com/img/logo-240.png", r["html"])
         self.assertIn("Merci Alex!", r["html"])
 
-    def test_recu_boutique(self):
-        r = js(f"""var w = require("./stripe-webhook.js"), R = require("./_recu.js"), B = require("./_recu_boutique.js");
+    def test_ticket(self):
+        r = js(f"""var w = require("./stripe-webhook.js"), R = require("./_recu.js"), B = require("./_recu_boutique.js"), T = require("./_ticket.js");
 var c = w.commande({SESSION}); var recu = R.construire({{ commande: c, site: "https://x", entreprise: {{ nom: "R", adresse: "T" }} }});
-var b = B.recuBoutique({{ commande: c, recu: recu, paiement: "pi_1", recuStripe: "https://pay.stripe.com/r", quand: 1796400000 }});
+var b = T.ticket({{ boutique: "danygame", commande: c, colis: c.articles.map(function (x) {{ return {{ qte: x.qte, nom: x.nom, genre: "jeu" }}; }}),
+  recu: recu, paiement: "pi_1", recuStripe: "https://pay.stripe.com/r", quand: 1796400000 }});
 print(JSON.stringify({{ dest: B.BOUTIQUE(), sujet: b.sujet, html: b.html, texte: b.texte }}))""", env={"COURRIEL_BOUTIQUE": "boutique@example.com"})
-        self.assertEqual(r["dest"], "boutique@example.com")
-        self.assertEqual(r["sujet"], "📦 À expédier · commande DG-12345678 · 2 jeux")     # 05/12 : c'est le bon d'expédition
+        self.assertEqual(r["dest"], "info@novabellax7.com")                 # 21/12 : la variable n'est plus lue
+        self.assertEqual(r["sujet"], "🧾 DG-12345678 · Dany Game · 2 jeux · 43,58 $")
         self.assertIn("LIVRER À :", r["texte"])
         self.assertIn("  [ ] 2 × Dragons Deal (jeu)", r["texte"])
         self.assertIn("1 rue Test", r["texte"])
@@ -78,8 +79,8 @@ print(JSON.stringify({{ dest: B.BOUTIQUE(), sujet: b.sujet, html: b.html, texte:
         self.assertIn("https://dashboard.stripe.com/payments/pi_1", r["html"])
         self.assertIn("client@example.com", r["texte"])          # seulement dans ce courriel interne
 
-    def test_sans_courriel_boutique_rien(self):
-        self.assertEqual(js('print(JSON.stringify(require("./_recu_boutique.js").BOUTIQUE()))'), "")
+    def test_sans_courriel_boutique_info_quand_meme(self):
+        self.assertEqual(js('print(JSON.stringify(require("./_recu_boutique.js").BOUTIQUE()))'), "info@novabellax7.com")
 
 
 if __name__ == "__main__":

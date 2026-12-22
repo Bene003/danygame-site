@@ -3,13 +3,14 @@
 // (Pop’nDance) est ignorée avec un 200, AVANT toute lecture chez Stripe et tout envoi.
 // Pour une vente Dany Game payée :
 //   1) le reçu au client (une fois : metadata.recu_envoye sur le paiement) ;
-//   1 bis) le reçu boutique à COURRIEL_BOUTIQUE (une fois : recu_boutique ; jamais bloquant).
+//   1 bis) 21/12 : le TICKET de commande (api/_ticket.js, même format que Pop’nDance) à info@ SEULEMENT (une fois :
+//      recu_boutique). S'il rate : le registre s'écrit quand même et on répond 500, Stripe renvoie, seul le ticket repart.
 //   2) 07/12 : Chit Chats, comme Pop’nDance : UN envoi pour le colis (jeux + peluches, api/_colis.js), l'étiquette achetée
 //      (ou pas : CHITCHATS_ACHAT=manuel) et JOINTE au reçu boutique ; si elle arrive plus tard, « 🖨️ Étiquette prête ».
 //      Une seule fois (metadata.chitchats, chitchats_etiquette, etiquette_envoyee). Si Chit Chats ne répond pas, tout
 //      le reste est fait et le webhook répond 500 : Stripe renverra l'événement, seule cette étape sera reprise.
 // Variables Vercel : STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET (le secret du point de webhook Dany Game, pas celui de
-// Pop’nDance), BREVO_API_KEY, BREVO_EXPEDITEUR, COURRIEL_BOUTIQUE, NUMERO_TPS, NUMERO_TVQ.
+// Pop’nDance), BREVO_API_KEY, BREVO_EXPEDITEUR, NUMERO_TPS, NUMERO_TVQ (21/12 : COURRIEL_BOUTIQUE ne sert plus, tout va à info@).
 const crypto = require("crypto");
 const { construire } = require("./_recu.js");
 const recuPop = require("./_recu_popndance.js");
@@ -17,10 +18,12 @@ const { partager } = require("./_partage.js");
 const { ajouterAuRegistre } = require("./_registre_client.js");
 const courriels = require("./_courriels.js");
 const boutique = require("./_recu_boutique.js");
+const T = require("./_ticket.js");
 const { fetchReessai } = require("./_reessai.js");
 const CONFIG = require("./_config.js");
 const chitchats = require("./_chitchats.js");
 const colis = require("./_colis.js");
+const pub = require("./_pub.js");
 
 const ENTREPRISE = { nom: "Ready Go Game (10985139 Canada Inc.)", adresse: "1008, rue des Fabricants, Terrebonne (Québec) J6Y 2A6" };
 const SITE = "https://www.danygamecollection.com";
@@ -202,7 +205,7 @@ async function traiter(sessionId, options) {
     let etiquetteJointe = false;
 
     if (!c.courriel) etapes.push("pas de courriel client dans la session : pas de reçu client");
-    if (!boutique.BOUTIQUE()) etapes.push("COURRIEL_BOUTIQUE absent : pas de bon d'expédition");
+    let erreurTicket = "";
     // 05/12 : jeux + peluches = deux reçus (Dany Game et Pop’nDance), chacun avec ses marques « une seule fois ».
     // 11/12 (DG-S7PWFEKW, 3 peluches) : l'étiquette du colis part avec le bon de la part qui PORTE le colis : la part
     // Dany Game s'il y en a une, sinon la seule part (commande de peluches seulement, marque popndance).
@@ -231,25 +234,34 @@ async function traiter(sessionId, options) {
         console.log("recu envoyé", part.commande.numero);            // jamais le courriel du client
         etapes.push("reçu client envoyé " + part.commande.numero);
       }
-      // 1 bis) La boutique : sa copie (= bon d'expédition), une seule fois, jamais bloquant.
-      if (!fait["recu_boutique" + k] && boutique.BOUTIQUE()) {
+      // 1 bis) Nous : le TICKET (= bon d'expédition + copie du reçu), à info@, une seule fois. Un échec ne bloque rien
+      // d'autre ; il fait répondre 500 à la fin (Stripe renvoie, la marque « recu_boutique » évite tout doublon).
+      if (!fait["recu_boutique" + k] && part !== porteur) {
+        // 21/12 (Lucas, 1659) : commande mixte = UN SEUL ticket, celui du porteur, qui liste tout le colis. L'autre part
+        // ne s'envoie pas : sa marque est seulement posée (le registre, lui, inscrit toute la commande plus bas).
+        await noter("recu_boutique" + k, Math.floor(Date.now() / 1000));
+        etapes.push("ticket : " + part.commande.numero + " est dans le ticket " + porteur.commande.numero);
+      } else if (!fait["recu_boutique" + k]) {
         try {
           const avecEtiquette = part === porteur;                  // l'étiquette du colis va avec le bon qui porte le colis
-          const b = boutique.recuBoutique({ commande: part.commande, recu, paiement: pi && pi.id, recuStripe: charge && charge.receipt_url,
-            quand: s.created, memeColis: part.autre, colisComplet: part.autre ? colisComplet : null,
-            etiquette: avecEtiquette ? etiquette : (etiquette && { texte: "voir le bon d'expédition " + part.autre + " (même colis)" }) });
-          const message = { sender: { name: nom + " · reçus", email: expediteur }, to: boutique.BOUTIQUES().map((email) => ({ email })),
-            subject: b.sujet, htmlContent: b.html, textContent: b.texte, tags: [pop ? "dg-recu-boutique-nb" : "dg-recu-boutique"] };
+          const genre = (x) => ({ qte: x.qte, nom: x.nom, genre: /^peluche-/.test(String(x.id || "")) ? "peluche" : "jeu" });
+          const tout = part.autre ? c.articles : part.commande.articles;   // le porteur liste tout le colis
+          const b = T.ticket({ boutique: pop ? "popndance" : "danygame", commande: part.commande, colis: tout.map(genre),
+            telephone: c.telephone, paiement: pi && pi.id,
+            etiquette });
+          const message = { sender: { name: nom + " · commandes", email: expediteur }, to: [{ email: T.INTERNE }],
+            subject: b.sujet, htmlContent: b.html, textContent: b.texte, tags: [pop ? "dg-ticket-nb" : "dg-ticket"] };
           if (avecEtiquette && pieceJointe) {
             try { await brevo(Object.assign({}, message, { attachment: pieceJointe })); etiquetteJointe = true; }
-            catch (e) { console.error("recu boutique: étiquette non jointe", propre(e.message)); await brevo(message); }
+            catch (e) { console.error("ticket: étiquette non jointe", propre(e.message)); await brevo(message); }
           } else await brevo(message);
           await noter("recu_boutique" + k, Math.floor(Date.now() / 1000));
-          console.log("recu boutique envoyé", part.commande.numero);
-          etapes.push("reçu boutique envoyé " + part.commande.numero);
+          console.log("ticket envoyé", part.commande.numero);
+          etapes.push("ticket envoyé " + part.commande.numero);
         } catch (e) {
-          console.error("recu boutique: non envoyé", part.commande.numero, propre(e.message));
-          etapes.push("reçu boutique NON envoyé " + part.commande.numero + " : " + propre(e.message));
+          erreurTicket = propre(e.message);
+          console.error("ticket: non envoyé", part.commande.numero, erreurTicket);
+          etapes.push("ticket NON envoyé " + part.commande.numero + " : " + erreurTicket);
         }
       }
     }
@@ -257,12 +269,13 @@ async function traiter(sessionId, options) {
 
     // 3) L'étiquette arrivée APRÈS le reçu boutique : « 🖨️ Étiquette prête », une seule fois, avec l'étiquette jointe.
     if (etiquetteJointe) await noter("etiquette_envoyee", Math.floor(Date.now() / 1000));
-    else if (pieceJointe && fait["recu_boutique" + kPorteur] && !fait.etiquette_envoyee && boutique.BOUTIQUES().length) {
-      const sujet = "🖨️ Étiquette prête · commande " + c.numero;
-      const texte = [sujet, "", "À expédier : " + colisComplet, "Livrer à :", ...c.adresse, "", etiquette.texte, etiquette.pdf ? "Imprimer : " + etiquette.pdf : ""].join("\n");
+    else if (pieceJointe && fait["recu_boutique" + kPorteur] && !fait.etiquette_envoyee) {
+      const genre = (x) => ({ qte: x.qte, nom: x.nom, genre: /^peluche-/.test(String(x.id || "")) ? "peluche" : "jeu" });
+      const m = T.etiquettePrete({ boutique: porteur.marque === "popndance" ? "popndance" : "danygame", commande: c,
+        colis: c.articles.map(genre), etiquette });
       try {
-        await brevo({ sender: { name: "Dany Game Collection · reçus", email: expediteur }, to: boutique.BOUTIQUES().map((email) => ({ email })),
-          subject: sujet, textContent: texte, attachment: pieceJointe, tags: ["dg-etiquette"] });
+        await brevo({ sender: { name: "Dany Game Collection · commandes", email: expediteur }, to: [{ email: T.INTERNE }],
+          subject: m.sujet, htmlContent: m.html, textContent: m.texte, attachment: pieceJointe, tags: ["dg-etiquette"] });
         await noter("etiquette_envoyee", Math.floor(Date.now() / 1000));
         etapes.push("étiquette prête envoyée " + c.numero);
       } catch (e) { etapes.push("étiquette prête NON envoyée : " + propre(e.message)); }
@@ -276,7 +289,13 @@ async function traiter(sessionId, options) {
     // JAMAIS la réponse du webhook ; un oubli est rattrapé par le cron quotidien du registre.
     const reg = await ajouterAuRegistre({ session_id: s.id || sessionId });
     etapes.push("registre : " + (reg.ok ? reg.action || "ok" : reg.raison));
-    return { numero: c.numero, etapes, erreurCC };
+    // 22/12 : l'achat à Meta (API Conversions), une seule fois par commande ; éteint sans META_CAPI_TOKEN
+    if (!fait.pub_meta) {
+      const r = await pub.envoyerAchat(s, CONFIG.BOUTIQUE);
+      if (!/^meta: (non branché|témoins refusés|autre boutique)$/.test(r)) etapes.push(r);   // rien à dire s'il n'y avait rien à envoyer
+      if (r === "meta: ok") await noter("pub_meta", Math.floor(Date.now() / 1000));
+    }
+    return { numero: c.numero, etapes, erreurCC, erreurTicket };
   }
 }
 
@@ -307,7 +326,7 @@ module.exports = async (req, res) => {
     console.log("webhook: fini", r.numero, r.etapes.join(" | "));
     // le détail (sans donnée personnelle) apparaît dans Stripe → Webhooks → l'événement → « Réponse ».
     // Chit Chats en retard : tout le reste est fait et noté ; 500 pour que Stripe renvoie (seule l'étiquette est reprise).
-    if (r.erreurCC) return res.status(500).json({ erreur: "chitchats", reessai: true, numero: r.numero, etapes: r.etapes });
+    if (r.erreurCC || r.erreurTicket) return res.status(500).json({ erreur: r.erreurCC ? "chitchats" : "ticket", reessai: true, numero: r.numero, etapes: r.etapes });
     return res.json({ ok: true, numero: r.numero, etapes: r.etapes });
   } catch (e) {
     console.error("recu:", propre(e.message));

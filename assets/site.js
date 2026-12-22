@@ -83,20 +83,71 @@
 
   // ajout au panier (fiche produit)
   document.querySelectorAll("form.achat-f").forEach(function (f) {
-    var champ = f.querySelector("input[name=qte]");
-    function borne(v) { v = parseInt(v, 10); return isNaN(v) ? 1 : Math.max(1, Math.min(10, v)); }
-    f.querySelectorAll("[data-q]").forEach(function (b) {
-      b.addEventListener("click", function () { champ.value = borne(champ.value) + (b.dataset.q === "+" ? 1 : -1); champ.value = borne(champ.value); });
+    // 22/12 : « 1 jeu / Lot de 2 / Lot de 4 » (à la place de la quantité) et, pour un lot, les autres jeux cochés.
+    // Le prix des lots se fait tout seul dans le panier (assets/lots-jeux.js) : ici on ne fait qu'ajouter les jeux.
+    // 22/12 (QG 1779) : le lot de départ est celui que la page montre choisi (Lot de 2)
+    var dep = f.querySelector(".lots [aria-pressed=true]"), lot = dep ? parseInt(dep.dataset.lot, 10) || 1 : 1;
+    var choix = f.querySelector(".choix3");
+    // site.js est chargé AVANT lots-jeux.js : DGLotsJeux se lit au moment de l'appel, jamais au chargement
+    function lotDe(id, n, ch) { return window.DGLotsJeux.panierDuLot(id, n, ch); }
+    function cases() { return choix ? [].slice.call(choix.querySelectorAll("input[type=checkbox]")) : []; }
+    var resume = f.querySelector(".lots-resume");
+    function choisis() { return cases().filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); }
+    // 22/12 (Superviseur 1704) : le contenu du lot en clair, doubles compris : « Ton lot de 4 : 2 × RUNNER 100, Dragons Deal »
+    function montrerResume() {
+      if (!resume) return;
+      var L = window.DGLotsJeux, cat = window.DG_CATALOGUE || {};
+      if (!L || lot === 1) { resume.hidden = true; return; }
+      var p = lotDe(f.dataset.produit, lot, choisis());
+      resume.textContent = "Ton lot de " + lot + " : " + Object.keys(p).map(function (k) {
+        return (p[k] > 1 ? p[k] + " × " : "") + ((cat[k] && cat[k].nom) || k);
+      }).join(", ");
+      resume.hidden = false;
+    }
+    function limiter() {
+      var coches = choisis().length;
+      cases().forEach(function (c) { if (!c.checked) c.disabled = coches >= lot - 1; });
+      montrerResume();
+    }
+    cases().forEach(function (c) { c.addEventListener("change", limiter); });
+    // le Lot de 2 de départ : cases limitées, résumé montré, quand lots-jeux.js est là (chargé après ce fichier)
+    if (window.DGLotsJeux) limiter(); else addEventListener("DOMContentLoaded", limiter);
+    f.querySelectorAll(".lots [data-lot]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        lot = parseInt(b.dataset.lot, 10) || 1;
+        f.querySelectorAll(".lots [data-lot]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        if (choix) choix.hidden = lot === 1;
+        // 22/12 (Superviseur, QG 1709) : le grand prix de la fiche suit le choix (24,95 / 39,95 / 74,95 $)
+        var grand = document.querySelector("[data-px-grand]"), L = window.DGLotsJeux;
+        if (grand && L) grand.textContent = (L.total(lot) / 100).toFixed(2).replace(".", ",") + " $";
+        var garde = 0;
+        cases().forEach(function (c) { if (c.checked && ++garde > lot - 1) c.checked = false; });
+        limiter();
+      });
     });
-    f.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var p = lire(), id = f.dataset.produit;
-      var ajout = borne(champ.value);
-      p[id] = Math.min(10, (parseInt(p[id], 10) || 0) + ajout);
+    // 22/12 (Superviseur, QG 1729 : campagne des jeux) : « Acheter maintenant » = le même ajout, puis le panneau s'ouvre
+    // directement à l'étape Paiement (Apple Pay en haut) : 1 toucher au lieu de 3. Rien n'est coché d'avance.
+    var vite = f.querySelector("[data-acheter]");
+    if (vite) vite.addEventListener("click", function () {
+      ajouterLot();
+      if (window.DGPanneau && window.DGPanneau.payer) { window.DGPanneau.ouvrir(1); window.DGPanneau.payer(); }
+      else location.href = "/panier/";
+    });
+    function ajouterLot() {
+      var p = lire(), id = f.dataset.produit, L = window.DGLotsJeux;
+      var ajouts = L ? lotDe(id, lot, choisis()) : {};
+      if (!L) ajouts[id] = 1;
+      var ajout = 0;
+      Object.keys(ajouts).forEach(function (k) { p[k] = Math.min(10, (parseInt(p[k], 10) || 0) + ajouts[k]); ajout += ajouts[k]; });
       garder(p);
       if (window.dgSuivi) window.dgSuivi("panier", { id: id, nb: ajout });
+      return ajout;
+    }
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var ajout = ajouterLot();
       var msg = f.nextElementSibling;
-      if (msg && msg.classList.contains("ajoute")) { msg.hidden = false; msg.firstChild.textContent = "Ajouté au panier (" + p[id] + ") · "; }
+      if (msg && msg.classList.contains("ajoute")) { msg.hidden = false; msg.firstChild.textContent = (ajout > 1 ? ajout + " jeux ajoutés au panier" : "Ajouté au panier") + " · "; }
       // 08/12 (l'utilisateur) : le panier ne s'ouvre PLUS tout seul (le client clique sur l'icône du panier). Signe
       // discret : « Ajouté ✓ » sur le bouton et le compteur qui bondit. Le bloc des recommandations apparaît (06/12),
       // sans faire défiler la page.
@@ -104,6 +155,54 @@
       montrerPeluches(true);
     });
   });
+
+  // 22/12 (l'utilisateur, QG 1759 ; place d'Edith) : l'extrait LCN de l'accueil. Rien n'est téléchargé avant que la vidéo
+  // approche de l'écran (l'accueil reste rapide) ; ensuite elle joue MUETTE en boucle tant qu'elle est visible. Un toucher
+  // sur la vidéo la met en pause ou la relance ; le bouton active ou coupe le son. Mouvement réduit : rien ne part seul.
+  document.querySelectorAll("[data-lcn]").forEach(function (fig) {
+    var v = fig.querySelector("video"), b = fig.querySelector("[data-lcn-son]"), arret = false;
+    if (!v) return;
+    var calme = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function charger() { if (!v.getAttribute("src") && v.dataset.src) { v.src = v.dataset.src; v.load(); } }
+    function jouer() { charger(); var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (e.isIntersecting) { charger(); if (!calme && !arret) jouer(); }
+          else if (!v.paused) v.pause();
+        });
+      }, { rootMargin: "200px 0px" }).observe(fig);
+    } else charger();
+    v.addEventListener("click", function () { if (v.paused) { arret = false; jouer(); } else { arret = true; v.pause(); } });
+    if (b) b.addEventListener("click", function () {
+      v.muted = !v.muted;
+      b.setAttribute("aria-pressed", String(!v.muted));
+      b.innerHTML = v.muted ? '<span aria-hidden="true">🔇</span> Activer le son' : '<span aria-hidden="true">🔊</span> Couper le son';
+      if (!v.muted) { arret = false; jouer(); }
+      if (window.dgSuivi) window.dgSuivi("video", { id: "lcn", son: !v.muted });
+    });
+  });
+
+  // 22/12 (QG 1710) : la rangée des 5 peluches sous « Ajouter au panier » : « + » ajoute en un toucher, « ✓ » si déjà au panier
+  function marquerPel5() {
+    var p = lire();
+    document.querySelectorAll(".pel5-c").forEach(function (li) {
+      var b = li.querySelector(".pel5-plus"); if (!b || li.closest(".pn")) return;
+      var pris = (parseInt(p[b.dataset.recoAjout], 10) || 0) > 0;
+      li.classList.toggle("pris", pris); b.textContent = pris ? "✓" : "+";
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".pel5-plus");
+    if (!b || b.closest(".pn")) return;
+    var p = lire(), k = b.dataset.recoAjout;
+    p[k] = Math.min(10, (parseInt(p[k], 10) || 0) + 1);
+    garder(p); bondir(); marquerPel5();
+    if (window.dgSuivi) window.dgSuivi("panier", { id: k, nb: 1 });
+  });
+  marquerPel5();
+  addEventListener("storage", function (e) { if (e.key === CLE) marquerPel5(); });
+  document.addEventListener("panier-commun", marquerPel5);
 
   // 06/12 : les peluches Pop’nDance sur la fiche d'un jeu (photo seule ↔ photo avec un enfant, ajout sans quitter la page)
   // 07/12 (l'utilisateur : « trop vite ») : chaque photo reste ~3,5 s, fondu de 0,8 s (assets/site.css, .fp-ph .b).

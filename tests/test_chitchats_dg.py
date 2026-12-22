@@ -19,14 +19,14 @@ ENV = {"STRIPE_SECRET_KEY": "sk_x", "BREVO_API_KEY": "xkeysib-x", "BREVO_EXPEDIT
        "COURRIEL_BOUTIQUE": "daniel@example.com, info@novabellax7.com", "CHITCHATS_CLIENT_ID": "123", "CHITCHATS_ACCESS_TOKEN": "tok"}
 
 
-def faux(marques="{}", cc_echoue=False, etiquette=True, deja=False, session=None):
+def faux(marques="{}", cc_echoue=False, etiquette=True, deja=False, session=None, ticket_ko=False):
     """Faux réseau : Stripe (session), Brevo (accepte), Chit Chats (crée l'envoi 777 ; achat → étiquette prête)."""
     session = (session or SESSION).replace("MARQUES", marques)
     return r"""function (url, o) {
   o = o || {}; url = String(url); if (typeof ACHETE === "undefined") ACHETE = %s; APPELS.push({ url: url, methode: o.method || "GET", corps: o.body || "" });
   var d = {}, st = 200, h = {};
   if (/checkout\/sessions\/cs_/.test(url)) d = %s;
-  else if (/api\.brevo\.com/.test(url)) { st = 201; d = { messageId: "m" }; }
+  else if (/api\.brevo\.com/.test(url)) { if (%s && /dg-ticket/.test(o.body || "")) { st = 400; d = { message: "refusé" }; } else { st = 201; d = { messageId: "m" }; } }
   else if (/chitchats\.com/.test(url)) {
     if (%s) { st = 503; d = { error: "indisponible" }; }
     else if (/\/shipments$/.test(url) && o.method === "POST") { st = 201; d = { shipment: { id: "777", status: "pending" } }; h.location = "/shipments/777"; }
@@ -37,7 +37,7 @@ def faux(marques="{}", cc_echoue=False, etiquette=True, deja=False, session=None
   }
   return Promise.resolve({ ok: st < 300, status: st, headers: { get: function (k) { return h[String(k).toLowerCase()] || null; } },
     json: function () { return Promise.resolve(d); }, text: function () { return Promise.resolve(JSON.stringify(d)); } });
-}""" % ("true" if deja else "false", session, "true" if cc_echoue else "false", '"ready"' if etiquette else '"pending"',
+}""" % ("true" if deja else "false", session, "true" if ticket_ko else "false", "true" if cc_echoue else "false", '"ready"' if etiquette else '"pending"',
         '"https://chitchats.com/label/777.pdf"' if etiquette else "null", '"8888"' if etiquette else "null")
 
 
@@ -81,13 +81,14 @@ class TestEtiquette(unittest.TestCase):
         self.assertEqual(corps["postage_type"], "unknown")                   # créé sans tarif : l'achat se fait à part
         self.assertTrue(envois(r, "/shipments/777/buy"))                     # mode automatique : étiquette achetée
         brevo = [json.loads(a["corps"]) for a in envois(r, "api.brevo.com")]
-        boutique = [b for b in brevo if "dg-recu-boutique" in b["tags"]]
+        boutique = [b for b in brevo if "dg-ticket" in b["tags"]]
         self.assertEqual(len(boutique), 1)
-        self.assertEqual([t["email"] for t in boutique[0]["to"]], ["daniel@example.com", "info@novabellax7.com"])   # 2 adresses
+        self.assertEqual([t["email"] for t in boutique[0]["to"]], ["info@novabellax7.com"])   # 21/12 : info@ seulement
         self.assertEqual(boutique[0]["sender"]["email"], "info@novabellax7.com")
         self.assertEqual(boutique[0]["attachment"], [{"url": "https://chitchats.com/label/777.pdf", "name": "etiquette-DG-12345678.pdf"}])
         self.assertIn("Étiquette Chit Chats jointe", boutique[0]["textContent"])
-        self.assertFalse([b for b in brevo if "dg-recu-boutique-nb" in b["tags"] or "nb-recu" in str(b["tags"])])   # 08/12 : UN seul reçu
+        self.assertTrue(boutique[0]["subject"].startswith("🧾 DG-12345678 · Dany Game · 1 jeu + 1 peluche · "))
+        self.assertFalse([b for b in brevo if "dg-ticket-nb" in b["tags"] or "nb-recu" in str(b["tags"])])   # 08/12 : UN seul reçu
         clients = [b for b in brevo if "dg-recu" in b["tags"]]
         self.assertEqual(len(clients), 1)
         self.assertIn("Peluche Toby", clients[0]["textContent"])             # le reçu Dany Game liste aussi la peluche
@@ -102,7 +103,7 @@ class TestEtiquette(unittest.TestCase):
         self.assertTrue([a for a in envois(r, "chitchats.com") if a["methode"] == "POST"])   # l'envoi est créé
         self.assertFalse(envois(r, "/buy"))                                  # mais l'étiquette n'est PAS achetée
         self.assertFalse(envois(r, "/refresh"))
-        b = [json.loads(a["corps"]) for a in envois(r, "api.brevo.com") if "dg-recu-boutique\"" in a["corps"]][0]
+        b = [json.loads(a["corps"]) for a in envois(r, "api.brevo.com") if "dg-ticket\"" in a["corps"]][0]
         self.assertNotIn("attachment", b)
         self.assertIn("choisis le tarif et paie l'étiquette dans Chit Chats", b["textContent"])
 
@@ -117,7 +118,7 @@ class TestEtiquette(unittest.TestCase):
         brevo = [json.loads(a["corps"]) for a in envois(r, "api.brevo.com")]
         pret = [b for b in brevo if "dg-etiquette" in b["tags"]]
         self.assertEqual(len(pret), 1)
-        self.assertEqual(pret[0]["subject"], "🖨️ Étiquette prête · commande DG-12345678")
+        self.assertEqual(pret[0]["subject"], "🖨️ Étiquette prête · DG-12345678 · Dany Game")
         self.assertEqual(pret[0]["attachment"][0]["url"], "https://chitchats.com/label/777.pdf")
         self.assertFalse([a for a in envois(r, "chitchats.com") if a["methode"] == "POST"])   # pas de 2e envoi
 
@@ -125,7 +126,7 @@ class TestEtiquette(unittest.TestCase):
         r = traiter(cc_echoue=True)
         self.assertTrue(r["r"]["erreurCC"])                                  # le webhook répondra 500 : Stripe renverra
         self.assertTrue([a for a in envois(r, "api.brevo.com") if "dg-recu\"" in a["corps"]])   # le reçu client part quand même
-        self.assertIn("if (r.erreurCC) return res.status(500)", lire("api/stripe-webhook.js"))
+        self.assertIn("if (r.erreurCC || r.erreurTicket) return res.status(500)", lire("api/stripe-webhook.js"))
 
     def test_sans_cles_chitchats_rien(self):
         env = {k: v for k, v in ENV.items() if not k.startswith("CHITCHATS")}
@@ -133,11 +134,50 @@ class TestEtiquette(unittest.TestCase):
         self.assertFalse(envois(r, "chitchats.com"))
 
 
+class TestTicketRate(unittest.TestCase):
+    """21/12 (Lucas) : si l'envoi du ticket rate, la commande n'est JAMAIS perdue : le registre s'écrit quand même, le
+    webhook répond 500 pour que Stripe renvoie, et la marque n'est pas posée (seul le ticket repartira)."""
+    def test_registre_quand_meme_et_reessai(self):
+        r = traiter(dict(ENV, REGISTRE_CLE="r"), ticket_ko=True)
+        self.assertIsNone(r["e"])
+        self.assertTrue(r["r"]["erreurTicket"])
+        self.assertEqual(len([a for a in r["appels"] if "/api/registre" in a["url"]]), 1)
+        marques = " ".join(a["corps"] for a in envois(r, "payment_intents/pi_1"))
+        self.assertNotIn("metadata%5Brecu_boutique%5D", marques)
+        self.assertIn("metadata%5Brecu_envoye%5D", marques)                  # le reçu du client est parti, une fois
+        self.assertIn("ticket NON envoyé DG-12345678", " ".join(r["r"]["etapes"]))
+
+    def test_renvoi_ne_refait_que_le_ticket(self):
+        r = traiter(marques='{ recu_envoye: "1", chitchats: "777", chitchats_etiquette: "x", suivi_envoye: "1" }', deja=True)
+        brevo = [json.loads(a["corps"]) for a in envois(r, "api.brevo.com")]
+        self.assertEqual([b["tags"] for b in brevo], [["dg-ticket"]])
+        self.assertEqual(brevo[0]["to"], [{"email": "info@novabellax7.com"}])
+
+
+class TestMixteUnSeulTicket(unittest.TestCase):
+    """21/12 (Lucas, 1659) : même si les reçus se séparent un jour (RECUS_SEPARES), une commande mixte = UN ticket."""
+    def test_reçus_separes_un_seul_ticket(self):
+        partage = lire("api/_partage.js").replace("const RECUS_SEPARES = false;", "const RECUS_SEPARES = true;")
+        r = js("""var x = attendre(require("./stripe-webhook.js").traiter("cs_live_abcdefgh12345678"));
+print(JSON.stringify({ r: x.v || null, e: x.e || null, appels: APPELS }))""", dict(ENV, REGISTRE_CLE="r"), fetch=faux(),
+               remplacer={"_reessai.js": REESSAI, "_partage.js": partage})
+        self.assertIsNone(r["e"])
+        brevo = [json.loads(a["corps"]) for a in envois(r, "api.brevo.com")]
+        tickets = [b for b in brevo if "dg-ticket" in b["tags"] or "dg-ticket-nb" in b["tags"]]
+        self.assertEqual(len(tickets), 1, [b["subject"] for b in tickets])
+        self.assertTrue(tickets[0]["subject"].startswith("🧾 DG-12345678 · Dany Game · 1 jeu + 1 peluche"))
+        self.assertEqual(len([b for b in brevo if b["tags"][0] in ("dg-recu", "dg-recu-nb")]), 2)   # les 2 reçus clients, eux
+        marques = " ".join(a["corps"] for a in envois(r, "payment_intents/pi_1"))
+        self.assertIn("metadata%5Brecu_boutique_nb%5D", marques)              # la part peluches est marquée faite
+        self.assertEqual(len([a for a in r["appels"] if "/api/registre" in a["url"]]), 1)
+
+
 class TestBoutiques(unittest.TestCase):
-    def test_plusieurs_adresses(self):
+    def test_info_seulement_quoi_que_dise_la_variable(self):
+        """21/12 (décision de l'utilisateur) : tout à info@, la variable COURRIEL_BOUTIQUE n'est plus lue."""
         r = js('var B = require("./_recu_boutique.js"); print(JSON.stringify([B.BOUTIQUES(), B.BOUTIQUE()]))',
                {"COURRIEL_BOUTIQUE": " a@x.ca ; b@y.com,pas-une-adresse, a@x.ca "})
-        self.assertEqual(r, [["a@x.ca", "b@y.com"], "a@x.ca"])
+        self.assertEqual(r, [["info@novabellax7.com"], "info@novabellax7.com"])
 
 
 # 11/12 : DG-S7PWFEKW, 3 peluches seulement achetées sur Dany Game : l'étiquette était achetée, mais le courriel boutique
@@ -162,7 +202,7 @@ class TestPeluchesSeulement(unittest.TestCase):
         r = traiter_peluches()
         self.assertIsNone(r["e"])
         brevo = [json.loads(a["corps"]) for a in envois(r, "api.brevo.com")]
-        bons = [b for b in brevo if "dg-recu-boutique-nb" in b["tags"]]
+        bons = [b for b in brevo if "dg-ticket-nb" in b["tags"]]
         self.assertEqual(len(bons), 1)
         self.assertEqual(bons[0]["attachment"], [{"url": "https://chitchats.com/label/777.pdf", "name": "etiquette-DG-12345678.pdf"}])
         self.assertIn("Étiquette Chit Chats jointe", bons[0]["textContent"])
@@ -175,7 +215,7 @@ class TestPeluchesSeulement(unittest.TestCase):
         pret = [json.loads(a["corps"]) for a in envois(r, "api.brevo.com") if "dg-etiquette" in a["corps"]]
         self.assertEqual(len(pret), 1)
         self.assertEqual(pret[0]["attachment"][0]["url"], "https://chitchats.com/label/777.pdf")
-        self.assertEqual(sorted(t["email"] for t in pret[0]["to"]), ["daniel@example.com", "info@novabellax7.com"])
+        self.assertEqual([t["email"] for t in pret[0]["to"]], ["info@novabellax7.com"])
         self.assertFalse([a for a in envois(r, "chitchats.com") if a["methode"] in ("POST", "PATCH")])   # rien acheté
         self.assertIn("metadata%5Betiquette_envoyee%5D", " ".join(a["corps"] for a in envois(r, "payment_intents/pi_1")))
 

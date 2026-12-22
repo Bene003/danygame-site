@@ -40,24 +40,23 @@ class TestContactDestinataires(unittest.TestCase):
 print(JSON.stringify({ statut: r.statut, corps: r.corps, appels: APPELS }))""",
                   env={"COURRIEL_BOUTIQUE": boutique, "BREVO_EXPEDITEUR": "exp@example.com", "BREVO_API_KEY": "k"}, fetch=FAUX_BREVO)
 
-    def test_deux_adresses(self):
+    def test_info_seulement(self):
+        """21/12 (décision de l'utilisateur) : le formulaire de contact va à info@ seulement, quoi que dise la variable."""
         r = self.envoyer("un@example.com, deux@example.com")
         self.assertEqual((r["statut"], r["corps"]), (200, {"ok": True}))
-        self.assertEqual(len(r["appels"]), 1)                                  # un seul courriel, aux deux
+        self.assertEqual(len(r["appels"]), 1)
         c = r["appels"][0]["corps"]
-        self.assertEqual(c["to"], [{"email": "un@example.com"}, {"email": "deux@example.com"}])
+        self.assertEqual(c["to"], [{"email": "info@novabellax7.com"}])
         self.assertEqual(c["replyTo"], {"email": "lou@example.com", "name": "Lou"})
 
-    def test_une_adresse_et_aucune(self):
-        self.assertEqual(self.envoyer("un@example.com")["appels"][0]["corps"]["to"], [{"email": "un@example.com"}])
+    def test_sans_variable_aussi(self):
         for vide in ("", "pas-une-adresse"):
-            r = self.envoyer(vide)
-            self.assertEqual((r["statut"], r["appels"]), (503, []))
+            self.assertEqual(self.envoyer(vide)["appels"][0]["corps"]["to"], [{"email": "info@novabellax7.com"}])
 
     def test_personne_d_autre_ne_lit_la_variable_telle_quelle(self):
-        """Pour envoyer, toujours BOUTIQUES() ; seuls _recu_boutique.js (la fonction) et l'état de /api/paiement lisent la variable."""
+        """Pour envoyer, toujours BOUTIQUES() (= info@) ; seul l'état de /api/paiement lit encore la variable (diagnostic)."""
         lisent = [f.name for f in sorted((RACINE / "api").glob("*.js")) if re.search(r"(process\.env|\be)\.COURRIEL_BOUTIQUE", f.read_text(encoding="utf-8"))]
-        self.assertEqual(lisent, ["_recu_boutique.js", "paiement.js"])
+        self.assertEqual(lisent, ["paiement.js"])
 
 
 class TestContact(unittest.TestCase):

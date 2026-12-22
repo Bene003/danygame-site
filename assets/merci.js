@@ -7,7 +7,7 @@
     if (d.statut === "complete" && window.DGPanier) window.DGPanier.garder({});
     var deja = null; try { deja = localStorage.getItem("dg-achat-" + id.slice(-12)); } catch (e) {}
     if (d.statut === "complete" && !deja && window.dgSuivi) {          // une seule fois par commande, même si on recharge
-      window.dgSuivi("achat", { nb: d.nb || 0, montant: d.valeur || 0 });
+      window.dgSuivi("achat", { nb: d.nb || 0, montant: d.valeur || 0, cmd: id.slice(-12) });
       try { localStorage.setItem("dg-achat-" + id.slice(-12), "1"); } catch (e) {}
     }
     var p = document.querySelector("[data-merci]");

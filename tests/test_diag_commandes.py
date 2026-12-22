@@ -37,9 +37,7 @@ class TestTri(unittest.TestCase):
     def test_boutique(self):
         r = appel(env=dict(ENV, COURRIEL_BOUTIQUE="daniel@example.com, info@novabellax7.com"), query='{ boutique: "1" }')
         b = r["corps"]["boutique"]
-        self.assertEqual(sorted(b), ["daniel@example.com", "info@novabellax7.com"])
-        self.assertEqual(b["daniel@example.com"]["compte"], {"requests": 1, "blocked": 1})
-        self.assertEqual(b["daniel@example.com"]["derniers"][1]["raison"], "bloqué par Hotmail")
+        self.assertEqual(sorted(b), ["info@novabellax7.com"])          # 21/12 : info@ seulement, la variable n'est plus lue
         self.assertEqual({a["methode"] for a in r["appels"]}, {"GET"})
 
     def test_protegee(self):

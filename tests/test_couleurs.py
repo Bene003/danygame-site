@@ -26,7 +26,7 @@ class TestAccueil(unittest.TestCase):
     def test_banderole(self):
         self.assertNotIn('class="atouts', self.h)
         self.assertIn('<div class="banderole" data-banderole>', self.h)
-        for t in ("Livraison partout au Canada", "Gratuite dès 30 $ d’achat", "Livraison rapide", "Produits de qualité", "Paiements sécurisés", "Jeux pour toute la famille"):
+        for t in ("Livraison partout au Canada", "Gratuite dès 35 $ d’achat", "Livraison rapide", "Produits de qualité", "Paiements sécurisés", "Jeux pour toute la famille"):
             self.assertEqual(self.h.count(t), 2, t)                    # la liste et sa copie (défilement continu)
         self.assertIn('<ul aria-hidden="true">', self.h)
         b = self.h[self.h.index('<div class="banderole"'):self.h.index("</div>", self.h.index('<div class="banderole"'))]
@@ -136,7 +136,8 @@ class TestPeluches(unittest.TestCase):
             self.assertIn(f"<h3>{nom}</h3>", h)
             self.assertTrue((RACINE / f"img/peluche-{pid}-480.webp").exists())
         self.assertEqual(h.count("19,99 $"), 5)
-        self.assertNotIn("24,95", h)                                  # 14/12 : plus de prix barré
+        self.assertNotIn("24,95", h[h.index('class="peluches"'):])     # 14/12 : plus de prix barré (22/12 : 24,95 $ = prix d'un JEU)
+        self.assertNotIn("<s>", h)
         self.assertEqual(h.count("Voir sur Pop’nDance"), 5)
         seg = h[h.index('class="peluches"'):]
         self.assertNotIn("data-produit", seg)                         # aucune vente de peluches ici

@@ -49,8 +49,9 @@ print(JSON.stringify({ statut: r.statut, corps: r.corps, appels: APPELS, e: x.e 
         p = {k: v[0] for k, v in parse_qs(a["corps"]).items()}
         self.assertEqual(p["metadata[boutique]"], "danygame")
         self.assertEqual(p["metadata[panier]"], "dragonsdeal-2.miss-cucaracha-1")
-        self.assertEqual(p["line_items[0][price_data][unit_amount]"], "1895")     # le prix du navigateur (1) est ignoré
-        self.assertEqual(p["line_items[0][quantity]"], "2")
+        self.assertEqual(p["line_items[0][price_data][unit_amount]"], "1998")     # 22/12 : lot de 2 (19,98 + 19,97) ; le prix du navigateur (1) est ignoré
+        self.assertEqual(p["line_items[0][quantity]"], "1")
+        self.assertEqual(p["line_items[2][price_data][unit_amount]"], "2495")    # Miss Cucaracha, hors lot
         self.assertEqual(p["automatic_tax[enabled]"], "true")
         self.assertEqual(p["ui_mode"], "embedded_page")
         self.assertEqual(p["return_url"], "https://danygamecollection.com/merci/?session_id={CHECKOUT_SESSION_ID}")

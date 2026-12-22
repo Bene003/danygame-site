@@ -3,10 +3,13 @@ Pour changer un texte : le modifier ici, puis relancer `python3 outils/construir
 
 SITE = "https://www.danygamecollection.com"
 
-# Livraison (décisions de l'utilisateur, 04/12/2026) : PARTOUT AU CANADA, 5,99 $ par commande, GRATUITE dès 30 $ d'achat
-# (sous-total avant taxes), comme Pop’nDance. Ce réglage est recopié dans api/_livraison.js et assets/catalogue.js.
-LIVRAISON = {"prix": 599, "gratuit_des": 3000}
-TEXTE_LIVRAISON = "Livraison partout au Canada · 5,99 $, gratuite dès 30 $ d’achat"
+# Livraison (décisions de l'utilisateur, 04/12/2026) : PARTOUT AU CANADA, 5,99 $ par commande, gratuite à partir d'un seuil
+# (sous-total avant taxes). 22/12 (l'utilisateur, QG 1806) : le seuil passe de 30 $ à 35 $ sur DANYGAME SEULEMENT (popndance
+# reste à 30 $). Ce réglage est recopié dans api/_livraison.js et assets/catalogue.js ; les textes ci-dessous le lisent.
+LIVRAISON = {"prix": 599, "gratuit_des": 3500}
+SEUIL = f"{LIVRAISON['gratuit_des'] // 100} $"                      # « 35 $ »
+TEXTE_LIVRAISON = f"Livraison partout au Canada · 5,99 $, gratuite dès {SEUIL} d’achat"
+ANNONCE = f"🚚 Livraison gratuite à partir de {SEUIL}"                 # la barre d'annonce, en haut de toutes les pages
 
 # 09/12 (l'utilisateur) : LA TOUCHE DE NOËL, sobre (site blanc, autocollant gardé, rien d'enfantin) — UN seul réglage.
 #   NOEL = True : un fil d'or sous l'en-tête (ligne dorée et 3 étoiles, sans texte), ruban « Idée cadeau · dès N ans »
@@ -33,13 +36,13 @@ SOCIAUX = [
 # « video » : la vidéo de présentation de la fiche (fournie par l'utilisateur pour 2 jeux). None = rien n'est affiché.
 #   {"fichier": "jeu-<slug>"}  → media/jeu-<slug>-720.mp4 (+ -1080.mp4) et -poster.webp, faits par outils/video_jeu.py
 #   {"youtube": "<id de 11 caractères>"} → lecteur YouTube chargé seulement au clic
-# Ordre d'affichage = celui de l'accueil actuel. prix en cents (18,95 $ CA). stock : Store API du 04/12.
+# Ordre d'affichage = celui de l'accueil actuel. prix en cents (24,95 $ CA depuis le 22/12, décision de l'utilisateur ; avant 18,95 $). stock : Store API du 04/12.
 # 08/12 (l'utilisateur) : RUPTURE DE STOCK = « stock »: False (+ « retour » : quand il revient, ex. « en janvier »).
 #   Badge « Rupture de stock — retour en janvier », bouton grisé, retiré des recommandations, refusé au paiement.
 #   REMETTRE EN VENTE : « stock »: True (le champ « retour » est alors ignoré), puis outils/construire.py.
 PRODUITS = [
     {
-        "slug": "dragonsdeal", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": None, "video": None, "couleur": ("#e8521f", "#fde6d8", "#c2261b"), "nom": "Dragons Deal", "court": "DragonsDeal", "prix": 1895, "stock": True, "age": "10 à 99 ans",
+        "slug": "dragonsdeal", "joueurs": "De 2 à 6 joueurs", "duree": "20 min", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": None, "video": None, "couleur": ("#e8521f", "#fde6d8", "#c2261b"), "nom": "Dragons Deal", "court": "DragonsDeal", "prix": 2495, "stock": True, "age": "10 à 99 ans",
         "img": "dragons-2026-logo-qc", "galerie": ["dragons-2026-logo-qc", "dragons-couche", "dragons-1"],
         "accroche": "Un jeu de conquête rapide et stratégique où vous devrez allier flair, audace et gestion des risques pour bâtir votre empire, voler vos adversaires et devenir, le premier, le Maître des Dragons du Deal.",
         "intro": "Devenez le plus riche magnat de <b>Dragons Deal</b>, un jeu de conquête où stratégie et chance dictent votre ascension. Entre prises de risques audacieuses pour enchaîner les acquisitions et défense acharnée de vos secteurs face aux rivaux, soyez le premier à amasser 2 000 000 $ pour dominer la table !",
@@ -63,7 +66,7 @@ PRODUITS = [
         "videos_page": "videohowtoplay3",
     },
     {
-        "slug": "runner-100", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "8VsoA72GP84", "en": "Q8zzwBLMN3s", "es": "-OiFUVfvL_k"}, "video": None, "couleur": ("#2f6fd6", "#e1ebfb", "#d8312b"), "nom": "RUNNER 100", "court": "RUNNER 100", "prix": 1895, "stock": True, "age": "10 à 99 ans",
+        "slug": "runner-100", "joueurs": "De 2 à 10 joueurs", "duree": "15 min", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "8VsoA72GP84", "en": "Q8zzwBLMN3s", "es": "-OiFUVfvL_k"}, "video": None, "couleur": ("#2f6fd6", "#e1ebfb", "#d8312b"), "nom": "RUNNER 100", "court": "RUNNER 100", "prix": 2495, "stock": True, "age": "10 à 99 ans",
         "img": "runner-2026-logo-qc", "galerie": ["runner-2026-logo-qc", "runner-c", "runner-1"],
         "accroche": "Un duel mathématique intense où vous devrez maîtriser la tension des dés, braver les risques du hasard et pivoter stratégiquement grâce aux cartes Défi pour être le premier à atteindre les 100 points.",
         "intro": "Lancez-vous dans le duel mathématique de <b>Runner 100</b>, où dés bleus et rouges dictent votre progression vers la victoire. Entre bonus stratégiques, duels directs et retournements de situation grâce au dé vert, gérez chaque risque avec précision pour être le premier à atteindre 100 points dans ce jeu de course ultra-tendu !",
@@ -89,10 +92,10 @@ PRODUITS = [
         "videos_page": "videohowtoplay2",
     },
     {
-        "slug": "poulet-bbq", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "_yJz-YwgDBw", "en": "MWBM-1k95HE", "es": "jJqNKhuvfNA"}, "video": None, "couleur": ("#f08a1c", "#fdebd4", "#b8471a"), "nom": "Poulet BBQ", "court": "Poulet BBQ", "prix": 1895, "stock": False, "retour": "en janvier", "age": "7 à 99 ans",
+        "slug": "poulet-bbq", "joueurs": "De 2 à 5 joueurs", "duree": "20 min", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "_yJz-YwgDBw", "en": "MWBM-1k95HE", "es": "jJqNKhuvfNA"}, "video": None, "couleur": ("#f08a1c", "#fdebd4", "#b8471a"), "nom": "Poulet BBQ", "court": "Poulet BBQ", "prix": 2495, "stock": False, "retour": "en janvier", "age": "7 à 99 ans",
         "img": "poulet-2026-logo-qc", "galerie": ["poulet-2026-logo-qc", "poulet-couche", "poulet-back"],
         "accroche": "Un jeu haletant où mémoire, timing et audace sont indispensables pour relever les défis, flipper le poulet au bon moment et accumuler cinq jetons pour devenir Maître du Grill.",
-        "intro": "Dans <b>Poulet BBQ</b>, survivez à la chaleur du grill en répondant aux demandes de température avec mémoire et précision. Si vous ne pouvez plus suivre le rythme, flippez le poulet avec agilité pour rester en jeu ! Accumulez 5 jetons Super Chef pour devenir le Maître du Grill dans ce jeu familial rapide et plein de rebondissements.",
+        "intro": "Dans <b>Poulet BBQ</b>, survivez à la chaleur du grill en répondant aux demandes de température avec mémoire et précision. Si vous ne pouvez plus suivre le rythme, flippez le poulet avec agilité pour rester en jeu ! Accumulez 3 jetons Super Chef pour devenir le Maître du Grill dans ce jeu familial rapide et plein de rebondissements.",
         "logo_jeu": "pbb-logo",
         "description": [
             ("p", "Dans Poulet BBQ, la tension monte à chaque tour !"),
@@ -103,7 +106,7 @@ PRODUITS = [
             ("img", "poulet-couche"),
             ("p", "Votre habilité à flipper le poulet déterminera si tu reste en jeu."),
             ("p", "Stratégie, mémoire, timing et un brin d’audace sont essentiels pour survivre autour du grill."),
-            ("p", "Le premier joueur à accumuler 5 jetons Super Chef est déclaré Maître du Grill !"),
+            ("p", "Le premier joueur à accumuler 3 jetons Super Chef est déclaré Maître du Grill !"),
             ("p", "Un jeu familial rapide et amusant qui met le feu à la table."),
         ],
         "contenu_img": "poulet",
@@ -111,7 +114,7 @@ PRODUITS = [
         "videos_page": "videohowtoplay4",
     },
     {
-        "slug": "miss-cucaracha", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "Gx506L7XGHk", "en": "bdROQ_OJy4o", "es": "m1KRwC4Z9SE"}, "joueurs": "De 3 à 10 joueurs", "video": None, "couleur": ("#f2b705", "#fdf3cc", "#8a5a00"), "nom": "Miss Cucaracha", "court": "Miss Cucaracha", "prix": 1895, "stock": True, "age": "5 à 99 ans",
+        "slug": "miss-cucaracha", "duree": "15 min", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "Gx506L7XGHk", "en": "bdROQ_OJy4o", "es": "m1KRwC4Z9SE"}, "joueurs": "De 2 à 10 joueurs", "video": None, "couleur": ("#f2b705", "#fdf3cc", "#8a5a00"), "nom": "Miss Cucaracha", "court": "Miss Cucaracha", "prix": 2495, "stock": True, "age": "5 à 99 ans",
         "img": "cucaracha-2026-logo-qc", "galerie": ["cucaracha-2026-logo-qc", "cucaracha-couche", "cucaracha-back"],
         "accroche": "Un jeu familial dynamique et plein d’humour où vous devrez exploiter les pouvoirs uniques de neuf animaux, user de ruse et d’audace stratégique pour accumuler 1000 points et triompher.",
         "intro": "Plongez dans l’univers coloré de <b>Miss Cucaracha</b>, un jeu familial où neuf animaux aux pouvoirs uniques s’affrontent. Alliez ruse et audace pour activer leurs capacités spéciales, déjouer les retournements de situation et être le premier à atteindre 1000 points !",
@@ -133,13 +136,15 @@ PRODUITS = [
 
 # Les peluches Pop’nDance : présentées dans la boutique (bouton vers leur fiche sur popndance.com) et, depuis le 05/12,
 # proposées dans le panier Dany Game pour être achetées avec un jeu (même paiement, même colis).
-# 19,99 $, seul prix : le 24,95 $ barré est retiré (l'utilisateur, 14/12), comme sur popndance.
+# 19,99 $, un seul prix depuis le 14/12 (l'utilisateur), comme sur popndance.
+# 22/12 (l'utilisateur, QG 1741) : les VRAIES photos (fond noir, Edith d03e44f) au lieu des rendus 3D ; Leon : sa vraie
+# photo détourée de popndance (accueil/leon-vraie.webp) posée sur le même fond. Rangée des 5 : img/peluche-<id>-rond-216.webp
 PELUCHES = [
-    {"id": "toby", "nom": "Toby", "titre": "Peluche Pop’nDance", "img": "peluche-toby"},
-    {"id": "bongo", "nom": "Bongo", "titre": "Peluche Pop’nDance", "img": "peluche-bongo"},
-    {"id": "leon", "nom": "Leon", "titre": "Peluche Pop’nDance", "img": "peluche-leon"},
-    {"id": "bamboo", "nom": "Bamboo", "titre": "Peluche Pop’nDance", "img": "peluche-bamboo"},
-    {"id": "missbella", "nom": "Miss NovaBella", "titre": "Peluche Pop’nDance", "img": "peluche-missbella"},
+    {"id": "toby", "nom": "Toby", "titre": "Peluche Pop’nDance", "img": "peluche-toby-vraie"},
+    {"id": "bongo", "nom": "Bongo", "titre": "Peluche Pop’nDance", "img": "peluche-bongo-vraie"},
+    {"id": "leon", "nom": "Leon", "titre": "Peluche Pop’nDance", "img": "peluche-leon-vraie"},
+    {"id": "bamboo", "nom": "Bamboo", "titre": "Peluche Pop’nDance", "img": "peluche-bamboo-vraie"},
+    {"id": "missbella", "nom": "Miss NovaBella", "titre": "Peluche Pop’nDance", "img": "peluche-missbella-vraie"},
 ]
 PELUCHE_PRIX = 1999
 
@@ -147,7 +152,7 @@ PELUCHE_PRIX = 1999
 # (icône fine dorée, texte). « Fièrement québécois » n'y est plus : l'autocollant est juste en dessous.
 BANDEROLE = [
     ("camion", "Livraison partout au Canada"),
-    ("cadeau", "Gratuite dès 30 $ d’achat"),
+    ("cadeau", f"Gratuite dès {SEUIL} d’achat"),
     ("eclair", "Livraison rapide"),
     ("etoile", "Produits de qualité"),
     ("cadenas", "Paiements sécurisés"),
@@ -171,7 +176,7 @@ VIDEOS = {
         "jeu": "Miss Cucaracha", "produit": "miss-cucaracha",
         "titre": "Apprendre à jouer à Miss Cucaracha",
         "texte": [
-            "Découvrez les règles de Miss Cucaracha à travers cette série de vidéos. Apprenez à maîtriser les pouvoirs uniques des 10 animaux, affinez votre stratégie et découvrez comment atteindre les 1000 points pour devenir le plus malin de la table!",
+            "Découvrez les règles de Miss Cucaracha à travers cette série de vidéos. Apprenez à maîtriser les pouvoirs uniques des animaux, affinez votre stratégie et découvrez comment atteindre les 1000 points pour devenir le plus malin de la table!",
             "Miss Cucaracha vous propose maintenant deux versions officielles du jeu. Découvrez la Version 1.0, le classique qui a conquis les joueurs, ainsi que la Version 2.0, qui ajoute de nouvelles possibilités stratégiques et une expérience de jeu renouvelée. Choisissez votre version préférée ou essayez-les toutes les deux !",
         ],
         "sections": [
@@ -195,7 +200,7 @@ VIDEOS = {
     "videohowtoplay4": {
         "jeu": "Poulet BBQ", "produit": "poulet-bbq",
         "titre": "Apprendre à jouer à Poulet BBQ",
-        "texte": ["Apprenez à maîtriser la température à travers nos vidéos tutoriels. Découvrez quand répondre à la demande et quand flipper le poulet pour sauver votre peau ! Un guide rapide pour accumuler vos 5 jetons Super Chef et enflammer vos soirées:"],
+        "texte": ["Apprenez à maîtriser la température à travers nos vidéos tutoriels. Découvrez quand répondre à la demande et quand flipper le poulet pour sauver votre peau ! Un guide rapide pour accumuler vos 3 jetons Super Chef et enflammer vos soirées:"],
         "sections": [("", [("Français", "_yJz-YwgDBw"), ("Anglais", "MWBM-1k95HE"), ("Espagnol", "jJqNKhuvfNA")])],
     },
 }
@@ -207,11 +212,11 @@ FAQ = [
      ["La majorité de nos titres, incluant Dragons Deal et Miss Cucaracha, sont conçus pour être accessibles à tous. Les composants et les règles sont présentés en français et en anglais. C’est l’option idéale pour les groupes de joueurs bilingues ou pour pratiquer une langue tout en s’amusant !"]),
     ("Quel est le délai de livraison et quand ma commande sera-t-elle expédiée ?",
      ["Nous traitons et expédions les colis du lundi au vendredi. Une fois votre commande confirmée, elle est remise à Postes Canada dans un délai de 24 à 48 heures ouvrables.",
-      "<b>Délai de livraison :</b> Le temps de transport dépend ensuite des standards de Postes Canada (généralement 2 à 5 jours ouvrables pour le Québec).",
+      "<b>Délai de livraison :</b> Comptez 3 à 7 jours ouvrables au total, selon les standards de Postes Canada. Nous ne pouvons pas promettre une date.",
       "<b>Suivi :</b> Si votre envoi a un numéro de suivi, nous vous l’envoyons par courriel dès que votre colis est parti."]),
     ("Où livrez-vous ?",
      ["Nous livrons partout au Canada, avec Postes Canada."] +
-     ["<b>Frais de livraison :</b> 5,99 $ par commande, et la livraison est <b>gratuite dès 30 $ d’achat</b> (avant taxes). "
+     [f"<b>Frais de livraison :</b> 5,99 $ par commande, et la livraison est <b>gratuite dès {SEUIL} d’achat</b> (avant taxes). "
       "Les taxes (TPS et TVQ) sont ajoutées lors de la validation finale de votre panier."]),
     ("Puis-je annuler ma commande une fois qu’elle a été passée ?",
      ["Vous pouvez demander l’annulation de votre commande tant que celle-ci n’a pas encore été remise au transporteur (statut « En cours de traitement »). Une fois le colis expédié, l’annulation n’est plus possible et vous devrez suivre notre procédure de retour.",
@@ -268,9 +273,10 @@ LEGAL = {
     # Mise à jour du 04/12/2026 (site en code) : Stripe au lieu de WooCommerce/PayPal, plus de Google Analytics, aucun témoin.
     "politique-de-confidentialite": ("Politique De Confidentialité", [
         ("p", "Cette politique de confidentialité décrit la manière dont vos informations personnelles sont collectées, utilisées et partagées lorsque vous visitez ou effectuez un achat sur danygamecollection.com (le « Site »)."),
-        ("p", "<b>Dernière mise à jour :</b> 4 décembre 2026."),
+        ("p", "<b>Dernière mise à jour :</b> 22 décembre 2026."),
         ("h4", "1. Informations personnelles que nous recueillons"),
-        ("p", "<b>Aucun témoin (cookie) et aucun pixel publicitaire</b> ne sont utilisés sur le Site, ni aucun outil de mesure d’audience d’un tiers (comme Google Analytics)."),
+        # 22/12 : le pixel de Meta (« Dany Game »), seulement avec l'accord du bandeau « Témoins » (assets/pixel.js, api/_pub.js)
+        ("p", "<b>Témoins publicitaires de Meta (Facebook, Instagram) : seulement avec votre accord.</b> Si vous cliquez « Accepter » dans le bandeau « Témoins », le pixel de Meta se charge pour mesurer nos publicités : jeux regardés, ajouts au panier, début du paiement et achat (montant et produits achetés). Si vous avez accepté et que vous achetez, nous transmettons aussi cet achat à Meta depuis notre serveur, avec votre nom, votre courriel, votre téléphone et votre adresse sous forme hachée (illisible), pour relier l’achat à la publicité ; ces données sont traitées par Meta, hors Québec. Si vous refusez, ou tant que vous n’avez rien choisi, rien n’est chargé ni transmis à Meta. Vous pouvez changer d’avis en tout temps avec le lien « Témoins » en bas de page. Aucun autre outil de mesure d’un tiers (comme Google Analytics) n’est utilisé."),
         ("p", "Pour savoir quelles pages sont utiles, nous comptons les visites de façon anonyme avec notre propre outil : un numéro tiré au hasard est gardé dans votre navigateur (stockage local, pas un témoin), et nous recevons seulement la page vue, le type d’appareil (téléphone, tablette ou ordinateur), le site d’où vous venez, et les étapes du panier (ajout, paiement, achat). Nous ne recevons ni votre nom, ni votre courriel, ni votre adresse IP. Vous pouvez effacer ce numéro à tout moment en vidant les données du site dans votre navigateur."),
         ("p", "Lorsque vous visitez le Site, notre hébergeur enregistre des fichiers journaux techniques (adresse IP, type de navigateur, page demandée, horodatage) pour assurer la sécurité et le bon fonctionnement du Site. Ces journaux sont conservés pour une courte durée et ne servent pas à vous profiler."),
         ("p", "Votre panier est gardé uniquement dans votre navigateur (stockage local de votre appareil) : il ne nous est pas transmis avant que vous ne passiez au paiement."),
@@ -283,8 +289,11 @@ LEGAL = {
         ("p", "<b>Marketing et communications :</b> Nous ne vous envoyons des promotions ou des nouvelles sur nos jeux qu’avec votre consentement explicite. Vous pouvez retirer ce consentement à tout moment en cliquant sur le lien ‘Se désabonner’ présent en bas de chacun de nos envois, ou en nous contactant directement."),
         ("h4", "3. Partage de vos informations personnelles"),
         ("p", "Nous partageons vos informations seulement avec les fournisseurs qui nous aident à faire fonctionner la boutique, et seulement ce qui leur est nécessaire :"),
-        ("ul", ["<b>Stripe :</b> pour traiter vos paiements de manière sécurisée (carte, Apple Pay, Google Pay) et calculer les taxes.",
+        ("ul", ["<b>Stripe :</b> pour traiter vos paiements de manière sécurisée (carte, Apple Pay, Google Pay et les autres moyens offerts par Stripe) et calculer les taxes.",
                 "<b>Brevo :</b> pour vous envoyer vos reçus et nos réponses par courriel.",
+                # 22/12 (Lucas, QG 1750) : la liste des destinataires complète (Loi 25)
+                "<b>Google (Google Sheets) :</b> notre registre des commandes, pour préparer et suivre les envois (numéro de commande, produits, montants, nom, adresse, courriel, téléphone).",
+                "<b>Meta (Facebook, Instagram) :</b> seulement si vous avez accepté les témoins publicitaires : les étapes d’achat et, pour un achat, vos coordonnées sous forme hachée (voir la section 1).",
                 "<b>Postes Canada et notre service d’expédition :</b> pour livrer votre colis (nom, adresse, téléphone).",
                 "<b>Vercel :</b> l’hébergement du Site.",
                 "<b>YouTube :</b> les vidéos « Comment jouer » ne se chargent que lorsque vous cliquez dessus ; YouTube applique alors sa propre politique de confidentialité.",
@@ -319,4 +328,39 @@ LEGAL = {
         ("h4", "Comment effectuer un retour ?"),
         ("p", "Pour débuter une procédure de retour, veuillez nous contacter par courriel à <a href=\"mailto:danygamecollection@gmail.com\">danygamecollection@gmail.com</a> avec votre numéro de commande. Nous vous transmettrons alors l’adresse postale pour l’expédition."),
     ]),
+}
+
+
+# 22/12 (l'utilisateur, QG 1725 et 1729) : pages d'arrivée des PUBS, une par jeu, à /jouer/<slug>/ (noindex, hors menu).
+# Tout est VRAI et sourcé (Lucas, QG 1728) : contenu de la boîte mot pour mot du règlement. « joueurs » et « duree » :
+# ceux de la fiche du jeu (PRODUITS), lus sur les boîtes imprimées et confirmés par l'utilisateur le 22/12 (QG 1759).
+# « etapes » : comment on joue en 3 images, phrases tirées de la description du jeu ci-dessus.
+PUBS = {
+    "runner-100": {
+        "accroche": "Le duel de dés où chaque lancer compte : le premier à 100 points gagne.",
+        "etapes": [
+            ("jouer-runner-des", "Lance les dés", "Les dés bleus te propulsent vers l’avant. Les dés rouges te freinent."),
+            ("jouer-runner-defi", "Le dé vert, c’est le défi", "Il active les cartes Défi : bonus en solo ou duel direct contre un adversaire."),
+            ("jouer-runner-100", "Premier à 100 points", "Note tes points sur la feuille de pointage. Le premier à 100 gagne\u00a0!"),
+        ],
+        "boite": ["3 dés bleus", "3 dés rouges", "1 dé vert", "10 cartes Défi", "Fiches de pointage", "1 feuillet de règlement"],
+    },
+    "dragonsdeal": {
+        "accroche": "Bâtis ton empire, vole tes adversaires : le premier à 2\u00a0000\u00a0000\u00a0$ devient le Maître des Dragons du Deal.",
+        "etapes": [
+            ("jouer-dragons-demande", "Les dés de la demande", "Ils activent un des 8 secteurs : saisis la meilleure occasion au bon moment."),
+            ("jouer-dragons-acheter", "Achète des entreprises", "Réussis tes lancers de dés réguliers (chiffres pairs). Mode un coup ou deux coups : à toi de choisir."),
+            ("jouer-dragons-strategie", "Protège ton empire", "Tes adversaires tenteront de te voler. Le premier à 2\u00a0000\u00a0000\u00a0$ gagne\u00a0!"),
+        ],
+        "boite": ["3 dés de la demande", "2 dés réguliers", "1 jeton Stratégie", "1 mini planchette", "30 cartes Entreprise (8 catégories)", "1 feuillet de règlement"],
+    },
+    "miss-cucaracha": {
+        "accroche": "Le jeu d’ambiance plein d’humour : 9 animaux aux pouvoirs uniques, le plus malin atteint 1\u00a0000 points.",
+        "etapes": [
+            ("jouer-miss-animaux", "9 animaux, 9 pouvoirs", "Chaque personnage a une force spéciale et une valeur stratégique différente."),
+            ("jouer-miss-pouvoir", "Ruse et audace", "Décisions audacieuses et retournements surprenants, pour petits et grands."),
+            ("jouer-miss-1000", "Premier à 1\u00a0000 points", "Note tes points sur la feuille de pointage. Le plus malin gagne\u00a0!"),
+        ],
+        "boite": ["25 cartes animales", "Feuilles de pointage", "1 feuillet de règlement"],
+    },
 }

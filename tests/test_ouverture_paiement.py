@@ -48,7 +48,7 @@ var document = { getElementById: function () { return etape === 2 ? zone : null;
 var etape = 1, checkout = null, infos = null, LANG = "fr", LIV = { prix: 599, gratuit_des: 3000 }, art = { a: 1 };
 var TX = { recap: function () { return ""; }, off: "BIENTOT", err: "pas pu s'ouvrir", encore: "Réessayer" };
 function rendre() {} function argent() { return ""; } function nb() { return 1; } function sous() { return 1999; } function livr() { return 599; }
-function pub() {} function prixDe() { return 1999; } function esc(s) { return s; } function fini() {}
+function pub() {} function prixDe() { return 1999; } function sousTotal() { return 1999; } function esc(s) { return s; } function fini() {}
 function propre() { return { art: art }; }
 function lireInfos() { if (!infos) infos = fetch("/api/paiement").then(function (r) { return r.json(); }).catch(function () { infos = null; return {}; }); return infos; }
 function revenir() { etape = 1; demonter(); tic(); }
