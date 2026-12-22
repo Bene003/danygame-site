@@ -696,3 +696,9 @@ html.noel .jeux .grille > .carte { order: var(--age, 0); }
 @media (max-height: 740px) { .pn .pel5 .pel5-s { display: none; } .pn .pel5 { padding-top: 10px; } }   /* petits écrans : la rangée remonte */
 @media (min-width: 700px) { .pel5 { padding: 18px 18px 14px; } .pel5-l { gap: 12px; } .pel5-c b { font-size: 13px; } }
 @media (max-width: 340px) { .pel5 { padding: 12px 8px 10px; } .pel5-l { gap: 4px; } .pel5-c b { font-size: 10px; } .pel5-c .px { font-size: 11px; } .pel5-plus { width: 30px; height: 30px; font-size: 20px; } }
+/* 22/12 : dans le panier, une rangée plus compacte, pour qu'elle reste entière à l'écran avec 2 articles (capture de Sam). */
+.pn .pel5 { padding: 10px 10px 10px; }
+.pn .pel5 .pel5-t { font-size: 16px; }
+.pn .pel5 .pel5-s { margin-bottom: 8px; font-size: 12px; line-height: 1.35; }
+.pn .pel5-c .ph { max-width: 56px; }
+.pn .pel5-plus { width: 32px; height: 32px; font-size: 20px; }
