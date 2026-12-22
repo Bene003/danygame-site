@@ -464,7 +464,7 @@ def jouer(p):
 <section class="lp-confiance"><div class="w"><ul>
   <li><b>Livraison partout au Canada</b>{E(argent(C.LIVRAISON['prix']))}, gratuite dès {gratuit} d’achat</li>
   <li><b>Expédié du Québec</b>Un jeu de Ready Go! Game, conçu au Québec</li>
-  <li><b>Annulation possible avant l’expédition</b>Écris-nous à {MAIL}</li>
+  <li><b>Annulation possible avant l’expédition</b>Écris-nous par la <a href="/contact/">page Contact</a></li>
   <li><b>Paiement par Stripe</b>Apple Pay, Visa, Mastercard, American Express</li>
 </ul></div></section>
 </div>
