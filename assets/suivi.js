@@ -32,6 +32,14 @@
     if (q.ttclid) src.tt = 1;
     if (q.gclid) src.g = 1;
     try { var r = document.referrer ? new URL(document.referrer).hostname : ""; if (r && !/danygamecollection\.com$/.test(r)) src.ref = r.slice(0, 60); } catch (_) {}
+    // 22/12 (QG 1729, campagne des jeux) : la DERNIÈRE PUB cliquée reste 7 jours dans ce navigateur (comme la fenêtre
+    // de clic de Meta). Un retour sans utm, dans ces 7 jours, est rattaché à cette pub, marqué « retour ».
+    var UTM = ["utm_source", "utm_medium", "utm_campaign", "utm_content"];
+    if (src.utm_content || src.utm_campaign) ecrireL("dg-pub", JSON.stringify({ u: src, t: Date.now() }));
+    else {
+      var pub = null; try { pub = JSON.parse(lireL("dg-pub") || "null"); } catch (_) {}
+      if (pub && pub.u && Date.now() - pub.t < 7 * 864e5) { UTM.forEach(function (k) { if (pub.u[k]) src[k] = pub.u[k]; }); src.retour = 1; }
+    }
     ecrireS("dg-src", JSON.stringify(src));
   }
   if (q.test === "1") ecrireS("dg-test", "1");
@@ -62,6 +70,10 @@
     } catch (_) {}
   }
   window.dgSuivi = function (e, x) { envoyer(String(e), x); };
+  // 22/12 : la provenance de la pub, jointe à la commande Stripe (metadata) pour rattacher l'achat à sa pub
+  window.dgProvenance = function () {
+    var o = {}; ["utm_source", "utm_campaign", "utm_content"].forEach(function (k) { if (src[k]) o[k] = src[k]; }); return o;
+  };
   envoyer("vue");
   var m = location.pathname.match(/^\/produit\/([a-z0-9-]+)\/?$/);
   if (m) envoyer("produit", { id: m[1] });

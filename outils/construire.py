@@ -123,7 +123,7 @@ def page(chemin, titre, desc, corps, actif=None, jsonld=None, extra_tete="", scr
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
     robots = "" if index else '<meta name="robots" content="noindex">'
     # 07/12 : le panneau panier (assets/panneau.js) sur TOUTES les pages, comme Pop’nDance
-    js = "".join(f'<script src="/assets/{s}?v={VERSION}" defer></script>' for s in ("suivi.js", "site.js", "catalogue.js", "reco.js", "lots-jeux.js", "panneau.js") + tuple(scripts))
+    js = "".join(f'<script src="/assets/{s}?v={VERSION}" defer></script>' for s in ("suivi.js", "site.js", "catalogue.js", "reco.js", "lots-jeux.js", "panneau.js", "pixel.js") + tuple(scripts))
     t = titre + (" – Dany Game Collection" if titre != "Dany Game Collection" else "")
     return f"""<!doctype html>
 <html lang="fr-CA">
@@ -369,6 +369,7 @@ def produit(p):
         achat = f"""<form class="achat-f" data-produit="{p['slug']}">
   {lots_fiche(p)}
   <button class="btn" type="submit">Ajouter au panier</button>
+  <button class="btn sombre acheter-vite" type="button" data-acheter>Acheter maintenant</button>
 </form><p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a></p>""" + pel5_fiche() + peluches_fiche()
     else:
         achat = f"""<p class="rupture-f" role="status"><b>{E(rupture(p))}</b></p>

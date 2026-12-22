@@ -702,3 +702,4 @@ html.noel .jeux .grille > .carte { order: var(--age, 0); }
 .pn .pel5 .pel5-s { margin-bottom: 8px; font-size: 12px; line-height: 1.35; }
 .pn .pel5-c .ph { max-width: 56px; }
 .pn .pel5-plus { width: 32px; height: 32px; font-size: 20px; }
+.achat-f .acheter-vite { margin-top: 10px; }   /* 22/12 : « Acheter maintenant » (style à revoir par Edith) */

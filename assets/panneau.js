@@ -231,7 +231,7 @@
     limite(lireInfos()).catch(function (e) { infos = null; throw e; }).then(function (c) {
       if (c.ouvert === undefined) throw "reseau";
       if (!c.ouvert || !c.cle) throw "fermee";
-      return stripeJs().then(function () { return secretDe({ articles: articles }, actuel); }).then(function (s) {
+      return stripeJs().then(function () { return secretDe({ articles: articles, pub: window.dgProvenance ? window.dgProvenance() : {} }, actuel); }).then(function (s) {
         secret = s;
         return formulaire(c.cle, { fetchClientSecret: function () { return Promise.resolve(s); },
           onComplete: function () { fini(secret); } }, actuel);      // payé : merci dans le panneau, sans changer de page
@@ -262,7 +262,7 @@
     fetch("/api/paiement?session_id=" + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (d) {
       var deja = null; try { deja = localStorage.getItem("dg-achat-" + id.slice(-12)); } catch (e) {}
       if (d.statut === "complete" && !deja && window.dgSuivi) {          // une seule fois par commande
-        window.dgSuivi("achat", { nb: d.nb || 0, montant: d.valeur || 0 });
+        window.dgSuivi("achat", { nb: d.nb || 0, montant: d.valeur || 0, cmd: id.slice(-12) });
         try { localStorage.setItem("dg-achat-" + id.slice(-12), "1"); } catch (e) {}
       }
       var p = corps.querySelector("[data-merci]");
@@ -278,7 +278,7 @@
   addEventListener("storage", function (e) { if (e.key === "dg_panier" && pn.classList.contains("ouvert") && etape === 1) rendre(); });
   // /panier/ (adresse de secours, liens des courriels) et …#panier : le panneau s'ouvre tout seul
   if (/^\/panier\/?$/.test(location.pathname) || location.hash === "#panier") ouvrir(1);
-  window.DGPanneau = { ouvrir: ouvrir, fermer: fermer, ajouter: ajouter, rendre: rendre,
+  window.DGPanneau = { ouvrir: ouvrir, fermer: fermer, ajouter: ajouter, rendre: rendre, payer: payer,   // 22/12 : « Acheter maintenant »
                       etape: function () { return etape; } };   // 08/12 : le panier commun attend la fin du paiement
   lireInfos();
   if (window.DGReco && window.DGReco.animer) window.DGReco.animer();   // 08/12 : les photos changent comme sur la fiche

@@ -92,7 +92,7 @@ PRODUITS = [
         "slug": "poulet-bbq", "poids_g": 150, "dimensions_cm": (31, 25, 1.9), "comment_jouer": {"fr": "_yJz-YwgDBw", "en": "MWBM-1k95HE", "es": "jJqNKhuvfNA"}, "video": None, "couleur": ("#f08a1c", "#fdebd4", "#b8471a"), "nom": "Poulet BBQ", "court": "Poulet BBQ", "prix": 2495, "stock": False, "retour": "en janvier", "age": "7 à 99 ans",
         "img": "poulet-2026-logo-qc", "galerie": ["poulet-2026-logo-qc", "poulet-couche", "poulet-back"],
         "accroche": "Un jeu haletant où mémoire, timing et audace sont indispensables pour relever les défis, flipper le poulet au bon moment et accumuler cinq jetons pour devenir Maître du Grill.",
-        "intro": "Dans <b>Poulet BBQ</b>, survivez à la chaleur du grill en répondant aux demandes de température avec mémoire et précision. Si vous ne pouvez plus suivre le rythme, flippez le poulet avec agilité pour rester en jeu ! Accumulez 5 jetons Super Chef pour devenir le Maître du Grill dans ce jeu familial rapide et plein de rebondissements.",
+        "intro": "Dans <b>Poulet BBQ</b>, survivez à la chaleur du grill en répondant aux demandes de température avec mémoire et précision. Si vous ne pouvez plus suivre le rythme, flippez le poulet avec agilité pour rester en jeu ! Accumulez 3 jetons Super Chef pour devenir le Maître du Grill dans ce jeu familial rapide et plein de rebondissements.",
         "logo_jeu": "pbb-logo",
         "description": [
             ("p", "Dans Poulet BBQ, la tension monte à chaque tour !"),
@@ -103,7 +103,7 @@ PRODUITS = [
             ("img", "poulet-couche"),
             ("p", "Votre habilité à flipper le poulet déterminera si tu reste en jeu."),
             ("p", "Stratégie, mémoire, timing et un brin d’audace sont essentiels pour survivre autour du grill."),
-            ("p", "Le premier joueur à accumuler 5 jetons Super Chef est déclaré Maître du Grill !"),
+            ("p", "Le premier joueur à accumuler 3 jetons Super Chef est déclaré Maître du Grill !"),
             ("p", "Un jeu familial rapide et amusant qui met le feu à la table."),
         ],
         "contenu_img": "poulet",
@@ -195,7 +195,7 @@ VIDEOS = {
     "videohowtoplay4": {
         "jeu": "Poulet BBQ", "produit": "poulet-bbq",
         "titre": "Apprendre à jouer à Poulet BBQ",
-        "texte": ["Apprenez à maîtriser la température à travers nos vidéos tutoriels. Découvrez quand répondre à la demande et quand flipper le poulet pour sauver votre peau ! Un guide rapide pour accumuler vos 5 jetons Super Chef et enflammer vos soirées:"],
+        "texte": ["Apprenez à maîtriser la température à travers nos vidéos tutoriels. Découvrez quand répondre à la demande et quand flipper le poulet pour sauver votre peau ! Un guide rapide pour accumuler vos 3 jetons Super Chef et enflammer vos soirées:"],
         "sections": [("", [("Français", "_yJz-YwgDBw"), ("Anglais", "MWBM-1k95HE"), ("Espagnol", "jJqNKhuvfNA")])],
     },
 }

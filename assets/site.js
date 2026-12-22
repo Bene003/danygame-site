@@ -119,8 +119,15 @@
         limiter();
       });
     });
-    f.addEventListener("submit", function (e) {
-      e.preventDefault();
+    // 22/12 (Superviseur, QG 1729 : campagne des jeux) : « Acheter maintenant » = le même ajout, puis le panneau s'ouvre
+    // directement à l'étape Paiement (Apple Pay en haut) : 1 toucher au lieu de 3. Rien n'est coché d'avance.
+    var vite = f.querySelector("[data-acheter]");
+    if (vite) vite.addEventListener("click", function () {
+      ajouterLot();
+      if (window.DGPanneau && window.DGPanneau.payer) { window.DGPanneau.ouvrir(1); window.DGPanneau.payer(); }
+      else location.href = "/panier/";
+    });
+    function ajouterLot() {
       var p = lire(), id = f.dataset.produit, L = window.DGLotsJeux;
       var ajouts = L ? L.panierDuLot(id, lot, choisis()) : {};
       if (!L) ajouts[id] = 1;
@@ -128,6 +135,11 @@
       Object.keys(ajouts).forEach(function (k) { p[k] = Math.min(10, (parseInt(p[k], 10) || 0) + ajouts[k]); ajout += ajouts[k]; });
       garder(p);
       if (window.dgSuivi) window.dgSuivi("panier", { id: id, nb: ajout });
+      return ajout;
+    }
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var ajout = ajouterLot();
       var msg = f.nextElementSibling;
       if (msg && msg.classList.contains("ajoute")) { msg.hidden = false; msg.firstChild.textContent = (ajout > 1 ? ajout + " jeux ajoutés au panier" : "Ajouté au panier") + " · "; }
       // 08/12 (l'utilisateur) : le panier ne s'ouvre PLUS tout seul (le client clique sur l'icône du panier). Signe
