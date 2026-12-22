@@ -118,7 +118,22 @@ def pied():
 </footer>"""
 
 
-def page(chemin, titre, desc, corps, actif=None, jsonld=None, extra_tete="", scripts=(), index=True):
+def entete_court():
+    """22/12 (pages des pubs) : le logo et le panier seulement, pas de menu qui fait sortir de la page."""
+    return f"""<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete tete-courte"><div class="w">
+  <a class="logo" href="/" aria-label="Dany Game Collection, accueil"><img src="/img/logo-164.webp" alt="Dany Game Collection" width="164" height="163"></a>
+  <a class="sac" href="/panier/" aria-label="Panier">{SAC}<em data-panier-nb></em></a>
+</div></header>"""
+
+
+def pied_court():
+    pol = " · ".join(f'<a href="{h}">{E(n)}</a>' for h, n in [("/politique-de-retour/", "Politique de retour"), ("/politique-de-confidentialite/", "Confidentialité"), ("/faq/", "FAQ"), ("/contact/", "Contact")])
+    return f"""<footer class="pied pied-court"><div class="w"><p class="fier">Ready Go! Game · Fièrement Québécois!</p><p class="pol">{pol}</p>
+  <p class="copy">© 2026 • Ready Go Game • Tous les droits réservés</p></div></footer>"""
+
+
+def page(chemin, titre, desc, corps, actif=None, jsonld=None, extra_tete="", scripts=(), index=True, court=False):
     canon = C.SITE + chemin
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
     robots = "" if index else '<meta name="robots" content="noindex">'
@@ -144,11 +159,11 @@ def page(chemin, titre, desc, corps, actif=None, jsonld=None, extra_tete="", scr
 {extra_tete}{ld}
 </head>
 <body>
-{entete(actif or chemin)}
+{entete_court() if court else entete(actif or chemin)}
 <main id="contenu">
 {corps}
 </main>
-{pied()}
+{pied_court() if court else pied()}
 {js}
 </body>
 </html>
@@ -406,6 +421,58 @@ def produit(p):
     ecrire(f"produit/{p['slug']}/index.html", page(f"/produit/{p['slug']}/", p["nom"], p["accroche"], corps, actif="/shop/", jsonld=ld))
 
 
+def jouer(p):
+    """22/12 (l'utilisateur, QG 1725 ; propositions d'Edith 1726, feu vert 1729) : la PAGE D'ARRIVÉE DES PUBS d'un jeu,
+    /jouer/<slug>/, au format téléphone. Tout l'achat dans le 1er écran (boîte, prix, lots, âge, bouton), une barre
+    d'achat collée en bas quand le bouton sort de l'écran (assets/jouer.js), comment on joue en 3 images, la vidéo,
+    la boîte, la livraison. noindex, hors du menu et du plan du site, en-tête sans menu. Aucun avis, compteur ni rareté."""
+    x = C.PUBS[p["slug"]]
+    joueurs = x["joueurs"] if "joueurs" in x else p.get("joueurs")   # None : en attente de l'utilisateur (QG 1730)
+    pastilles = [f"De {p['age']}"] + ([joueurs] if joueurs else []) + ([x["duree"]] if x.get("duree") else [])
+    pas = "".join(f"<li>{E(t)}</li>" for t in pastilles)
+    etapes = "".join(f'<li><span class="lp-im">{img(n, "", "(max-width: 700px) 30vw, 220px")}</span><b><i>{i + 1}</i>{E(t)}</b><p>{E(d)}</p></li>'
+                     for i, (n, t, d) in enumerate(x["etapes"]))
+    boite = "".join(f"<li>{E(t)}</li>" for t in x["boite"])
+    gratuit = argent(C.LIVRAISON["gratuit_des"]).replace(",00", "")
+    corps = f"""<div class="lp" {teinte(p)}>
+<section class="lp-heros"><div class="w">
+  <div class="lp-boite">{img(p['img'], p['nom'], "(max-width: 700px) 46vw, 360px", charge="eager")}</div>
+  <div class="lp-tete">
+    <h1>{E(p['nom'])}</h1>
+    <p class="lp-accroche">{E(x['accroche'])}</p>
+    <ul class="lp-pastilles">{pas}</ul>
+    <p class="px grand" data-px-grand>{argent(p['prix'])}</p>
+  </div>
+  <div class="lp-achat">
+    <form class="achat-f" id="lp-achat" data-produit="{p['slug']}">
+  {lots_fiche(p)}
+  <button class="btn" type="submit">Ajouter au panier</button>
+</form><p class="ajoute" role="status" hidden>Ajouté au panier · <button type="button" class="lien" data-ouvrir-panier>Voir le panier et payer →</button></p>
+    <p class="lp-livr">🚚 Lot de 2 = livraison gratuite (dès {gratuit} d’achat) · Expédié du Québec</p>
+  </div>
+</div></section>
+{pel5_fiche()}
+<section class="lp-jeu"><div class="w">
+  <h2>Comment on joue</h2>
+  <ol class="lp-etapes">{etapes}</ol>
+  {bloc_comment_jouer(p)}
+</div></section>
+<section class="lp-dedans"><div class="w">
+  <h2>Dans la boîte</h2>
+  <div class="lp-dedans-g"><figure>{img(p['contenu_img'], 'Contenu de la boîte de ' + p['nom'], "(max-width: 700px) 92vw, 480px")}</figure><ul>{boite}</ul></div>
+</div></section>
+<section class="lp-confiance"><div class="w"><ul>
+  <li><b>Livraison partout au Canada</b>{E(argent(C.LIVRAISON['prix']))}, gratuite dès {gratuit} d’achat</li>
+  <li><b>Expédié du Québec</b>Un jeu de Ready Go! Game, conçu au Québec</li>
+  <li><b>Annulation possible avant l’expédition</b>Écris-nous à {MAIL}</li>
+  <li><b>Paiement par Stripe</b>Apple Pay, Visa, Mastercard, American Express</li>
+</ul></div></section>
+</div>
+<div class="lp-bas" hidden><div class="w"><span><b>{E(p['nom'])}</b><span class="px" data-px-bas>{argent(p['prix'])}</span></span>
+  <button class="btn" type="submit" form="lp-achat">Ajouter au panier</button></div></div>"""
+    ecrire(f"jouer/{p['slug']}/index.html", page(f"/jouer/{p['slug']}/", p["nom"], p["accroche"], corps, index=False, court=True, scripts=("jouer.js",)))
+
+
 def videos(cle, v):
     secs = []
     for titre, liste in v["sections"]:
@@ -562,6 +629,6 @@ def plan_du_site():
 
 
 if __name__ == "__main__":
-    accueil(); boutique(); [produit(p) for p in C.PRODUITS]; [videos(k, v) for k, v in C.VIDEOS.items()]
+    accueil(); boutique(); [produit(p) for p in C.PRODUITS]; [jouer(p) for p in C.PRODUITS if p['slug'] in C.PUBS and p['stock']]; [videos(k, v) for k, v in C.VIDEOS.items()]
     faq(); contact(); magasins(); legal(); panier_et_merci(); suivi_commande(); avis(); erreur404(); catalogue_js(); plan_du_site()
     print("ok")
