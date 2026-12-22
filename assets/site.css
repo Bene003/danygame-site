@@ -825,3 +825,28 @@ body.lp-bas-on .temoins { bottom: calc(82px + env(safe-area-inset-bottom)); }
 .lcn-v figcaption { position: absolute; left: 10px; top: 10px; padding: 3px 9px; border-radius: 999px; background: rgba(18,17,16,.7);
   font-size: 11.5px; font-weight: 700; color: var(--creme); }
 @media (min-width: 860px) { .lcn { padding: 52px 0; } .lcn-w { grid-template-columns: 0.8fr 1.2fr; } }
+
+/* 22/12 (Edith, QG 1775) : éléments de confiance, comme popndance, aux couleurs danygame.
+   Logos de paiement dessinés en CSS (Apple Pay, Visa, Mastercard, American Express seulement). */
+.paie { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 12px 0 4px; }
+.paie span { display: inline-flex; align-items: center; justify-content: center; height: 26px; min-width: 44px; padding: 0 8px; border: 1px solid #d9d2c3;
+  border-radius: 6px; font: 800 11px/1 "Sen", sans-serif; background: #fff; color: #1a1f2b; }
+.paie .ap { background: #000; color: #fff; border-color: #000; }
+.paie .visa { color: #1a1f71; font-style: italic; font-size: 12.5px; }
+.paie .mc i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: #eb001b; }
+.paie .mc i + i { background: #f79e1b; margin-left: -6px; mix-blend-mode: multiply; }
+.paie .amex { background: #2e77bc; color: #fff; border-color: #2e77bc; }
+.conf-l { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; font-weight: 700; color: var(--encre2, #5a4a33); text-align: center; text-wrap: balance; }
+.conf-l span { white-space: nowrap; }
+.conf-l span:not(:last-child)::after { content: " ·"; margin-right: 5px; opacity: .6; }   /* le point reste en fin de ligne */
+.pn-pied .paie { margin-top: 10px; }
+.pn-pied .conf-l { color: var(--doux, #b9ad97); font-size: 11.5px; }
+.lp .paie { justify-content: flex-start; } .lp .conf-l { text-align: left; }
+@media (max-width: 699px) { .lp .paie { justify-content: center; } .lp .conf-l { text-align: center; } }
+.pied-conf { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 22px; padding-top: 14px; padding-bottom: 18px;
+  border-bottom: 1px solid color-mix(in srgb, var(--or) 30%, transparent); }
+.pied-conf .paie { margin: 0; }
+.pied-conf ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; font-weight: 700; color: var(--creme); }
+.pied-conf a { color: var(--or2); }
+.merci-conf { font-weight: 700; }
+.paie .gp { background: #fff; color: #3c4043; font-weight: 700; }   /* Google Pay : prêt, affiché seulement si Sam confirme qu'il est vraiment activé (QG 1777) */

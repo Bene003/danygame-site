@@ -103,6 +103,13 @@ def entete(actif):
 <div class="fil-or" data-noel aria-hidden="true"><span>✦</span><span>✦</span><span>✦</span></div>"""
 
 
+# 22/12 (l'utilisateur, QG 1775) : éléments de confiance repris de popndance. Logos dessinés en CSS : seulement les moyens
+# vraiment acceptés (jamais Google Pay). Une seule formule pour l'annulation.
+PAIE = ('<p class="paie" aria-label="Moyens de paiement acceptés"><span class="ap">Apple Pay</span><span class="visa">VISA</span>'
+        '<span class="mc" title="Mastercard"><i></i><i></i></span><span class="amex">AMEX</span></p>')
+CONF_LIGNE = '<p class="conf-l"><span>🔒 Paiement sécurisé</span> <span>Expédié du Québec</span> <span>3 à 7 jours ouvrables</span> <span>Annulation possible avant l’expédition</span></p>'
+
+
 def pied():
     soc = "".join(f'<a href="{u}" rel="noopener" target="_blank">{n}</a>' for n, u in C.SOCIAUX)
     menu = "".join(f'<li><a href="{h}">{E(n)}</a></li>' for h, n in [("/", "Accueil"), ("/shop/", "Boutique"), ("/videohowtoplay1/", "Comment jouer"), ("/contact/", "Contact"), ("/ou-trouver-nos-jeux/", "Où trouver nos jeux")])
@@ -110,6 +117,9 @@ def pied():
     pol += '<li><a href="/politique-de-confidentialite/" data-temoins>Témoins</a></li>'   # 22/12 : changer son choix (assets/pixel.js)
     return f"""<footer class="pied">
   <div class="w quebec"><p class="rg">Ready Go! Game</p><p class="fier">Fièrement Québécois!</p></div>
+  <div class="w pied-conf">{PAIE}<ul>
+    <li>🔒 Paiement sécurisé par Stripe</li><li>⚜️ Expédié du Québec</li><li>🚚 Expédition par Postes Canada</li>
+    <li><a href="/politique-de-retour/">↩️ Annulation possible avant l’expédition</a></li></ul></div>
   <div class="w cols">
     <div><h2>Menu</h2><ul>{menu}</ul></div>
     <div><h2>Informations de contact</h2><p>{MAIL}</p><p class="soc">{soc}</p></div>
@@ -394,7 +404,7 @@ def produit(p):
   {lots_fiche(p)}
   <button class="btn" type="submit">Ajouter au panier</button>
   <button class="btn sombre acheter-vite" type="button" data-acheter>Acheter maintenant</button>
-</form><p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a></p>"""   # 22/12 (l'utilisateur, QG 1772) : les peluches seulement DANS LE PANIER
+</form>{PAIE}{CONF_LIGNE}<p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a></p>"""   # 22/12 (l'utilisateur, QG 1772) : les peluches seulement DANS LE PANIER
     else:
         achat = f"""<p class="rupture-f" role="status"><b>{E(rupture(p))}</b></p>
 <div class="achat-f grise"><button class="btn" type="button" disabled aria-disabled="true">Ajouter au panier</button></div>"""
@@ -462,6 +472,7 @@ def jouer(p):
   <button class="btn sombre acheter-vite" type="button" data-acheter>Acheter maintenant</button>
 </form><p class="ajoute" role="status" hidden>Ajouté au panier · <button type="button" class="lien" data-ouvrir-panier>Voir le panier et payer →</button></p>
     <p class="lp-livr">🚚 Lot de 2 = livraison gratuite (dès {gratuit} d’achat) · Expédié du Québec</p>
+    {PAIE}{CONF_LIGNE}
   </div>
 </div></section>
 <section class="lp-jeu"><div class="w">
@@ -557,6 +568,7 @@ def panier_et_merci():
     ecrire("panier/index.html", page("/panier/", "Panier", "Votre panier Dany Game Collection.", corps, index=False))
     corps = f"""<section class="w etroit titre-page merci"><h1>Merci pour votre commande!</h1>
 <p data-merci>Votre paiement est confirmé. Vous recevrez votre reçu par courriel dans quelques minutes.</p>
+<p class="merci-conf">Votre colis part du Québec avec Postes Canada : comptez 3 à 7 jours ouvrables. Vous pouvez annuler avant l’expédition.</p>
 <p>Une question? Écrivez-nous à {MAIL}.</p>
 <p><a class="btn" href="/shop/">Retour à la boutique</a></p></section>"""
     ecrire("merci/index.html", page("/merci/", "Merci", "Merci pour votre commande.", corps, index=False, scripts=("merci.js",)))

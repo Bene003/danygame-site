@@ -102,6 +102,7 @@
     pied.innerHTML = '<div class="pn-tot"><span>Sous-total</span><span>' + argent(total) + "</span><span>Livraison</span><span>" + (port ? argent(port) : "Gratuite") +
       '</span><span class="g">Total</span><span class="g">' + argent(total + port) + '</span><span class="note">Taxes (TPS et TVQ) calculées à l’étape suivante.</span></div>' +
       '<button type="button" class="pn-go"' + (bientot ? " disabled" : "") + ">" + (bientot ? "Paiement en ligne bientôt disponible" : "Continuer vers le paiement →") + "</button>" +
+      (bientot ? "" : CONF) +
       (bientot ? '<p class="pn-preco">La boutique en ligne ouvre très bientôt. En attendant, nos jeux sont en vente dans nos points de vente.</p>' : "");
   }
 
@@ -215,6 +216,10 @@
     }
     return essai(0);
   }
+  // 22/12 (QG 1775) : sous le bouton de paiement, comme sur popndance : les logos des moyens acceptés, puis la ligne de confiance.
+  var CONF = '<p class="paie" aria-label="Moyens de paiement acceptés"><span class="ap">Apple Pay</span><span class="visa">VISA</span>' +
+    '<span class="mc" title="Mastercard"><i></i><i></i></span><span class="amex">AMEX</span></p>' +
+    '<p class="conf-l"><span>🔒 Paiement sécurisé</span> <span>Expédié du Québec</span> <span>3 à 7 jours ouvrables</span> <span>Annulation possible avant l’expédition</span></p>';
   function payer() {
     if (enOuverture) return;                                        // déjà en train de s'ouvrir (deux touches rapides)
     demonter(); enOuverture = true;
