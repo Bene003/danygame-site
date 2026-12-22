@@ -50,19 +50,15 @@ class Places(unittest.TestCase):
         self.assertIn("Ajoute une peluche Pop’nDance", p)
         self.assertIn("if (b.dataset.recoAjout) return ajouter(b.dataset.recoAjout, false);", p)   # le « + » ajoute
 
-    def test_fiche(self):
-        h = lire("produit/runner-100/index.html")
-        self.assertIn("<h2>Avec une peluche Pop’nDance ?</h2>", h)
-        self.assertLess(h.index('<p class="ajoute"'), h.index('<section class="pel5"'))
-        bloc = h[h.index('<section class="pel5"'):h.index("</section>", h.index('<section class="pel5"'))]
-        self.assertEqual(bloc.count('class="pel5-plus"'), 5)
-        self.assertNotIn("pris", bloc)                                    # rien de pris d'avance
-        s = lire("assets/site.js")
-        self.assertIn('var b = e.target.closest && e.target.closest(".pel5-plus");', s)
-        self.assertIn("b.textContent = pris ? \"✓\" : \"+\";", s)
-        for f in ("produit/dragonsdeal/index.html", "produit/miss-cucaracha/index.html"):
-            self.assertIn('<section class="pel5"', lire(f))
-        self.assertNotIn('<section class="pel5"', lire("produit/poulet-bbq/index.html"))   # jeu en rupture : pas de bouton d'achat
+    def test_seulement_dans_le_panier(self):
+        # 22/12 (l'utilisateur, QG 1772) : plus rien sur les fiches ni sur /jouer/ ; la rangée du panier reste
+        import pathlib
+        racine = pathlib.Path(__file__).resolve().parent.parent
+        for d in ("produit", "jouer"):
+            for f in (racine / d).glob("*/index.html"):
+                h = f.read_text(encoding="utf-8")
+                for x in ('<section class="pel5"', "Avec une peluche Pop’nDance ?", '<section class="fp"', "Complétez votre commande"):
+                    self.assertNotIn(x, h, f)
 
     def test_style_edith(self):
         c = lire("assets/site.css")

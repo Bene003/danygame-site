@@ -394,7 +394,7 @@ def produit(p):
   {lots_fiche(p)}
   <button class="btn" type="submit">Ajouter au panier</button>
   <button class="btn sombre acheter-vite" type="button" data-acheter>Acheter maintenant</button>
-</form><p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a></p>""" + pel5_fiche() + peluches_fiche()
+</form><p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a></p>"""   # 22/12 (l'utilisateur, QG 1772) : les peluches seulement DANS LE PANIER
     else:
         achat = f"""<p class="rupture-f" role="status"><b>{E(rupture(p))}</b></p>
 <div class="achat-f grise"><button class="btn" type="button" disabled aria-disabled="true">Ajouter au panier</button></div>"""
@@ -464,7 +464,6 @@ def jouer(p):
     <p class="lp-livr">🚚 Lot de 2 = livraison gratuite (dès {gratuit} d’achat) · Expédié du Québec</p>
   </div>
 </div></section>
-{pel5_fiche()}
 <section class="lp-jeu"><div class="w">
   <h2>Comment on joue</h2>
   <ol class="lp-etapes">{etapes}</ol>

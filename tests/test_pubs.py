@@ -206,7 +206,7 @@ class VraiesPhotos(unittest.TestCase):                                   # 22/12
             self.assertIn('"image": "/img/peluche-%s-vraie-600.webp"' % i, c)
             self.assertIn('"rond": "/img/peluche-%s-rond-216.webp"' % i, c)
             self.assertIn('"photo": "/img/peluche-%s-enfant-480.webp"' % i, c)          # les photos avec enfant restent
-        self.assertEqual(lire("jouer/runner-100/index.html").count("-rond-216.webp"), 5)
+        self.assertEqual(lire("jouer/runner-100/index.html").count("-rond-216.webp"), 0)      # 22/12 (QG 1772) : panier seulement
         self.assertIn("esc(cat[k].rond || cat[k].image)", lire("assets/reco.js"))
 
 

@@ -153,7 +153,7 @@ class TestRangee(unittest.TestCase):
         self.assertIn(".rang-h > * { flex: 0 0 var(--carte, 150px); scroll-snap-align: start; }", c)   # même taille
         self.assertIn(".rang-h > * { flex-basis: 42%; }", c)                 # téléphone : un bout de la carte suivante
         # 22/12 (QG 1710) : dans le panier, la rangée des 5 peluches (tests/test_pel5.py) ; la rangée horizontale reste sur la fiche
-        self.assertIn('<div class="fp-g rang-h"></div>', lire("produit/dragonsdeal/index.html"))   # remplie dans le navigateur
+        self.assertNotIn('<div class="fp-g rang-h"></div>', lire("produit/dragonsdeal/index.html"))   # 22/12 : panier seulement
         self.assertIn('closest("[data-rang]")', lire("assets/site.js"))     # flèches ‹ › sur ordinateur
 
 
@@ -163,8 +163,7 @@ class TestFiche(unittest.TestCase):
     def test_bloc_sous_ajouter_au_panier(self):
         for slug in ("dragonsdeal", "runner-100", "miss-cucaracha"):          # 08/12 : poulet-bbq en rupture (test_rupture)
             h = lire(f"produit/{slug}/index.html")
-            self.assertLess(h.index("Ajouter au panier"), h.index('<section class="fp" hidden'), slug)   # caché avant l'ajout du jeu
-            self.assertIn("Complétez votre commande", h)
+            self.assertNotIn('<section class="fp"', h, slug)                 # 22/12 (QG 1772) : peluches seulement dans le panier
             self.assertIn("/assets/reco.js", h)
         s = lire("assets/site.js")
         # 07/12 : rangée construite dans le navigateur (elle dépend du panier) : mélange alterné, sans le jeu de la fiche
