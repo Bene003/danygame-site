@@ -1,14 +1,18 @@
-/* Pixel Meta de Dany Game Collection — 22/12 (Superviseur, QG 1729 : campagne des jeux). PRÉPARÉ, ÉTEINT.
-   UN SEUL RÉGLAGE : PIXEL_ID ci-dessous. Vide = éteint (rien n'est chargé, rien ne part). Le choix du pixel (le même que
-   Pop’nDance ou un nouveau) appartient à l'utilisateur.
-   Une fois allumé : PageView, ViewContent (fiche ou page d'arrivée d'un jeu), AddToCart, InitiateCheckout et Purchase,
-   avec la valeur en CAD (lots de jeux compris : 39,95 / 74,95 $) et la catégorie « jeu » ou « peluche ».
-   Les événements viennent de window.dgSuivi (assets/suivi.js), donc les mêmes moments que nos propres statistiques.
+/* Pixel Meta de Dany Game Collection — 22/12 (Superviseur, QG 1729-1730 : campagne des jeux).
+   L'utilisateur a choisi un pixel À PART pour danygame (« deux clientèles différentes ») : « Dany Game »,
+   1110249528698616. JAMAIS celui de Pop’nDance ici. UN SEUL RÉGLAGE : PIXEL_ID ci-dessous (vide = éteint).
+   Loi 25, comme Pop’nDance : un petit bandeau « Témoins » (Accepter / Refuser). Le pixel ne se charge QU'APRÈS
+   « Accepter », après l'affichage de la page, et jamais sur une adresse qui ouvre une commande (?session_id=…).
+   Le lien « Témoins » du bas de page permet de changer d'avis.
+   Événements : PageView, ViewContent (fiche ou page d'arrivée d'un jeu), AddToCart, InitiateCheckout et Purchase, avec
+   la valeur en CAD (lots de jeux compris : 39,95 / 74,95 $), content_ids et la catégorie « jeu » ou « peluche ».
+   Ils viennent de window.dgSuivi (assets/suivi.js) : les mêmes moments que nos propres statistiques.
    Jamais : en aperçu, avec ?test=1, sur un autre domaine ; aucune donnée personnelle (ni nom, ni courriel, ni adresse).
-   Purchase porte un eventID (« achat-… ») pour qu'un envoi serveur (API Conversions) ne soit pas compté deux fois. */
+   Purchase porte un eventID (« achat-… ») ; l'envoi serveur (api/_pub.js) utilise le même : compté une seule fois. */
 (function (racine) {
   "use strict";
-  var PIXEL_ID = "";                                   // ← le seul réglage (ex. "1188225317049441") ; vide = éteint
+  var PIXEL_ID = "1110249528698616";                   // ← le seul réglage ; vide = éteint
+  var CLE = "dg-temoins";                              // « oui » ou « non », gardé dans le navigateur
 
   // Événement du site → événement Meta. Pur (sans effet), pour les essais.
   function pourMeta(e, x, cat, lots) {
@@ -34,28 +38,34 @@
     }
     return null;
   }
-  racine.DGPixel = { pourMeta: pourMeta, actif: false };
+  function choix() { try { return localStorage.getItem(CLE); } catch (_) { return null; } }
+  racine.DGPixel = { pourMeta: pourMeta, actif: false, choix: choix };
   if (typeof document === "undefined") return;
 
   var h = location.hostname, q = location.search, test = false;
   try { test = /[?&]test=1(&|$)/.test(q) || sessionStorage.getItem("dg-test") === "1"; } catch (_) {}
-  if (!/^\d{10,20}$/.test(PIXEL_ID) || test || (h !== "danygamecollection.com" && h !== "www.danygamecollection.com")) return;
+  var PRIVE = /[?&](session_id|s|commande|courriel|email|jeton|token)=/i;   // une adresse qui ouvre une commande
+  var permis = /^\d{10,20}$/.test(PIXEL_ID) && !test && (h === "danygamecollection.com" || h === "www.danygamecollection.com");
+  if (!permis) return;
 
-  // le code officiel de Meta, chargé APRÈS l'affichage pour que le site reste rapide ; les appels d'avant sont mis en file
-  if (!racine.fbq) {
+  var charge = false;
+  function charger() {
+    if (charge || choix() !== "oui" || PRIVE.test(q)) return;
+    charge = true; racine.DGPixel.actif = true;
+    // le chargeur officiel de Meta, réécrit lisiblement ; les appels d'avant le chargement sont mis en file
     var f = racine.fbq = function () { f.callMethod ? f.callMethod.apply(f, arguments) : f.queue.push(arguments); };
     if (!racine._fbq) racine._fbq = f;
     f.push = f; f.loaded = true; f.version = "2.0"; f.queue = [];
-    var charger = function () {
-      var s = document.createElement("script"); s.async = true; s.src = "https://connect.facebook.net/en_US/fbevents.js";
-      document.head.appendChild(s);
-    };
-    if (document.readyState === "complete") setTimeout(charger, 300); else addEventListener("load", function () { setTimeout(charger, 300); });
+    var s = document.createElement("script"); s.async = true; s.src = "https://connect.facebook.net/en_US/fbevents.js";
+    document.head.appendChild(s);
+    racine.fbq("set", "autoConfig", false, PIXEL_ID);   // seulement nos événements : ni les clics, ni les formulaires
+    racine.fbq("init", PIXEL_ID);
+    racine.fbq("track", "PageView");
+    var m = location.pathname.match(/^\/(?:produit|jouer)\/([a-z0-9-]+)\/?$/);   // fiche d'un jeu ou page d'arrivée des pubs
+    if (m) envoyer("produit", { id: m[1] });
   }
-  racine.DGPixel.actif = true;
-  racine.fbq("init", PIXEL_ID);
-  racine.fbq("track", "PageView");
   function envoyer(e, x) {
+    if (!charge) return;
     try {
       var m = pourMeta(e, x, racine.DG_CATALOGUE, racine.DGLotsJeux);
       if (m) racine.fbq("track", m[0], m[1], m[2]);
@@ -63,6 +73,31 @@
   }
   var avant = racine.dgSuivi;
   racine.dgSuivi = function (e, x) { if (avant) avant(e, x); envoyer(String(e), x); };
-  var m = location.pathname.match(/^\/(?:produit|jouer)\/([a-z0-9-]+)\/?$/);   // fiche d'un jeu ou page d'arrivée des pubs
-  if (m) envoyer("produit", { id: m[1] });
+
+  // le bandeau « Témoins » : seulement tant qu'aucun choix n'est fait (ou sur le lien « Témoins » du bas de page)
+  function bandeau() {
+    if (document.querySelector(".temoins")) return;
+    var b = document.createElement("div"); b.className = "temoins"; b.setAttribute("role", "region"); b.setAttribute("aria-label", "Témoins");
+    b.innerHTML = "<p>Témoins Meta pour mesurer nos publicités (données traitées hors Québec), seulement si vous acceptez. " +
+      '<a href="/politique-de-confidentialite/">En savoir plus</a></p>' +
+      '<div><button type="button" class="btn petit" data-t="oui">Accepter</button><button type="button" class="btn petit sombre" data-t="non">Refuser</button></div>';
+    b.addEventListener("click", function (e) {
+      var t = e.target.closest && e.target.closest("[data-t]"); if (!t) return;
+      try { localStorage.setItem(CLE, t.dataset.t); } catch (_) {}
+      b.remove();
+      if (t.dataset.t === "oui") charger();
+      else if (charge) location.reload();            // il refuse après avoir accepté : la page se recharge sans pixel
+    });
+    document.body.appendChild(b);
+  }
+  document.addEventListener("click", function (e) {
+    var l = e.target.closest && e.target.closest("[data-temoins]"); if (!l) return;
+    e.preventDefault(); bandeau();
+  });
+  function demarrer() {
+    if (choix() === null) bandeau();
+    else if (document.readyState === "complete") setTimeout(charger, 300);
+    else addEventListener("load", function () { setTimeout(charger, 300); });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer); else demarrer();
 })(typeof window !== "undefined" ? window : this);

@@ -107,6 +107,7 @@ def pied():
     soc = "".join(f'<a href="{u}" rel="noopener" target="_blank">{n}</a>' for n, u in C.SOCIAUX)
     menu = "".join(f'<li><a href="{h}">{E(n)}</a></li>' for h, n in [("/", "Accueil"), ("/shop/", "Boutique"), ("/videohowtoplay1/", "Comment jouer"), ("/contact/", "Contact"), ("/ou-trouver-nos-jeux/", "Où trouver nos jeux")])
     pol = "".join(f'<li><a href="{h}">{E(n)}</a></li>' for h, n in [("/faq/", "FAQ"), ("/politique-de-retour/", "Politique de retour"), ("/condition-dutilisation/", "Condition d’utilisation"), ("/politique-de-confidentialite/", "Politique de confidentialité")])
+    pol += '<li><a href="/politique-de-confidentialite/" data-temoins>Témoins</a></li>'   # 22/12 : changer son choix (assets/pixel.js)
     return f"""<footer class="pied">
   <div class="w quebec"><p class="rg">Ready Go! Game</p><p class="fier">Fièrement Québécois!</p></div>
   <div class="w cols">

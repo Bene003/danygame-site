@@ -703,3 +703,13 @@ html.noel .jeux .grille > .carte { order: var(--age, 0); }
 .pn .pel5-c .ph { max-width: 56px; }
 .pn .pel5-plus { width: 32px; height: 32px; font-size: 20px; }
 .achat-f .acheter-vite { margin-top: 10px; }   /* 22/12 : « Acheter maintenant » (style à revoir par Edith) */
+
+/* 22/12 : bandeau « Témoins » du pixel Meta (Loi 25), seulement tant qu'aucun choix n'est fait (style à revoir par Edith) */
+.temoins { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  padding: 12px 14px; border-radius: 16px; background: #16161a; color: var(--creme); border: 1px solid color-mix(in srgb, var(--or) 55%, transparent);
+  box-shadow: 0 10px 30px rgba(0,0,0,.35); font-size: 13.5px; line-height: 1.4; }
+.temoins p { margin: 0; flex: 1 1 240px; }
+.temoins a { color: var(--or2); }
+.temoins div { display: flex; gap: 8px; }
+.temoins .btn { min-height: 40px; padding: 0 18px; }
+@media (min-width: 700px) { .temoins { left: auto; max-width: 520px; } }

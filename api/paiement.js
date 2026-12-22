@@ -48,9 +48,18 @@ const estPeluche = (id) => CATALOGUE[id] && CATALOGUE[id].type === "peluche";
 // Les paramètres de la session Stripe (fonction pure, testée). promo : la promo Pop’nDance est-elle active (peluches).
 // 22/12 (QG 1729, campagne des jeux) : la pub d'où vient l'acheteur, jointe à la commande (metadata Stripe), pour le
 // relevé par pub. Seulement des noms de pub (lettres, chiffres, - _ .), jamais de donnée personnelle.
-function provenance(pub) {
+function provenance(pub, req) {
   const m = {};
   if (!pub || typeof pub !== "object") return m;
+  // 22/12 : témoins acceptés sur le site → l'achat pourra aller à Meta (api/_pub.js), avec l'adresse IP et le navigateur
+  // (comme Pop’nDance) ; refusés ou pas de choix → rien de cela n'est gardé.
+  if (pub.temoins === "oui") {
+    m["metadata[pub]"] = "oui";
+    const h = (req && req.headers) || {};
+    const ip = String(h["x-forwarded-for"] || "").split(",")[0].trim(), ua = String(h["user-agent"] || "").slice(0, 400);
+    if (/^[\d.:a-fA-F]{3,45}$/.test(ip)) m["metadata[ip]"] = ip;
+    if (ua) m["metadata[ua]"] = ua;
+  }
   for (const k of ["utm_source", "utm_campaign", "utm_content"]) {
     // un nom de pub Meta peut avoir des espaces ou des accents (« Runner Noël 1 ») : ramené à « Runner-Noel-1 »
     const v = typeof pub[k] === "string" ? pub[k].normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -60,7 +69,7 @@ function provenance(pub) {
   return m;
 }
 
-function parametres(articles, hote, taxes, promo = false, pub = null) {
+function parametres(articles, hote, taxes, promo = false, pub = null, req = null) {
   const L = CONFIG.LIVRAISON;
   const prix = (id) => PELUCHES.prixDe(CATALOGUE[id], promo);
   // 22/12 : les jeux en lots automatiques (api/_lots_jeux.js) : une ligne par jeu, au prix réparti du lot ; puis les peluches
@@ -85,7 +94,7 @@ function parametres(articles, hote, taxes, promo = false, pub = null) {
     "metadata[boutique]": CONFIG.BOUTIQUE,
     "metadata[panier]": articles.map((a) => `${a.id}-${a.qte}`).join("."),
     "metadata[peluches]": String(articles.filter((a) => estPeluche(a.id)).reduce((t, a) => t + a.qte, 0)),
-    ...provenance(pub),
+    ...provenance(pub, req),
     "payment_intent_data[metadata][boutique]": CONFIG.BOUTIQUE,
     "payment_intent_data[description]": "Dany Game Collection",
     expires_at: String(Math.floor(Date.now() / 1000) + 3600),
@@ -162,7 +171,7 @@ module.exports = async (req, res) => {
     if (n.erreur) return res.status(400).json({ erreur: n.erreur, message: n.message, id: n.id });
     const hote = "https://" + (req.headers["x-forwarded-host"] || req.headers.host);
     const promo = n.articles.some((a) => estPeluche(a.id)) ? await PELUCHES.promoActive() : false;
-    const p = parametres(n.articles, hote, ["1", "true"].includes(String(process.env.STRIPE_TAXES || "").trim().toLowerCase()), promo, corps.pub);
+    const p = parametres(n.articles, hote, ["1", "true"].includes(String(process.env.STRIPE_TAXES || "").trim().toLowerCase()), promo, corps.pub, req);
     let s;
     try {
       s = await stripe("checkout/sessions", p);

@@ -48,9 +48,11 @@ class Valeurs(unittest.TestCase):
 
 
 class Pixel(unittest.TestCase):
-    def test_eteint_un_seul_reglage(self):
-        self.assertEqual(PIXEL.count('var PIXEL_ID = "";'), 1)               # éteint tant que l'utilisateur n'a pas choisi
-        self.assertIn('if (!/^\\d{10,20}$/.test(PIXEL_ID) || test || (h !== "danygamecollection.com"', PIXEL)
+    def test_pixel_danygame_un_seul_reglage(self):
+        # 22/12 (l'utilisateur, QG 1730) : un pixel À PART pour danygame, jamais celui de Pop’nDance
+        self.assertEqual(PIXEL.count('var PIXEL_ID = "1110249528698616";'), 1)
+        self.assertNotIn("1188225317049441", PIXEL)
+        self.assertIn('var permis = /^\\d{10,20}$/.test(PIXEL_ID) && !test && (h === "danygamecollection.com"', PIXEL)
         self.assertNotIn("fbq", lire("assets/suivi.js"))
 
     def test_sur_toutes_les_pages_apres_panneau(self):
@@ -61,6 +63,70 @@ class Pixel(unittest.TestCase):
     def test_achat_porte_la_commande(self):
         for f in ("assets/merci.js", "assets/panneau.js"):
             self.assertIn('montant: d.valeur || 0, cmd: id.slice(-12) }', lire(f), f)
+
+
+SESSION = {"id": "cs_live_abcdefghijklmnop123456", "created": 1766400000, "amount_subtotal": 3995, "currency": "cad",
+           "metadata": {"boutique": "danygame", "pub": "oui", "ip": "1.2.3.4", "ua": "Navigateur"},
+           "customer_details": {"email": "Client@Exemple.ca", "phone": "+1 514 555 0000", "name": "Prenom Nom", "address": {"country": "CA"}},
+           "line_items": {"data": [{"quantity": 1, "price": {"unit_amount": 1998, "product": {"metadata": {"id": "runner-100"}}}},
+                                   {"quantity": 1, "price": {"unit_amount": 1997, "product": {"metadata": {"id": "dragonsdeal"}}}}]}}
+FAUX = "function (u, o) { ENVOIS.push({ u: u, corps: JSON.parse(o.body) }); return Promise.resolve({ ok: true, status: 200 }); }"
+
+
+def envoi(session, env):
+    return js("var ENVOIS = [];\nrequire('./_pub.js').envoyerAchat(%s, 'danygame').then(function (r) { print(JSON.stringify({ r: r, envois: ENVOIS })); });"
+              % json.dumps(session), env=env, fetch=FAUX)
+
+
+class ApiConversions(unittest.TestCase):
+    def test_eteinte_sans_jeton(self):
+        self.assertEqual(envoi(SESSION, {})["r"], "meta: non branché")
+
+    def test_achat_envoye(self):
+        d = envoi(SESSION, {"META_CAPI_TOKEN": "jeton-essai"})
+        self.assertEqual(d["r"], "meta: ok")
+        e = d["envois"][0]
+        self.assertIn("graph.facebook.com/v21.0/1110249528698616/events", e["u"])
+        self.assertNotIn("1188225317049441", e["u"])                       # jamais le pixel de Pop’nDance
+        x = e["corps"]["data"][0]
+        self.assertEqual((x["event_name"], x["event_id"]), ("Purchase", "achat-" + SESSION["id"][-12:]))
+        self.assertEqual((x["custom_data"]["value"], x["custom_data"]["currency"]), (39.95, "CAD"))   # lot de 2 jeux
+        self.assertEqual(x["custom_data"]["content_ids"], ["runner-100", "dragonsdeal"])
+        texte = json.dumps(x["user_data"])
+        self.assertNotIn("Exemple", texte)                                  # haché, jamais en clair
+        self.assertNotIn("514", texte)
+
+    def test_sans_accord_ou_autre_boutique(self):
+        s = dict(SESSION, metadata={"boutique": "danygame"})
+        self.assertEqual(envoi(s, {"META_CAPI_TOKEN": "x"})["r"], "meta: témoins refusés")
+        s = dict(SESSION, metadata={"boutique": "popndance", "pub": "oui"})
+        self.assertEqual(envoi(s, {"META_CAPI_TOKEN": "x"})["r"], "meta: autre boutique")
+
+    def test_meme_numero_que_le_navigateur(self):
+        self.assertIn('cmd: id.slice(-12)', lire("assets/merci.js"))
+        self.assertIn('{ eventID: "achat-" + x.cmd }', PIXEL)
+        self.assertIn('const idEvenement = (id) => "achat-" + String(id || "").slice(-12);', lire("api/_pub.js"))
+
+    def test_webhook_une_fois(self):
+        w = lire("api/stripe-webhook.js")
+        self.assertIn("if (!fait.pub_meta) {", w)
+        self.assertIn('if (r === "meta: ok") await noter("pub_meta"', w)
+
+
+class Temoins(unittest.TestCase):
+    def test_bandeau_avant_pixel(self):
+        self.assertIn('if (charge || choix() !== "oui" || PRIVE.test(q)) return;', PIXEL)
+        self.assertIn('if (choix() === null) bandeau();', PIXEL)
+        self.assertIn('racine.fbq("set", "autoConfig", false, PIXEL_ID);', PIXEL)
+        self.assertIn('data-temoins>Témoins</a>', lire("index.html"))
+
+    def test_accord_joint_a_la_commande(self):
+        p = js('print(JSON.stringify(require("./paiement.js").parametres([{id:"runner-100",qte:1}], "https://x", true, false, '
+               '{temoins: "oui"}, {headers: {"x-forwarded-for": "1.2.3.4, 5.6.7.8", "user-agent": "Nav"}})))')
+        self.assertEqual((p["metadata[pub]"], p["metadata[ip]"], p["metadata[ua]"]), ("oui", "1.2.3.4", "Nav"))
+        p = params({"temoins": "non"})
+        self.assertFalse([k for k in p if k in ("metadata[pub]", "metadata[ip]", "metadata[ua]")])
+        self.assertIn('if (lireL("dg-temoins") === "oui" && !test) o.temoins = "oui";', lire("assets/suivi.js"))
 
 
 class Provenance(unittest.TestCase):

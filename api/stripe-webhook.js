@@ -23,6 +23,7 @@ const { fetchReessai } = require("./_reessai.js");
 const CONFIG = require("./_config.js");
 const chitchats = require("./_chitchats.js");
 const colis = require("./_colis.js");
+const pub = require("./_pub.js");
 
 const ENTREPRISE = { nom: "Ready Go Game (10985139 Canada Inc.)", adresse: "1008, rue des Fabricants, Terrebonne (Québec) J6Y 2A6" };
 const SITE = "https://www.danygamecollection.com";
@@ -288,6 +289,12 @@ async function traiter(sessionId, options) {
     // JAMAIS la réponse du webhook ; un oubli est rattrapé par le cron quotidien du registre.
     const reg = await ajouterAuRegistre({ session_id: s.id || sessionId });
     etapes.push("registre : " + (reg.ok ? reg.action || "ok" : reg.raison));
+    // 22/12 : l'achat à Meta (API Conversions), une seule fois par commande ; éteint sans META_CAPI_TOKEN
+    if (!fait.pub_meta) {
+      const r = await pub.envoyerAchat(s, CONFIG.BOUTIQUE);
+      if (!/^meta: (non branché|témoins refusés|autre boutique)$/.test(r)) etapes.push(r);   // rien à dire s'il n'y avait rien à envoyer
+      if (r === "meta: ok") await noter("pub_meta", Math.floor(Date.now() / 1000));
+    }
     return { numero: c.numero, etapes, erreurCC, erreurTicket };
   }
 }

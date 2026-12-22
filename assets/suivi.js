@@ -72,7 +72,9 @@
   window.dgSuivi = function (e, x) { envoyer(String(e), x); };
   // 22/12 : la provenance de la pub, jointe à la commande Stripe (metadata) pour rattacher l'achat à sa pub
   window.dgProvenance = function () {
-    var o = {}; ["utm_source", "utm_campaign", "utm_content"].forEach(function (k) { if (src[k]) o[k] = src[k]; }); return o;
+    var o = {}; ["utm_source", "utm_campaign", "utm_content"].forEach(function (k) { if (src[k]) o[k] = src[k]; });
+    if (lireL("dg-temoins") === "oui" && !test) o.temoins = "oui";          // choix du bandeau « Témoins » (assets/pixel.js)
+    return o;
   };
   envoyer("vue");
   var m = location.pathname.match(/^\/produit\/([a-z0-9-]+)\/?$/);
