@@ -83,6 +83,11 @@ SAC = ('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentC
        'stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>')
 
 
+def annonce():
+    """22/12 (l'utilisateur, QG 1801 et 1806) : la barre d'annonce, tout en haut de chaque page, pages des pubs comprises."""
+    return f'<p class="annonce">{E(C.ANNONCE)}</p>'
+
+
 def entete(actif):
     liens = []
     for href, nom in MENU:
@@ -94,7 +99,7 @@ def entete(actif):
             cur = ' aria-current="page"' if href == actif else ""
             liens.append(f'<li><a href="{href}"{cur}>{E(nom)}</a></li>')
     return f"""<a class="saut" href="#contenu">Aller au contenu</a>
-<header class="tete"><div class="w">
+{annonce()}<header class="tete"><div class="w">
   <a class="logo" href="/" aria-label="Dany Game Collection, accueil"><img src="/img/logo-164.webp" alt="Dany Game Collection" width="164" height="163"></a>
   <nav class="menu" aria-label="Menu principal"><ul>{''.join(liens)}</ul></nav>
   <a class="sac" href="/panier/" aria-label="Panier">{SAC}<em data-panier-nb></em></a>
@@ -132,7 +137,7 @@ def pied():
 def entete_court():
     """22/12 (pages des pubs) : le logo et le panier seulement, pas de menu qui fait sortir de la page."""
     return f"""<a class="saut" href="#contenu">Aller au contenu</a>
-<header class="tete tete-courte"><div class="w">
+{annonce()}<header class="tete tete-courte"><div class="w">
   <a class="logo" href="/" aria-label="Dany Game Collection, accueil"><img src="/img/logo-164.webp" alt="Dany Game Collection" width="164" height="163"></a>
   <a class="sac" href="/panier/" aria-label="Panier">{SAC}<em data-panier-nb></em></a>
 </div></header>"""

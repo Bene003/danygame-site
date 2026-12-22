@@ -21,7 +21,7 @@ class Livraison599(unittest.TestCase):
     def test_nouveau_prix_affiche(self):
         self.assertEqual(lire("faq/index.html").count("5,99 $ par commande"), 2)          # la page et les données pour Google
         for x in ("dragonsdeal", "runner-100", "poulet-bbq", "miss-cucaracha"):
-            self.assertIn("5,99 $, gratuite dès 30 $", lire(f"produit/{x}/index.html"), x)
+            self.assertIn("5,99 $, gratuite dès 35 $", lire(f"produit/{x}/index.html"), x)
 
     def test_le_serveur_facture_599(self):
         def port(articles):
@@ -33,8 +33,8 @@ class Livraison599(unittest.TestCase):
 
     def test_le_panier_affiche_le_prix_du_serveur(self):
         for f in ("api/_livraison.js", "assets/catalogue.js"):
-            self.assertIn('{"prix": 599, "gratuit_des": 3000}', lire(f), f)
-        self.assertIn("{ prix: 599, gratuit_des: 3000 }", lire("assets/panneau.js"))
+            self.assertIn('{"prix": 599, "gratuit_des": 3500}', lire(f), f)
+        self.assertIn("{ prix: 599, gratuit_des: 3500 }", lire("assets/panneau.js"))
 
     def test_ancienne_commande_garde_ses_399(self):
         c = commande([JEU], livraison=399)

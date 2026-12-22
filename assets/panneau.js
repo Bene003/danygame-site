@@ -1,14 +1,14 @@
 /* Panier Dany Game Collection en PANNEAU, comme Pop’nDance (07/12, l'utilisateur : « la même manière de payer que
    popndance : je peux payer depuis n'importe où, sans changer de page, en deux étapes »).
    Sur TOUTES les pages : l'icône panier et « Ajouter au panier » ouvrent un panneau par-dessus la page (une feuille qui
-   monte du bas sur téléphone) : 1. le panier (articles, quantités, livraison gratuite dès 30 $, rangée des 5 peluches),
+   monte du bas sur téléphone) : 1. le panier (articles, quantités, livraison gratuite dès 35 $ depuis le 22/12, rangée des 5 peluches),
    2. le paiement Stripe intégré DANS le panneau, avec « ← Panier ». À la fin : merci et panier vidé, toujours dans le
    panneau. /panier/ reste une adresse de secours : elle ouvre le panneau.
    Les prix affichés viennent de assets/catalogue.js et de GET /api/paiement (peluches) ; les prix réels sont fixés par
    le serveur. Le panier vit dans le navigateur (window.DGPanier, assets/site.js). */
 (function () {
   "use strict";
-  var CAT = window.DG_CATALOGUE || {}, P = window.DGPanier, LIV = window.DG_LIVRAISON || { prix: 599, gratuit_des: 3000 };
+  var CAT = window.DG_CATALOGUE || {}, P = window.DGPanier, LIV = window.DG_LIVRAISON || { prix: 599, gratuit_des: 3500 };
   if (!P) return;
   var argent = function (c) { return (c / 100).toFixed(2).replace(".", ",") + " $"; };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };

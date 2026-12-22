@@ -96,7 +96,7 @@ class TestPaiement(unittest.TestCase):
         self.assertEqual(p["metadata[boutique]"], "danygame")
         self.assertEqual(p["metadata[panier]"], "dragonsdeal-1.peluche-toby-1")
         self.assertEqual(p["metadata[peluches]"], "1")
-        self.assertEqual(p["shipping_options[0][shipping_rate_data][fixed_amount][amount]"], "0")   # 38,94 $ ≥ 30 $
+        self.assertEqual(p["shipping_options[0][shipping_rate_data][fixed_amount][amount]"], "0")   # 38,94 $ ≥ 35 $
 
     def test_promo_finie_ou_injoignable(self):
         # 08/12 : même compteur fini ou injoignable, la peluche reste à 19,99 $ (l'utilisateur décide seul d'un changement)
@@ -118,7 +118,7 @@ class TestPaiement(unittest.TestCase):
         self.assertEqual(port('[{id:"peluche-toby",qte:1}]', True), "599")                        # 19,99 $ seule
         self.assertEqual(port('[{id:"dragonsdeal",qte:1},{id:"peluche-toby",qte:1}]', True), "0")  # 38,94 $
         self.assertEqual(port('[{id:"peluche-toby",qte:1}]', False), "599")                       # promo ou pas, 19,99 $
-        r = js('var L = require("./_livraison.js"); print(JSON.stringify([L.frais(2999), L.frais(3000), L.frais(3894)]))')
+        r = js('var L = require("./_livraison.js"); print(JSON.stringify([L.frais(3499), L.frais(3500), L.frais(3894)]))')
         self.assertEqual(r, [599, 0, 0])
 
     def test_quantite_bornee(self):

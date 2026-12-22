@@ -10,7 +10,7 @@ const crypto = require("crypto");
 const { fetchReessai } = require("./_reessai.js");
 const { CATALOGUE } = require("./_catalogue.js");
 const CONFIG = require("./_config.js");
-const { frais } = require("./_livraison.js");
+const { frais, LIVRAISON } = require("./_livraison.js");
 const PELUCHES = require("./_peluches.js");
 const LOTS = require("./_lots_jeux.js");
 
@@ -77,7 +77,7 @@ function parametres(articles, hote, taxes, promo = false, pub = null, req = null
   articles.filter((a) => !estPeluche(a.id)).forEach((a) => { for (let k = 0; k < a.qte; k++) unites.push(a.id); });
   const ventes = LOTS.lignes(unites).concat(articles.filter((a) => estPeluche(a.id)).map((a) => ({ id: a.id, qte: a.qte, prix: prix(a.id), lot: 0 })));
   const sousTotal = ventes.reduce((s, v) => s + v.prix * v.qte, 0);   // jeux + peluches, avant taxes
-  const port = frais(sousTotal);                       // 5,99 $ sous 30 $, 0 $ dès 30 $ (avant taxes)
+  const port = frais(sousTotal);                       // 5,99 $ sous le seuil (35 $ depuis le 22/12), 0 $ à partir du seuil (avant taxes)
   const p = {
     mode: "payment",
     ui_mode: "embedded_page",
@@ -89,7 +89,7 @@ function parametres(articles, hote, taxes, promo = false, pub = null, req = null
     "shipping_options[0][shipping_rate_data][type]": "fixed_amount",
     "shipping_options[0][shipping_rate_data][fixed_amount][amount]": String(port),
     "shipping_options[0][shipping_rate_data][fixed_amount][currency]": "cad",
-    "shipping_options[0][shipping_rate_data][display_name]": port ? "Livraison standard (gratuite dès 30 $)" : "Livraison gratuite",
+    "shipping_options[0][shipping_rate_data][display_name]": port ? `Livraison standard (gratuite dès ${LIVRAISON.gratuit_des / 100} $)` : "Livraison gratuite",
     "phone_number_collection[enabled]": "true",
     "metadata[boutique]": CONFIG.BOUTIQUE,
     "metadata[panier]": articles.map((a) => `${a.id}-${a.qte}`).join("."),

@@ -3,10 +3,13 @@ Pour changer un texte : le modifier ici, puis relancer `python3 outils/construir
 
 SITE = "https://www.danygamecollection.com"
 
-# Livraison (décisions de l'utilisateur, 04/12/2026) : PARTOUT AU CANADA, 5,99 $ par commande, GRATUITE dès 30 $ d'achat
-# (sous-total avant taxes), comme Pop’nDance. Ce réglage est recopié dans api/_livraison.js et assets/catalogue.js.
-LIVRAISON = {"prix": 599, "gratuit_des": 3000}
-TEXTE_LIVRAISON = "Livraison partout au Canada · 5,99 $, gratuite dès 30 $ d’achat"
+# Livraison (décisions de l'utilisateur, 04/12/2026) : PARTOUT AU CANADA, 5,99 $ par commande, gratuite à partir d'un seuil
+# (sous-total avant taxes). 22/12 (l'utilisateur, QG 1806) : le seuil passe de 30 $ à 35 $ sur DANYGAME SEULEMENT (popndance
+# reste à 30 $). Ce réglage est recopié dans api/_livraison.js et assets/catalogue.js ; les textes ci-dessous le lisent.
+LIVRAISON = {"prix": 599, "gratuit_des": 3500}
+SEUIL = f"{LIVRAISON['gratuit_des'] // 100} $"                      # « 35 $ »
+TEXTE_LIVRAISON = f"Livraison partout au Canada · 5,99 $, gratuite dès {SEUIL} d’achat"
+ANNONCE = f"🚚 Livraison gratuite à partir de {SEUIL}"                 # la barre d'annonce, en haut de toutes les pages
 
 # 09/12 (l'utilisateur) : LA TOUCHE DE NOËL, sobre (site blanc, autocollant gardé, rien d'enfantin) — UN seul réglage.
 #   NOEL = True : un fil d'or sous l'en-tête (ligne dorée et 3 étoiles, sans texte), ruban « Idée cadeau · dès N ans »
@@ -149,7 +152,7 @@ PELUCHE_PRIX = 1999
 # (icône fine dorée, texte). « Fièrement québécois » n'y est plus : l'autocollant est juste en dessous.
 BANDEROLE = [
     ("camion", "Livraison partout au Canada"),
-    ("cadeau", "Gratuite dès 30 $ d’achat"),
+    ("cadeau", f"Gratuite dès {SEUIL} d’achat"),
     ("eclair", "Livraison rapide"),
     ("etoile", "Produits de qualité"),
     ("cadenas", "Paiements sécurisés"),
@@ -213,7 +216,7 @@ FAQ = [
       "<b>Suivi :</b> Si votre envoi a un numéro de suivi, nous vous l’envoyons par courriel dès que votre colis est parti."]),
     ("Où livrez-vous ?",
      ["Nous livrons partout au Canada, avec Postes Canada."] +
-     ["<b>Frais de livraison :</b> 5,99 $ par commande, et la livraison est <b>gratuite dès 30 $ d’achat</b> (avant taxes). "
+     [f"<b>Frais de livraison :</b> 5,99 $ par commande, et la livraison est <b>gratuite dès {SEUIL} d’achat</b> (avant taxes). "
       "Les taxes (TPS et TVQ) sont ajoutées lors de la validation finale de votre panier."]),
     ("Puis-je annuler ma commande une fois qu’elle a été passée ?",
      ["Vous pouvez demander l’annulation de votre commande tant que celle-ci n’a pas encore été remise au transporteur (statut « En cours de traitement »). Une fois le colis expédié, l’annulation n’est plus possible et vous devrez suivre notre procédure de retour.",

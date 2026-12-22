@@ -861,3 +861,6 @@ body.lp-bas-on .temoins { bottom: calc(82px + env(safe-area-inset-bottom)); }
 .lots:has(> :nth-child(4)) .px { font-size: 16px; white-space: nowrap; }
 .lots:has(> :nth-child(4)) small { font-size: 10.5px; }
 @media (max-width: 360px) { .lots:has(> :nth-child(4)) b { font-size: 12.5px; } .lots:has(> :nth-child(4)) .px { font-size: 14.5px; } .lots:has(> :nth-child(4)) small { font-size: 9.5px; } }
+
+/* 22/12 (QG 1806) : barre d'annonce tout en haut (livraison gratuite à partir de 35 $) */
+.annonce { margin: 0; padding: 7px 12px; background: #d4a017; color: #111; text-align: center; font-weight: 700; font-size: 13.5px; line-height: 1.3; }
