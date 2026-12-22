@@ -850,3 +850,13 @@ body.lp-bas-on .temoins { bottom: calc(82px + env(safe-area-inset-bottom)); }
 .pied-conf a { color: var(--or2); }
 .merci-conf { font-weight: 700; }
 .paie .gp { background: #fff; color: #3c4043; font-weight: 700; }   /* Google Pay : prêt, affiché seulement si Sam confirme qu'il est vraiment activé (QG 1777) */
+
+/* 22/12 (Edith, QG 1779) : le sélecteur prend 3 OU 4 cartes (1 · 2 · 3 · 4), toujours sur UNE ligne, colonnes égales.
+   Sous le prix : le prix par jeu (« 19,98 $ / jeu »). Petits écrans : textes resserrés, sans couper un prix. */
+.lots { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.lots small { white-space: nowrap; }
+.lots button { padding-left: 2px; padding-right: 2px; }
+.lots:has(> :nth-child(4)) b { font-size: 13.5px; }
+.lots:has(> :nth-child(4)) .px { font-size: 16px; white-space: nowrap; }
+.lots:has(> :nth-child(4)) small { font-size: 10.5px; }
+@media (max-width: 360px) { .lots:has(> :nth-child(4)) b { font-size: 12.5px; } .lots:has(> :nth-child(4)) .px { font-size: 14.5px; } .lots:has(> :nth-child(4)) small { font-size: 9.5px; } }
