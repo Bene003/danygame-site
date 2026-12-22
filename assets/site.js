@@ -87,11 +87,25 @@
     // Le prix des lots se fait tout seul dans le panier (assets/lots-jeux.js) : ici on ne fait qu'ajouter les jeux.
     var lot = 1, choix = f.querySelector(".choix3");
     function cases() { return choix ? [].slice.call(choix.querySelectorAll("input[type=checkbox]")) : []; }
-    function limiter() {
-      var coches = cases().filter(function (c) { return c.checked; }).length;
-      cases().forEach(function (c) { if (!c.checked) c.disabled = c.hasAttribute("data-rupture") || coches >= lot - 1; });
+    var resume = f.querySelector(".lots-resume");
+    function choisis() { return cases().filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); }
+    // 22/12 (Superviseur 1704) : le contenu du lot en clair, doubles compris : « Ton lot de 4 : 2 × RUNNER 100, Dragons Deal »
+    function montrerResume() {
+      if (!resume) return;
+      var L = window.DGLotsJeux, cat = window.DG_CATALOGUE || {};
+      if (!L || lot === 1) { resume.hidden = true; return; }
+      var p = L.panierDuLot(f.dataset.produit, lot, choisis());
+      resume.textContent = "Ton lot de " + lot + " : " + Object.keys(p).map(function (k) {
+        return (p[k] > 1 ? p[k] + " × " : "") + ((cat[k] && cat[k].nom) || k);
+      }).join(", ");
+      resume.hidden = false;
     }
-    cases().forEach(function (c) { if (c.disabled) c.setAttribute("data-rupture", ""); c.addEventListener("change", limiter); });
+    function limiter() {
+      var coches = choisis().length;
+      cases().forEach(function (c) { if (!c.checked) c.disabled = coches >= lot - 1; });
+      montrerResume();
+    }
+    cases().forEach(function (c) { c.addEventListener("change", limiter); });
     f.querySelectorAll(".lots [data-lot]").forEach(function (b) {
       b.addEventListener("click", function () {
         lot = parseInt(b.dataset.lot, 10) || 1;
@@ -105,8 +119,7 @@
     f.addEventListener("submit", function (e) {
       e.preventDefault();
       var p = lire(), id = f.dataset.produit, L = window.DGLotsJeux;
-      var choisis = cases().filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
-      var ajouts = L ? L.panierDuLot(id, lot, choisis) : {};
+      var ajouts = L ? L.panierDuLot(id, lot, choisis()) : {};
       if (!L) ajouts[id] = 1;
       var ajout = 0;
       Object.keys(ajouts).forEach(function (k) { p[k] = Math.min(10, (parseInt(p[k], 10) || 0) + ajouts[k]); ajout += ajouts[k]; });

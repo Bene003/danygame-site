@@ -343,10 +343,12 @@ def lots_fiche(p):
         avant = f"au lieu de {argent(LOTS_PRIX[1] * n)}" if n > 1 else ""
         return (f'<button type="button" data-lot="{n}" aria-pressed="{"true" if n == 1 else "false"}"><b>{nom}</b>'
                 f'<span class="px">{argent(LOTS_PRIX[n])}</span><small>{avant}</small></button>')
-    autres = "".join(f'<label><input type="checkbox" value="{x["slug"]}"{"" if x["stock"] else " disabled"}><i><img src="/img/{x["img"]}-480.webp" alt="" loading="lazy"></i>{E(x["nom"])}</label>'
-                     for x in C.PRODUITS if x["slug"] != p["slug"])
+    # 22/12 (Superviseur 1704) : un jeu en rupture n'est JAMAIS proposé dans un lot ; rien n'est coché d'avance
+    autres = "".join(f'<label><input type="checkbox" value="{x["slug"]}"><i><img src="/img/{x["img"]}-480.webp" alt="" loading="lazy"></i>{E(x["nom"])}</label>'
+                     for x in C.PRODUITS if x["slug"] != p["slug"] and x["stock"])
     return (f'<div class="lots" role="group" aria-label="Combien de jeux ?">{bouton(1, "1 jeu")}{bouton(2, "Lot de 2")}{bouton(4, "Lot de 4")}</div>\n'
-            f'  <fieldset class="choix3" hidden><legend>Mélangez les jeux du lot : cochez les autres (sinon, {E(p["nom"])} en plusieurs exemplaires)</legend>{autres}</fieldset>')
+            f'  <fieldset class="choix3" hidden><legend>Mélangez les jeux du lot : cochez les autres (sinon, {E(p["nom"])} en plusieurs exemplaires)</legend>{autres}</fieldset>\n'
+            f'  <p class="lots-resume" role="status" hidden></p>')
 
 
 def produit(p):

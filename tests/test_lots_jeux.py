@@ -121,7 +121,10 @@ class Navigateur(unittest.TestCase):
         self.assertIn('<fieldset class="choix3" hidden>', h)
         self.assertIn('value="dragonsdeal"', h)
         self.assertNotIn('<input type="checkbox" value="runner-100"', h)    # pas le jeu de la fiche
-        self.assertRegex(h, r'<input type="checkbox" value="poulet-bbq" disabled>')   # en rupture
+        self.assertNotIn('value="poulet-bbq"', h)                         # en rupture : jamais proposé (Superviseur 1704)
+        self.assertNotIn("checked", h[h.index('<fieldset class="choix3"'):h.index("</fieldset>")])   # rien de coché d'avance
+        self.assertIn('<p class="lots-resume" role="status" hidden></p>', h)
+        self.assertIn('"Ton lot de " + lot + " : "', lire("assets/site.js"))
         self.assertNotIn("18,95", h)
 
 

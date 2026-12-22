@@ -658,7 +658,13 @@ html.noel .jeux .grille > .carte { order: var(--age, 0); }
 .choix3 input:focus-visible + i { outline: 3px solid var(--or); outline-offset: 2px; }
 .choix3 input:disabled + i { opacity: .4; }
 @media (max-width: 360px) { .lots b { font-size: 13.5px; } .lots .px { font-size: 16px; } .choix3 { gap: 8px 6px; } .choix3 label { width: 64px; } .choix3 i { width: 60px; height: 60px; } }
-
-/* 22/12 (Sam) : dans le panier, les lots de jeux formés et « Encore 1 jeu pour le lot de 2 » */
+/* 22/12 (Superviseur, QG 1704) : un jeu pris 2 fois dans le lot (3 jeux en stock pour un lot de 4) : pastille « × 2 » sur la boîte. */
+.choix3 b.nb { position: absolute; top: 46px; left: 2px; min-width: 26px; height: 22px; padding: 0 5px; border-radius: 999px; background: var(--encre); color: #fff;
+  font: 800 12px/22px "Sen", sans-serif; text-align: center; }
+.choix3 b.nb[hidden] { display: none; }
+@media (max-width: 360px) { .choix3 b.nb { top: 38px; } }
+/* 22/12 (Sam, Superviseur 1704) : le contenu du lot en clair, doubles compris (« Ton lot de 4 : 2 × RUNNER 100, … ») */
+.achat-f .lots-resume { flex: 0 0 100%; margin: 0; font-size: 14px; font-weight: 700; color: var(--encre); }
+.achat-f .lots-resume[hidden] { display: none; }
 .pn-lotj { margin: 10px 0 0; padding: 9px 12px; border-radius: 12px; background: #fff7d6; border: 1px solid #f0d77a; color: #3d2f00; font-size: 14px; }
 .pn-encore { margin: 8px 0 0; font-size: 13.5px; color: var(--doux); }
