@@ -5,9 +5,11 @@
    le client a toujours le meilleur prix, et rien ne peut se « défaire ». Les peluches ne comptent pas (elles ont leurs lots).
    Le prix d'un lot est réparti sur ses jeux, au cent près (39,95 $ = 19,98 + 19,97) : une ligne Stripe par jeu, si bien
    que le colis, le ticket et le registre restent les mêmes.
-   LE MÊME FICHIER sert le serveur (api/_lots_jeux.js) et le navigateur (assets/lots-jeux.js, copié par outils/construire.py),
-   et le même calcul sert popndance (api/_lots_jeux.js et panier/lots-jeux.js là-bas). Fonctions pures. */
-(function (racine) {
+   LE MÊME BLOC (LOTS-JEUX-DEBUT … LOTS-JEUX-FIN) sert le serveur (api/_lots_jeux.js), le navigateur (assets/lots-jeux.js,
+   copié par outils/construire.py) et popndance (dans le bloc LOTS de api/paiement.js et de panier/panier.js là-bas) :
+   tests/test_lots_jeux.py ici, tests/test_lots_jeux.py là-bas. Fonctions pures. */
+// LOTS-JEUX-DEBUT
+var DGLotsJeux = (function () {
   "use strict";
   var PRIX = { 1: 2495, 2: 3995, 4: 7495 };
   /** n jeux → la taille des groupes, du plus grand au plus petit (ex. 7 → [4, 2, 1]). */
@@ -59,6 +61,7 @@
     autres.forEach(function (k) { p[k] = 1; });
     return p;
   }
-  var L = { PRIX: PRIX, groupes: groupes, total: total, lignes: lignes, manque: manque, panierDuLot: panierDuLot };
-  if (typeof module !== "undefined" && module.exports) module.exports = L; else racine.DGLotsJeux = L;
-})(typeof window !== "undefined" ? window : {});
+  return { PRIX: PRIX, groupes: groupes, total: total, lignes: lignes, manque: manque, panierDuLot: panierDuLot };
+})();
+// LOTS-JEUX-FIN
+if (typeof module !== "undefined" && module.exports) module.exports = DGLotsJeux;

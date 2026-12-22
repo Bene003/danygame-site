@@ -73,7 +73,7 @@ class Stripe(unittest.TestCase):
         p = params('[{id:"dragonsdeal",qte:1},{id:"runner-100",qte:1}]')
         self.assertEqual(lignes(p), [("dragonsdeal", 1, 1998, "Dragons Deal (lot de 2 jeux)"), ("runner-100", 1, 1997, "RUNNER 100 (lot de 2 jeux)")])
         self.assertEqual(p["line_items[0][price_data][product_data][description]"], "Lot de 2 jeux : 39,95 $ au lieu de 49,90 $")
-        self.assertEqual(p["line_items[0][price_data][product_data][metadata][lot]"], "2")
+        self.assertEqual(p["line_items[0][price_data][product_data][metadata][lot_jeux]"], "2")
         self.assertEqual(p["shipping_options[0][shipping_rate_data][fixed_amount][amount]"], "0")
         self.assertEqual(p["metadata[panier]"], "dragonsdeal-1.runner-100-1")           # le panier tel quel
 

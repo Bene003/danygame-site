@@ -90,7 +90,7 @@ function parametres(articles, hote, taxes, promo = false) {
     p[`line_items[${i}][price_data][product_data][description]`] = estPeluche(a.id)
       ? "Peluche Pop’nDance : elle prend vie dans l’appli (code QR sur la peluche)"
       : a.lot ? `Lot de ${a.lot} jeux : ${euros(LOTS.PRIX[a.lot])} au lieu de ${euros(LOTS.PRIX[1] * a.lot)}` : "Jeu de société Dany Game Collection";
-    if (a.lot) p[`line_items[${i}][price_data][product_data][metadata][lot]`] = String(a.lot);
+    if (a.lot) p[`line_items[${i}][price_data][product_data][metadata][lot_jeux]`] = String(a.lot);
     if (estPeluche(a.id)) p[`line_items[${i}][price_data][product_data][metadata][type]`] = "peluche";
     p[`line_items[${i}][price_data][product_data][metadata][id]`] = a.id;
     p[`line_items[${i}][price_data][product_data][metadata][boutique]`] = CONFIG.BOUTIQUE;
