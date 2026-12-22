@@ -342,7 +342,7 @@ def pel5_fiche():
     """22/12 (l'utilisateur, QG 1710 ; style d'Edith 1711) : sous « Ajouter au panier », les 5 peluches BIEN VISIBLES (photo,
     nom, prix, « + » qui ajoute en un toucher), même HTML que la rangée du panier (assets/reco.js, DGReco.pel5). Rien
     d'ajouté d'avance ; assets/site.js met « ✓ » sur celles qui sont déjà au panier."""
-    li = "".join(f'<li class="pel5-c"><span class="ph"><img src="/img/{x["img"]}-480.webp" alt="" loading="lazy"></span><b>{E(x["nom"])}</b>'
+    li = "".join(f'<li class="pel5-c"><span class="ph"><img src="/img/peluche-{x["id"]}-rond-216.webp" alt="" width="216" height="216" loading="lazy"></span><b>{E(x["nom"])}</b>'
                  f'<span class="px">{argent(C.PELUCHE_PRIX)}</span><button type="button" class="pel5-plus" data-reco-ajout="peluche-{x["id"]}" aria-label="Ajouter {E(x["nom"])}">+</button></li>'
                  for x in C.PELUCHES)
     return ('<section class="pel5" aria-label="Peluches Pop’nDance"><h2>Avec une peluche Pop’nDance ?</h2>'
@@ -603,7 +603,9 @@ def catalogue_js():
     # habituel barré). Un champ « promo » (prix réduit) reste possible : api/_peluches.js l'appliquerait.
     for x in C.PELUCHES:
         cat["peluche-" + x["id"]] = {"nom": f"Peluche {x['nom']}", "titre": x["titre"], "type": "peluche", "prix": C.PELUCHE_PRIX,
-                                     "stock": True, "image": f"/img/{x['img']}-480.webp",
+                                     "stock": True, "image": f"/img/{x['img']}-600.webp",
+                                     # 22/12 : le rond de la rangée des 5 (peluche entière et centrée, Edith)
+                                     "rond": f"/img/peluche-{x['id']}-rond-216.webp",
                                      # 06/12 (l'utilisateur) : dans le bloc du panier, la 2e photo de sa fiche Pop’nDance
                                      # (avec un enfant), recadrée en carré : img/peluche-<id>-enfant-480.webp
                                      "photo": f"/img/peluche-{x['id']}-enfant-480.webp"}

@@ -60,7 +60,7 @@
       '<p class="pel5-s">Elle prend vie dans l’appli. Tout part dans le même colis.</p><ul class="pel5-l">' +
       ids.map(function (k) {
         var nom = esc(cat[k].nom.replace(/^Peluche /, "")), pris = (art || {})[k] > 0;
-        return '<li class="pel5-c' + (pris ? " pris" : "") + '"><span class="ph"><img src="' + esc(cat[k].image) + '" alt="" loading="lazy"></span><b>' + nom +
+        return '<li class="pel5-c' + (pris ? " pris" : "") + '"><span class="ph"><img src="' + esc(cat[k].rond || cat[k].image) + '" alt="" width="216" height="216" loading="lazy"></span><b>' + nom +
           '</b><span class="px">' + px(k) + '</span><button type="button" class="pel5-plus" data-reco-ajout="' + esc(k) + '" aria-label="Ajouter ' + nom + '">' +
           (pris ? "✓" : "+") + "</button></li>";
       }).join("") + "</ul></section>";

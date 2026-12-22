@@ -183,3 +183,28 @@ class PouletBBQ(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VraiesPhotos(unittest.TestCase):                                   # 22/12 (l'utilisateur, QG 1741 ; images d'Edith)
+    IDS = ("toby", "bongo", "leon", "bamboo", "missbella")
+
+    def test_plus_aucun_rendu_3d(self):
+        import pathlib, re
+        racine = pathlib.Path(__file__).resolve().parent.parent
+        for f in list(racine.glob("**/*.html")) + [racine / "assets" / "catalogue.js", racine / "api" / "_catalogue.js"]:
+            if ".git" in f.parts:
+                continue
+            self.assertFalse(re.search(r"peluche-(toby|bongo|leon|bamboo|missbella)-(480|960)\.webp", f.read_text(encoding="utf-8")), f)
+
+    def test_photos_et_ronds(self):
+        import pathlib
+        racine = pathlib.Path(__file__).resolve().parent.parent
+        c = lire("api/_catalogue.js")
+        for i in self.IDS:
+            for n in ("vraie-480", "vraie-600", "rond-216", "enfant-480"):
+                self.assertTrue((racine / "img" / ("peluche-%s-%s.webp" % (i, n))).is_file(), (i, n))
+            self.assertIn('"image": "/img/peluche-%s-vraie-600.webp"' % i, c)
+            self.assertIn('"rond": "/img/peluche-%s-rond-216.webp"' % i, c)
+            self.assertIn('"photo": "/img/peluche-%s-enfant-480.webp"' % i, c)          # les photos avec enfant restent
+        self.assertEqual(lire("jouer/runner-100/index.html").count("-rond-216.webp"), 5)
+        self.assertIn("esc(cat[k].rond || cat[k].image)", lire("assets/reco.js"))

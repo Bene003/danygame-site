@@ -134,12 +134,14 @@ PRODUITS = [
 # Les peluches Pop’nDance : présentées dans la boutique (bouton vers leur fiche sur popndance.com) et, depuis le 05/12,
 # proposées dans le panier Dany Game pour être achetées avec un jeu (même paiement, même colis).
 # 19,99 $, un seul prix depuis le 14/12 (l'utilisateur), comme sur popndance.
+# 22/12 (l'utilisateur, QG 1741) : les VRAIES photos (fond noir, Edith d03e44f) au lieu des rendus 3D ; Leon : sa vraie
+# photo détourée de popndance (accueil/leon-vraie.webp) posée sur le même fond. Rangée des 5 : img/peluche-<id>-rond-216.webp
 PELUCHES = [
-    {"id": "toby", "nom": "Toby", "titre": "Peluche Pop’nDance", "img": "peluche-toby"},
-    {"id": "bongo", "nom": "Bongo", "titre": "Peluche Pop’nDance", "img": "peluche-bongo"},
-    {"id": "leon", "nom": "Leon", "titre": "Peluche Pop’nDance", "img": "peluche-leon"},
-    {"id": "bamboo", "nom": "Bamboo", "titre": "Peluche Pop’nDance", "img": "peluche-bamboo"},
-    {"id": "missbella", "nom": "Miss NovaBella", "titre": "Peluche Pop’nDance", "img": "peluche-missbella"},
+    {"id": "toby", "nom": "Toby", "titre": "Peluche Pop’nDance", "img": "peluche-toby-vraie"},
+    {"id": "bongo", "nom": "Bongo", "titre": "Peluche Pop’nDance", "img": "peluche-bongo-vraie"},
+    {"id": "leon", "nom": "Leon", "titre": "Peluche Pop’nDance", "img": "peluche-leon-vraie"},
+    {"id": "bamboo", "nom": "Bamboo", "titre": "Peluche Pop’nDance", "img": "peluche-bamboo-vraie"},
+    {"id": "missbella", "nom": "Miss NovaBella", "titre": "Peluche Pop’nDance", "img": "peluche-missbella-vraie"},
 ]
 PELUCHE_PRIX = 1999
 

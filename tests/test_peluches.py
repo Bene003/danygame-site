@@ -184,7 +184,7 @@ class TestFiche(unittest.TestCase):
         pel, jeu = js(lire("assets/reco.js") + """
 var C = require("./_catalogue.js").CATALOGUE;
 print(JSON.stringify([DGReco.carte("peluche-toby", C, { prix: 1999 }), DGReco.carte("runner-100", C, null)]))""")
-        self.assertIn('<img class="a" src="/img/peluche-toby-480.webp"', pel)
+        self.assertIn('<img class="a" src="/img/peluche-toby-vraie-600.webp"', pel)
         self.assertIn('<img class="b" src="/img/peluche-toby-enfant-480.webp"', pel)
         self.assertIn("<b>19,99 $</b>", pel)
         self.assertNotIn("<s>", pel)
