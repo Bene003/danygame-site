@@ -261,3 +261,14 @@ class VideoLCN(unittest.TestCase):                                       # 22/12
         self.assertIn('if (!v.getAttribute("src") && v.dataset.src) { v.src = v.dataset.src; v.load(); }', s)
         self.assertIn("prefers-reduced-motion: reduce", s)
         self.assertIn('b.setAttribute("aria-pressed", String(!v.muted));', s)
+
+
+class PromoEnHaut(unittest.TestCase):                                    # 22/12 (l'utilisateur, QG 1801) : comme popndance
+    def test_barres_au_dessus_des_articles(self):
+        p = lire("assets/panneau.js")
+        self.assertIn("corps.innerHTML = avis + promo + h;", p)
+        i = p.index("var promo = ")
+        bloc = p[i:p.index(";\n", i)]
+        self.assertIn('<div class="pn-livr">', bloc)                     # la barre de livraison gratuite
+        self.assertIn("lotsJeux(nj) + encore(nj)", bloc)                  # les lots de jeux et « Encore 1 jeu… »
+        self.assertNotIn("lotsJeux(nj)", p[p.index("var h = cles.map"):i])   # plus sous les articles

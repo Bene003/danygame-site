@@ -90,14 +90,16 @@
         "<div><h3>" + esc(c.nom) + "</h3><small>" + (estPeluche(k) ? "Peluche Pop’nDance" : "Jeu de société") + " · " + argent(prixDe(k)) + "</small>" +
         '<div class="pn-qte"><button type="button" data-a="-" aria-label="Moins">−</button><span>' + art[k] + '</span><button type="button" data-a="+" aria-label="Plus">+</button></div></div>' +
         '<div><div class="prix">' + argent(s) + '</div><button type="button" class="pn-suppr" data-a="x">Retirer</button></div></div>';
-    }).join("") + (window.DGReco ? window.DGReco.pel5(CAT, PEL, art, '<p class="pel5-t">Ajoute une peluche Pop’nDance</p>') : "") + lotsJeux(nj) + encore(nj);
+    }).join("") + (window.DGReco ? window.DGReco.pel5(CAT, PEL, art, '<p class="pel5-t">Ajoute une peluche Pop’nDance</p>') : "");
     var port = total >= LIV.gratuit_des ? 0 : LIV.prix, manque = LIV.gratuit_des - total;
-    h += '<div class="pn-livr">' + (port ? "Plus que <b>" + argent(manque) + "</b> d’achat et la livraison est <b>gratuite</b>." : "🎉 La livraison est <b>gratuite</b>.") +
-      '<div class="barre"><i style="width:' + Math.min(100, total / LIV.gratuit_des * 100) + '%"></i></div></div>';
+    // 22/12 (l'utilisateur, QG 1801) : comme sur popndance, la barre de livraison gratuite et les lots TOUT EN HAUT du
+    // panier, au-dessus des articles : on voit tout de suite ce qu'il manque.
+    var promo = '<div class="pn-livr">' + (port ? "Plus que <b>" + argent(manque) + "</b> d’achat et la livraison est <b>gratuite</b>." : "🎉 La livraison est <b>gratuite</b>.") +
+      '<div class="barre"><i style="width:' + Math.min(100, total / LIV.gratuit_des * 100) + '%"></i></div></div>' + lotsJeux(nj) + encore(nj);
     // 22/12 (QG 1710) : l'ancien bloc de recommandations (coupé sous les montants) est remplacé par la rangée
     // des 5 peluches, juste sous les articles (DGReco.pel5) : le bouton « Continuer vers le paiement » reste à l'écran.
     h += '<p class="pn-autre-site"><a href="https://www.popndance.com/compagnons.html">Nos peluches compagnons →</a></p>';   // 08/12 (Lucas) : le lien vers les peluches ; le panier suit
-    corps.innerHTML = avis + h;
+    corps.innerHTML = avis + promo + h;
     var bientot = ouverte === false;
     pied.innerHTML = '<div class="pn-tot"><span>Sous-total</span><span>' + argent(total) + "</span><span>Livraison</span><span>" + (port ? argent(port) : "Gratuite") +
       '</span><span class="g">Total</span><span class="g">' + argent(total + port) + '</span><span class="note">Taxes (TPS et TVQ) calculées à l’étape suivante.</span></div>' +
