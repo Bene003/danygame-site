@@ -67,6 +67,11 @@ class Nouveautes(unittest.TestCase):
         self.assertEqual([s["ok"] for s in r["sorties"]], [False, True])
         self.assertEqual(list(r["contacts"]), ["essai@x.ca"])
 
+    def test_stop_dany_game_reste_desabonne(self):
+        r = inscrire([OUI], contacts={"joueur@x.ca": {"attributes": {"DG_STOP": "2027-01-02T10:00:00Z"}, "listIds": []}})
+        self.assertTrue(r["sorties"][0]["ok"])
+        self.assertEqual(r["contacts"]["joueur@x.ca"]["attributes"], {"DG_STOP": "2027-01-02T10:00:00Z"})
+
     def test_desabonne_reste_desabonne(self):
         r = inscrire([OUI], contacts={"joueur@x.ca": {"emailBlacklisted": True, "attributes": {}, "listIds": []}})
         self.assertTrue(r["sorties"][0]["ok"])
@@ -110,6 +115,11 @@ print(JSON.stringify({ r: r.v, e: r.e || null, contacts: C, listes: LISTES, appe
                   self.session(payment_intent={"id": "pi", "latest_charge": {"refunded": True}}), self.session(customer_details={"name": "Sans courriel"})):
             r = self.ajouter(s)
             self.assertEqual(r["contacts"], {}, s)
+
+    def test_desabonne_pas_rajoute_par_un_nouvel_achat(self):
+        for x in ({"attributes": {"DG_STOP": "2027-01-02T10:00:00Z"}, "listIds": []}, {"emailBlacklisted": True, "attributes": {}, "listIds": []}):
+            r = self.ajouter(self.session(), contacts={"client@x.ca": dict(x)})
+            self.assertEqual((r["r"], r["contacts"]["client@x.ca"]["attributes"], r["contacts"]["client@x.ca"]["listIds"]), ("désabonné", x["attributes"], []))
 
     def test_eteint_par_defaut(self):
         r = self.ajouter(self.session(), env={k: v for k, v in ENV.items()})
@@ -164,8 +174,11 @@ class Desabonnement(unittest.TestCase):
         r = route("POST", {"action": "stop", "jeton": "Jstop_a_40x.ca"}, env=dict(ENV, NOUVEAUTES=""), contacts=self.QUI, listes=self.LISTES)
         self.assertEqual((r["statut"], r["corps"]), (200, {"ok": True}))
         c = r["contacts"]["a@x.ca"]
-        self.assertTrue(c["emailBlacklisted"])
-        self.assertEqual(c["listIds"], [3])                                         # les listes de popndance ne sont pas touchées
+        # 28/12 (l'utilisateur) : un STOP Dany Game SEULEMENT : pas de STOP général dans Brevo (popndance continue)
+        self.assertFalse(c.get("emailBlacklisted"))
+        self.assertRegex(c["attributes"]["DG_STOP"], r"^2\d{3}-\d\d-\d\dT")
+        self.assertIn(3, c["listIds"])                                              # les listes de popndance ne sont pas touchées
+        self.assertFalse({7, 8, 9} & set(c["listIds"]))
         self.assertEqual(c["attributes"]["DG_PANIER"], "")
 
     def test_lien_invente_ou_sans_cle(self):

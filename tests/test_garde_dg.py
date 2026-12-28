@@ -79,6 +79,18 @@ class Accord(unittest.TestCase):
         r = faire([["garder", dict(OUI, panier="runner-100-99.peluche-toby-2.inconnu-1")]])
         self.assertEqual(r["contacts"]["parent@x.ca"]["attributes"]["DG_PANIER"], "runner-100-10.peluche-toby-2")
 
+    def test_stop_dany_game_rien(self):
+        r = faire([["garder", OUI], ["rappels", T0 + J]], contacts={"parent@x.ca": {"attributes": {"DG_STOP": "2027-01-02T10:00:00Z"}, "listIds": []}})
+        self.assertTrue(r["sorties"][0]["ok"])
+        self.assertEqual((r["contacts"]["parent@x.ca"]["attributes"], r["envois"]), ({"DG_STOP": "2027-01-02T10:00:00Z"}, []))
+
+    def test_stop_dany_game_apres_la_demande(self):
+        r = faire([["garder", OUI]])
+        c = r["contacts"]
+        c["parent@x.ca"]["attributes"]["DG_STOP"] = "2027-01-02T10:00:00Z"
+        r = faire([["rappels", T0 + J]], contacts=c, listes=r["listes"], attributs=sorted(CHAMPS))
+        self.assertEqual(r["envois"], [])
+
     def test_desabonne_rien(self):
         r = faire([["garder", OUI], ["rappels", T0 + J]], contacts={"parent@x.ca": {"emailBlacklisted": True, "attributes": {}, "listIds": []}})
         self.assertTrue(r["sorties"][0]["ok"])                                       # on ne dit pas qui est désabonné

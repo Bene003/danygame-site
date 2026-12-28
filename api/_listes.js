@@ -4,15 +4,18 @@
 //                                      on peut leur écrire 2 ans après leur dernier achat (dansFenetre). Interrupteur LISTE_ACHETEURS.
 //   « Nouveaux jeux (accord) »       : la case « prévenez-moi quand un nouveau jeu sort », accord exprès. Interrupteur NOUVEAUTES.
 // Les champs sont préfixés DG_ : un même contact peut avoir un panier gardé chez popndance (PANIER…), sans mélange.
-// desabonner() : un clic dans un courriel → retiré des 3 listes, panier effacé, et STOP (emailBlacklisted) noté dans Brevo.
+// desabonner() : un clic dans un courriel → retiré des 3 listes, panier effacé, et un STOP DANY GAME SEULEMENT (28/12,
+// l'utilisateur) : liste « Désabonnés Dany Game » + DG_STOP = date et heure. Pas de STOP général dans Brevo : le compte est
+// commun, popndance garde ses propres courriels. Tous les envois de Dany Game lisent DG_STOP (et le STOP général).
 const { brevo, net, courrielValide } = require("./_brevo_contacts.js");
 const envois = require("./_envois.js");
 
-const LISTES = { panier: "Paniers gardés Dany Game", acheteurs: "Acheteurs Dany Game (tacite)", nouveautes: "Nouveaux jeux (accord)" };
+const LISTES = { panier: "Paniers gardés Dany Game", acheteurs: "Acheteurs Dany Game (tacite)", nouveautes: "Nouveaux jeux (accord)", stop: "Désabonnés Dany Game" };
 const CHAMPS = {
   panier: ["DG_PANIER", "DG_PANIER_DATE", "DG_PANIER_ACCORD", "DG_PANIER_RAPPELS"],
   acheteurs: ["DG_DERNIER_ACHAT"],
   nouveautes: ["DG_NJ_DATE", "DG_NJ_ACCORD"],
+  stop: ["DG_STOP"],
 };
 const JOUR = 86400, NOUVEAUX_JOUR = 40;       // Lucas (1429, popndance) : au plus 40 NOUVELLES personnes par 24 h et par liste
 
@@ -108,6 +111,7 @@ async function ajouterAcheteur(s, R, delaiMs = 4000) {
     if (!courrielValide(c)) return "courriel illisible";
     let minuterie;
     const travail = (async () => {
+      if (await envois.desabonne(c)) return "désabonné";                // 28/12 : un nouvel achat ne remet pas un STOP dans la liste
       const id = await liste("acheteurs", true);
       await brevo("POST", "contacts", { email: c, listIds: [id], updateEnabled: true, attributes: { DG_DERNIER_ACHAT: jourMontreal(s.created) } });
       return "ajouté";
@@ -119,11 +123,13 @@ async function ajouterAcheteur(s, R, delaiMs = 4000) {
   } catch (e) { return "erreur"; }
 }
 
-// ---- Le désabonnement en un clic : les 3 listes, le panier gardé effacé, et STOP dans Brevo. Marche toujours (même éteint).
+// ---- Le désabonnement en un clic : les 3 listes, le panier gardé effacé, et le STOP Dany Game (DG_STOP). Marche toujours (même éteint).
 async function desabonner(courriel) {
   const c = net(courriel), deListes = [];
-  for (const q of Object.keys(LISTES)) { const id = await liste(q, false); if (id) deListes.push(id); }
-  await brevo("POST", "contacts", { email: c, emailBlacklisted: true, updateEnabled: true });     // d'abord le STOP
+  for (const q of Object.keys(LISTES)) { if (q === "stop") continue; const id = await liste(q, false); if (id) deListes.push(id); }
+  const stop = await liste("stop", true);                                                          // d'abord le STOP Dany Game
+  await brevo("POST", "contacts", { email: c, listIds: [stop], updateEnabled: true,
+    attributes: { DG_STOP: new Date().toISOString().replace(/\.\d{3}Z$/, "Z") } });
   // les champs du panier n'existent que si sa liste existe (créés ensemble)
   const vide = ids.panier ? CHAMPS.panier.reduce((o, k) => Object.assign(o, { [k]: "" }), {}) : undefined;
   if (deListes.length) await brevo("PUT", "contacts/" + encodeURIComponent(c), Object.assign({ unlinkListIds: deListes }, vide ? { attributes: vide } : {}))

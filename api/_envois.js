@@ -33,7 +33,8 @@ async function envoyesAujourdhui(t) {
 }
 
 async function desabonne(courriel) {
-  try { return (await brevo("GET", "contacts/" + encodeURIComponent(net(courriel)))).emailBlacklisted === true; }
+  // 28/12 (l'utilisateur) : désabonné = STOP général de Brevo OU STOP Dany Game seulement (DG_STOP, api/_listes.js)
+  try { const x = await brevo("GET", "contacts/" + encodeURIComponent(net(courriel))); return x.emailBlacklisted === true || !!(x.attributes || {}).DG_STOP; }
   catch (e) { if (e.statut === 404) return false; throw e; }
 }
 

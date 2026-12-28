@@ -33,7 +33,8 @@ async function droit(courriel, deja) {
   const c = await lireBrevo("contacts/" + encodeURIComponent(courriel));
   if (c.status === 404) return "oui";
   if (!c.ok) throw new Error("Brevo " + c.status + " (contact)");
-  return ((await c.json()) || {}).emailBlacklisted ? "stop" : "oui";
+  const x = (await c.json()) || {};
+  return x.emailBlacklisted || (x.attributes || {}).DG_STOP ? "stop" : "oui";          // 28/12 : aussi le STOP Dany Game seulement
 }
 
 // Le courriel de chaque commande de l'ancienne boutique : celui de son colis Chit Chats (aucune lecture Brevo).

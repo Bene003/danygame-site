@@ -75,7 +75,7 @@ async function rappels(maintenant, { achatDepuis, dejaEnvoyes = 0, pause = PAUSE
     if (Date.now() > arretA) break;
     const c = net(x.email), a = x.attributes || {}, date = Number(a.DG_PANIER_DATE) || 0;
     if (enEssai && c !== envois.adresseEssai()) continue;                // en essai : personne d'autre
-    if (x.emailBlacklisted || !a.DG_PANIER || !date || maintenant - date > GARDE) { await effacer(c, id); bilan.efface++; continue; }
+    if (x.emailBlacklisted || a.DG_STOP || !a.DG_PANIER || !date || maintenant - date > GARDE) { await effacer(c, id); bilan.efface++; continue; }
     const avant = String(a.DG_PANIER_RAPPELS || ""), n = parseInt(avant, 10) || 0, t = Number(avant.split("|")[2]) || 0;
     if (n >= 2) { await effacer(c, id); bilan.efface++; continue; }
     if (n === 0 ? maintenant - date < RAPPEL1 : maintenant - t < RAPPEL2) continue;

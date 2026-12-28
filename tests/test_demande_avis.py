@@ -118,6 +118,13 @@ class Robot(unittest.TestCase):
         self.assertIn("avis", r["envois"][0]["tags"])
         self.assertEqual(r["lus"], 1)                                            # Brevo : 5 lectures par minute au plus
 
+    def test_stop_dany_game_pas_d_avis(self):
+        faux = """function (url) { return Promise.resolve({ ok: true, status: 200, headers: { get: function () { return null; } },
+          json: function () { return Promise.resolve(/dgstop/.test(url) ? { attributes: { DG_STOP: "2027-01-02T10:00:00Z" } } : { attributes: {} }); } }); }"""
+        r = js('var a = attendre(require("./_demande_avis.js").droit("dgstop@x.ca", new Set())), b = attendre(require("./_demande_avis.js").droit("ok@x.ca", new Set())); print(JSON.stringify([a.v, b.v]))',
+               dict(ENV, BREVO_API_KEY="k"), fetch=faux, remplacer={"_reessai.js": REESSAI})
+        self.assertEqual(r, ["stop", "oui"])
+
     def test_brevo_en_panne_rien_ne_part(self):
         r = robot(panne=True)
         self.assertEqual((r["envois"], r["marques"]), ([], []))
