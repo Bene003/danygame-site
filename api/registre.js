@@ -11,6 +11,8 @@
 //   POST { action: "importer_wc", commandes } les commandes WooCommerce (25 au plus par appel)
 //   GET|POST action=avis                     cron : les demandes d'avis des jeux (éteint : AVIS_ACTIF, _config.js)
 //   GET|POST action=suivi                    cron : les 3 derniers jours resynchronisés + le suivi Chit Chats
+//   GET|POST action=rappels                  cron (28/12), chaque heure de 8 h à 18 h : les rappels de « Garder mon panier »
+//                                            (api/_garde.js ; éteint sans COURRIELS_PANIER). Des nombres seulement.
 const crypto = require("crypto");
 const R = require("./_registre.js");
 const chitchats = require("./_chitchats.js");
@@ -36,7 +38,7 @@ function autorise(req, action) {
   const recue = cleRecue(req);
   const registre = String(process.env.REGISTRE_CLE || "").trim();
   const cron = String(process.env.CRON_SECRET || "").trim();
-  return (registre.length >= 24 && egal(recue, registre)) || (["suivi", "avis"].includes(action) && cron.length >= 16 && egal(recue, cron));
+  return (registre.length >= 24 && egal(recue, registre)) || (["suivi", "avis", "rappels"].includes(action) && cron.length >= 16 && egal(recue, cron));
 }
 
 async function stripe(chemin, params) {
@@ -52,6 +54,12 @@ const EXPAND_LISTE = [["expand[]", "data.line_items"], ["expand[]", "data.paymen
 const payee = (s) => !!s && s.status === "complete" && s.payment_status === "paid";
 // Seulement nos 2 boutiques (sans métadonnée = Pop’nDance, comme partout ailleurs).
 const nosBoutiques = (s) => ["", "popndance", "danygame"].includes(String((s.metadata && s.metadata.boutique) || "").trim().toLowerCase());
+
+// 28/12 : la personne a-t-elle payé une commande Dany Game depuis qu'elle a gardé son panier ? (rappels de « Garder mon panier »)
+async function achatDepuis(courriel, depuis) {
+  const l = await stripe("checkout/sessions", [["customer_details[email]", courriel], ["status", "complete"], ["created[gte]", String(depuis)], ["limit", "20"]]);
+  return (l.data || []).some((x) => x.created >= depuis && x.payment_status === "paid" && R.siteDe(x) === "Dany Game");
+}
 
 async function corpsJson(req) {
   if (req.body && typeof req.body === "object") return req.body;
@@ -144,6 +152,7 @@ module.exports = async (req, res) => {
     if (action === "remplir") return res.json(await remplir(corps.apres));
     if (action === "importer_wc") return res.json(await importerWC(corps.commandes));
     if (action === "suivi") return res.json(await suivi(maintenant));
+    if (action === "rappels") return res.json(await require("./_garde.js").rappels(maintenant, { achatDepuis }));
     if (action === "avis") return res.json(await require("./_demande_avis.js").demandesAvis(maintenant));
     return res.status(400).json({ erreur: "action inconnue" });
   } catch (e) {
@@ -159,3 +168,4 @@ module.exports.ajouter = ajouter;
 module.exports.remplir = remplir;
 module.exports.suivi = suivi;
 module.exports.importerWC = importerWC;
+module.exports.achatDepuis = achatDepuis;

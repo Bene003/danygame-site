@@ -864,3 +864,26 @@ body.lp-bas-on .temoins { bottom: calc(82px + env(safe-area-inset-bottom)); }
 
 /* 22/12 (QG 1806) : barre d'annonce tout en haut (livraison gratuite à partir de 35 $) */
 .annonce { margin: 0; padding: 7px 12px; background: #d4a017; color: #111; text-align: center; font-weight: 700; font-size: 13.5px; line-height: 1.3; }
+
+/* 28/12 : « Garder mon panier » (panneau) et la case « nouveaux jeux » (pied, merci). Cachés tant que c'est éteint. */
+.dg-piege { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.dg-case { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 4px; font-size: 15px; line-height: 1.45; color: var(--creme); cursor: pointer; text-align: left; }
+.dg-case input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--or); }
+.pn-garde small, .dg-nj small { display: block; margin: 0 0 6px 32px; font-size: 12.5px; line-height: 1.45; color: var(--doux); text-align: left; }
+.pn-garde-lien { display: block; width: 100%; margin: 10px 0 2px; padding: 10px; border: 2px solid var(--or); border-radius: 999px; background: transparent;
+  color: var(--or2); font: 800 15px "Sen", sans-serif; cursor: pointer; }
+.pn-garde-lien:hover { background: rgba(238,168,31,.12); }
+.pn-garde-fait, .dg-nj-fait { margin: 10px 0 2px; text-align: center; font-weight: 700; color: var(--or2); }
+.pn-garde { position: relative; margin: 0 0 14px; padding: 16px 16px 12px; border: 1px solid var(--ligne); border-radius: var(--rayon); background: var(--fond3); }
+.pn-garde label[for] { display: block; font-weight: 700; color: var(--creme); margin: 0 0 6px; }
+.pn-garde input[type=email], .dg-nj input[type=email] { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--ligne); border-radius: 10px;
+  background: var(--fond); color: var(--texte); font: 16px "Sen", sans-serif; }
+.pn-garde-x { position: absolute; top: 6px; right: 8px; border: 0; background: none; color: var(--doux); font-size: 24px; cursor: pointer; }
+.pn-garde-go { width: 100%; min-height: 46px; margin-top: 8px; border: 0; border-radius: 999px; background: var(--or); color: #1a1408; font: 800 16px "Sen", sans-serif; cursor: pointer; }
+.pn-garde-msg, .dg-nj-msg { min-height: 1em; margin: 6px 0 0; font-size: 14px; color: var(--or2); }
+.dg-nj { max-width: 520px; margin: 18px auto 0; text-align: left; }
+.dg-nj h2 { font-size: 18px; margin: 0 0 8px; }
+.dg-nj-c span { display: block; font-weight: 700; color: var(--creme); margin: 0 0 6px; font-size: 15px; }
+.dg-nj .btn { margin-top: 8px; }
+.pied-nj { padding-top: 6px; padding-bottom: 12px; }
+.pn-merci .dg-nj { margin-top: 16px; }

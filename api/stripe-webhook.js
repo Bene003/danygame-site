@@ -24,6 +24,8 @@ const CONFIG = require("./_config.js");
 const chitchats = require("./_chitchats.js");
 const colis = require("./_colis.js");
 const pub = require("./_pub.js");
+const listes = require("./_listes.js");
+const R = require("./_registre.js");
 
 const ENTREPRISE = { nom: "Ready Go Game (10985139 Canada Inc.)", adresse: "1008, rue des Fabricants, Terrebonne (Québec) J6Y 2A6" };
 const SITE = "https://www.danygamecollection.com";
@@ -289,6 +291,10 @@ async function traiter(sessionId, options) {
     // JAMAIS la réponse du webhook ; un oubli est rattrapé par le cron quotidien du registre.
     const reg = await ajouterAuRegistre({ session_id: s.id || sessionId });
     etapes.push("registre : " + (reg.ok ? reg.action || "ok" : reg.raison));
+    // 28/12 : la liste « Acheteurs Dany Game (tacite) » (api/_listes.js), seulement un achat payé et réel. Éteint sans
+    // LISTE_ACHETEURS=marche. Ne lève jamais d'erreur, 4 s au plus : si Brevo ne répond pas, la vente continue.
+    const acheteur = await listes.ajouterAcheteur(s, R);
+    if (acheteur !== "éteint") etapes.push("liste acheteurs : " + acheteur);   // rien à dire si c'est éteint
     // 22/12 : l'achat à Meta (API Conversions), une seule fois par commande ; éteint sans META_CAPI_TOKEN
     if (!fait.pub_meta) {
       const r = await pub.envoyerAchat(s, CONFIG.BOUTIQUE);

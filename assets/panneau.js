@@ -114,10 +114,11 @@
     // des 5 peluches, juste sous les articles (DGReco.pel5) : le bouton « Continuer vers le paiement » reste à l'écran.
     h += '<p class="pn-autre-site"><a href="https://www.popndance.com/compagnons.html">Nos peluches compagnons →</a></p>';   // 08/12 (Lucas) : le lien vers les peluches ; le panier suit
     corps.innerHTML = avis + promo + h;
+    corps.insertAdjacentHTML("afterbegin", gardeForm());   // 28/12 : le formulaire « garder » s'ouvre en haut, sans défiler
     var bientot = ouverte === false;
     pied.innerHTML = '<div class="pn-tot"><span>Sous-total</span><span>' + argent(total) + "</span><span>Livraison</span><span>" + (port ? argent(port) : "Gratuite") +
       '</span><span class="g">Total</span><span class="g">' + argent(total + port) + '</span><span class="note">Taxes de votre province calculées à l’étape suivante.</span></div>' +
-      '<button type="button" class="pn-go"' + (bientot ? " disabled" : "") + ">" + (bientot ? "Paiement en ligne bientôt disponible" : "Continuer vers le paiement →") + "</button>" +
+      '<button type="button" class="pn-go"' + (bientot ? " disabled" : "") + ">" + (bientot ? "Paiement en ligne bientôt disponible" : "Continuer vers le paiement →") + "</button>" + garde() +
       (bientot ? "" : CONF) +
       (bientot ? '<p class="pn-preco">La boutique en ligne ouvre très bientôt. En attendant, nos jeux sont en vente dans nos points de vente.</p>' : "");
   }
@@ -130,6 +131,12 @@
     if (b === retour) { etape = 1; demonter(); if (window.PanierCommun) window.PanierCommun.reprendre(); return rendre(); }
     if (b.classList.contains("pn-go") && !b.disabled) return payer();
     if (b.dataset.recoAjout) return ajouter(b.dataset.recoAjout, false);
+    if (b.dataset.garde) {                                          // 28/12 : ouvrir / fermer « Garder mon panier »
+      gardeEtat = b.dataset.garde === "1" ? "ouvert" : ""; rendre(); corps.scrollTop = 0;
+      var fo = corps.querySelector(gardeEtat ? "#pnGardeC" : "x") || pied.querySelector(".pn-garde-lien");
+      if (fo) fo.focus({ preventScroll: true });
+      return;
+    }
     var l = b.closest(".pn-art"); if (!l) return;
     var p = P.lire(), k = l.dataset.k;
     if (b.dataset.a === "+") p[k] = Math.min(10, (p[k] || 0) + 1);
@@ -165,7 +172,7 @@
   }
 
   function ouvrir(et) {
-    demonter(); etape = et || 1; dernierFocus = document.activeElement; rendre();
+    demonter(); etape = et || 1; dernierFocus = document.activeElement; gardeInit(); rendre();
     pn.classList.add("ouvert"); voile.classList.add("ouvert"); pn.setAttribute("aria-hidden", "false");
     document.documentElement.style.overflow = "hidden";
     setTimeout(function () { pn.querySelector(".pn-x").focus(); }, 60);
@@ -279,6 +286,11 @@
       '<p data-merci>Votre paiement est confirmé. Vous recevrez votre reçu par courriel dans quelques minutes.</p></div>';
     pied.innerHTML = '<button type="button" class="pn-go pn-fin">Continuer à magasiner</button>';
     pied.querySelector(".pn-fin").addEventListener("click", fermer);
+    // 28/12 : la case « nouveaux jeux » (assets/courriels.js), seulement si elle est allumée ; jamais cochée d'avance
+    if (window.DGCourriels) window.DGCourriels.etat().then(function (d) {
+      var m = corps.querySelector(".pn-merci");
+      if (d.nouveautes && etape === 3 && m && !m.querySelector(".dg-nj")) m.insertAdjacentHTML("beforeend", window.DGCourriels.html("panneau-merci"));
+    });
     if (!/^cs_(live|test)_[A-Za-z0-9]+$/.test(id)) return;
     fetch("/api/paiement?session_id=" + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (d) {
       var deja = null; try { deja = localStorage.getItem("dg-achat-" + id.slice(-12)); } catch (e) {}
@@ -289,6 +301,75 @@
       var p = corps.querySelector("[data-merci]");
       if (d.numero && p) p.textContent = "Votre paiement est confirmé (commande " + d.numero + "). Vous recevrez votre reçu par courriel dans quelques minutes.";
     }).catch(function () {});
+  }
+
+  // ---- 28/12 (l'utilisateur, par Sam) : « Garder mon panier », comme popndance (approuvé le 21/12). Sous « Continuer vers
+  // le paiement », un lien ouvre : courriel + case NON cochée (le texte exact est la preuve de l'accord, api/_garde.js).
+  // Sans case cochée, rien n'est gardé. Dans le même formulaire, la case « nouveaux jeux » (api/_listes.js), à part.
+  // Rien ne se voit tant que c'est éteint côté serveur (GET /api/contact?action=etat, assets/courriels.js).
+  var TX_GARDE = "Oui, rappelez-moi mon panier par courriel (2 rappels au plus).";
+  var SOUS_GARDE = "Seulement pour ce rappel, jamais pour des pubs. Effacé après 30 jours. Dany Game Collection. Vous pouvez retirer votre accord à tout moment.";
+  var CONFID = ' <a href="/politique-de-confidentialite/">Confidentialité</a>';
+  var gardeOk = false, njOk = false, gardeEtat = "", gardeSaisi = "", gardeCase = false, njCase = false, gardeSig = "";
+  function gardePanier() { var a = propre().art; return Object.keys(a).map(function (k) { return k + "-" + a[k]; }).join("."); }
+  function garde() {
+    if (!(gardeOk || njOk) || etape !== 1 || ouverte === false) return "";
+    // le panier a changé après « C'est noté! » → le lien revient ; rien ne part sans un nouveau geste du client
+    if (gardeEtat === "fait" && gardeSig !== gardePanier()) gardeEtat = "";
+    if (gardeEtat === "fait") return '<p class="pn-garde-fait" role="status">✓ C’est noté! Nous vous écrirons par courriel.</p>';
+    if (gardeEtat === "ouvert") return "";
+    return '<button type="button" class="pn-garde-lien" data-garde="1">' + (gardeOk ? "Garder mon panier par courriel" : "Être prévenu des nouveaux jeux") + "</button>";
+  }
+  function gardeForm() {
+    if (!(gardeOk || njOk) || etape !== 1 || gardeEtat !== "ouvert") return "";
+    return '<form class="pn-garde" novalidate><button type="button" class="pn-garde-x" data-garde="0" aria-label="Fermer sans rien garder">×</button>' +
+      '<label for="pnGardeC">Votre courriel</label><input id="pnGardeC" type="email" autocomplete="email" inputmode="email" maxlength="120" value="' + esc(gardeSaisi) + '">' +
+      '<input class="dg-piege" name="site_web" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+      (gardeOk ? '<label class="dg-case"><input type="checkbox" id="pnGardeOui"' + (gardeCase ? " " + "checked" : "") + "><span>" + TX_GARDE + "</span></label><small>" + SOUS_GARDE + CONFID + "</small>" : "") +
+      (njOk && window.DGCourriels ? '<label class="dg-case"><input type="checkbox" id="pnNjOui"' + (njCase ? " " + "checked" : "") + "><span>" + window.DGCourriels.TEXTE + "</span></label><small>" + window.DGCourriels.SOUS + CONFID + "</small>" : "") +
+      '<button type="submit" class="pn-garde-go">' + (gardeOk ? "Garder mon panier" : "Me prévenir") + '</button><p class="pn-garde-msg" role="status"></p></form>';
+  }
+  function gardeInit() {
+    if (gardeInit.fait || !window.DGCourriels) return; gardeInit.fait = true;
+    window.DGCourriels.etat().then(function (d) {
+      gardeOk = d.garde; njOk = d.nouveautes;
+      if ((gardeOk || njOk) && pn.classList.contains("ouvert") && etape === 1) rendre();
+    });
+  }
+  pn.addEventListener("input", function (e) {
+    if (e.target.id === "pnGardeC") gardeSaisi = e.target.value;
+    if (e.target.id === "pnGardeOui") gardeCase = e.target.checked;     // les cases ne se cochent que par le client
+    if (e.target.id === "pnNjOui") njCase = e.target.checked;
+  });
+  pn.addEventListener("submit", function (e) {
+    var f = e.target; if (!f.classList || !f.classList.contains("pn-garde")) return;
+    e.preventDefault();
+    var c = f.querySelector("#pnGardeC").value.trim(), g = f.querySelector("#pnGardeOui"), n = f.querySelector("#pnNjOui");
+    var oui = !!(g && g.checked), nj = !!(n && n.checked), msg = f.querySelector(".pn-garde-msg"), go = f.querySelector(".pn-garde-go");
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(c)) { msg.textContent = "Vérifiez votre courriel."; return; }
+    if (!oui && !nj) { msg.textContent = "Cochez une case pour qu’on puisse vous écrire."; return; }
+    var panier = gardePanier(), piege = f.querySelector(".dg-piege").value;
+    go.disabled = true; msg.textContent = "";
+    var demandes = [];
+    if (oui) demandes.push(fetch("/api/contact?action=garde", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      courriel: c, accord: true, texte: "dg-panier-28dec", panier: panier, page: location.pathname + "#panier", site_web: piege }) })
+      .then(function (r) { return r.json().then(function (d) { return r.ok && d && d.ok === true; }); }));
+    if (nj) demandes.push(piege ? Promise.resolve(true) : window.DGCourriels.inscrire(c, "panier"));
+    Promise.all(demandes).then(function (l) {
+      if (l.every(Boolean)) { gardeSig = panier; gardeEtat = "fait"; gardeSaisi = ""; gardeCase = njCase = false; rendre(); corps.scrollTop = 0; return; }
+      msg.textContent = "Oups, ça n’a pas marché. Réessayez dans un moment."; go.disabled = false;
+    }).catch(function () { msg.textContent = "Oups, ça n’a pas marché. Réessayez dans un moment."; go.disabled = false; });
+  });
+
+  // ---- 28/12 : le lien des rappels (?panier=runner-100-1.peluche-toby-2#panier) remplit le panier, puis l'adresse
+  // redevient propre. Seulement ce qui se vend (propre() retire le reste), 10 au plus par article.
+  var lienPanier = new URLSearchParams(location.search).get("panier");
+  if (lienPanier) {
+    var repris = {};
+    lienPanier.split(".").forEach(function (x) { var i = x.lastIndexOf("-"), k = i > 0 ? x.slice(0, i) : "", n = parseInt(x.slice(i + 1), 10) || 0;
+      if (k && CAT[k] && n > 0) repris[k] = Math.min(10, n); });
+    if (Object.keys(repris).length) P.garder(repris);
+    try { var u = new URL(location.href); u.searchParams.delete("panier"); history.replaceState(null, "", u.pathname + (u.search || "") + u.hash); } catch (e) {}
   }
 
   // ---- branchements sur toutes les pages

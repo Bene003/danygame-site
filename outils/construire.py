@@ -115,6 +115,23 @@ PAIE = ('<p class="paie" aria-label="Moyens de paiement acceptés"><span class="
 CONF_LIGNE = '<p class="conf-l"><span>🔒 Paiement sécurisé</span> <span>Expédié du Québec</span> <span>3 à 7 jours ouvrables</span> <span>Annulation possible avant l’expédition</span></p>'
 
 
+# 28/12 (l'utilisateur, par Sam) : la case « nouveaux jeux » (accord exprès, api/_listes.js). CACHÉE (hidden) dans la page :
+# assets/courriels.js ne la montre que si NOUVEAUTES est allumé dans Vercel. Jamais cochée d'avance. Le même texte que
+# assets/courriels.js (html) : le texte exact est la preuve de l'accord.
+NJ_TEXTE = "Oui, prévenez-moi par courriel quand un nouveau jeu Dany Game sort."
+NJ_SOUS = "Pas plus d'un courriel par mois. Dany Game Collection. Vous pouvez retirer votre accord à tout moment, en un clic."
+
+
+def form_nj(lieu, titre=""):
+    t = f"<h2>{E(titre)}</h2>" if titre else ""
+    return (f'<form class="dg-nj" data-nj="{lieu}" hidden novalidate>{t}<label class="dg-nj-c"><span>Votre courriel</span>'
+            '<input type="email" name="courriel" autocomplete="email" inputmode="email" maxlength="120" required></label>'
+            '<input class="dg-piege" name="site_web" tabindex="-1" autocomplete="off" aria-hidden="true">'
+            f'<label class="dg-case"><input type="checkbox" name="oui"><span>{NJ_TEXTE}</span></label>'
+            f'<small>{NJ_SOUS} <a href="/politique-de-confidentialite/">Confidentialité</a></small>'
+            '<button type="submit" class="btn">Me prévenir</button><p class="dg-nj-msg" role="status"></p></form>')
+
+
 def pied():
     soc = "".join(f'<a href="{u}" rel="noopener" target="_blank">{n}</a>' for n, u in C.SOCIAUX)
     menu = "".join(f'<li><a href="{h}">{E(n)}</a></li>' for h, n in [("/", "Accueil"), ("/shop/", "Boutique"), ("/videohowtoplay1/", "Comment jouer"), ("/contact/", "Contact"), ("/ou-trouver-nos-jeux/", "Où trouver nos jeux")])
@@ -130,6 +147,7 @@ def pied():
     <div><h2>Informations de contact</h2><p>{MAIL}</p><p class="soc">{soc}</p></div>
     <div><h2>Nos politiques</h2><ul>{pol}</ul></div>
   </div>
+  <div class="w pied-nj">{form_nj("pied", "Nouveaux jeux")}</div>
   <p class="copy">© 2026 • Ready Go Game • Tous les droits réservés</p>
 </footer>"""
 
@@ -146,6 +164,7 @@ def entete_court():
 def pied_court():
     pol = " · ".join(f'<a href="{h}">{E(n)}</a>' for h, n in [("/politique-de-retour/", "Politique de retour"), ("/politique-de-confidentialite/", "Confidentialité"), ("/faq/", "FAQ"), ("/contact/", "Contact")])
     return f"""<footer class="pied pied-court"><div class="w"><p class="fier">Ready Go! Game · Fièrement Québécois!</p><p class="pol">{pol}</p>
+  <div class="pied-nj">{form_nj("pied", "Nouveaux jeux")}</div>
   <p class="copy">© 2026 • Ready Go Game • Tous les droits réservés</p></div></footer>"""
 
 
@@ -154,7 +173,7 @@ def page(chemin, titre, desc, corps, actif=None, jsonld=None, extra_tete="", scr
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
     robots = "" if index else '<meta name="robots" content="noindex">'
     # 07/12 : le panneau panier (assets/panneau.js) sur TOUTES les pages, comme Pop’nDance
-    js = "".join(f'<script src="/assets/{s}?v={VERSION}" defer></script>' for s in ("suivi.js", "site.js", "catalogue.js", "reco.js", "lots-jeux.js", "panneau.js", "pixel.js") + tuple(scripts))
+    js = "".join(f'<script src="/assets/{s}?v={VERSION}" defer></script>' for s in ("suivi.js", "site.js", "catalogue.js", "reco.js", "lots-jeux.js", "courriels.js", "panneau.js", "pixel.js") + tuple(scripts))
     t = titre + (" – Dany Game Collection" if titre != "Dany Game Collection" else "")
     return f"""<!doctype html>
 <html lang="fr-CA">
@@ -591,8 +610,19 @@ def panier_et_merci():
 <p data-merci>Votre paiement est confirmé. Vous recevrez votre reçu par courriel dans quelques minutes.</p>
 <p class="merci-conf">Votre colis part du Québec avec Postes Canada : comptez 3 à 7 jours ouvrables. Vous pouvez annuler avant l’expédition.</p>
 <p>Une question? Écrivez-nous à {MAIL}.</p>
+{form_nj("merci")}
 <p><a class="btn" href="/shop/">Retour à la boutique</a></p></section>"""
     ecrire("merci/index.html", page("/merci/", "Merci", "Merci pour votre commande.", corps, index=False, scripts=("merci.js",)))
+
+
+def desabonnement():
+    """28/12 : la page du lien « Me désabonner » des courriels (jeton signé, api/_jeton.js). Le bouton confirme (POST) : les
+    antivirus ouvrent les liens, une simple visite ne désabonne personne. Gmail et Apple Mail, eux, appellent l'API directement."""
+    corps = """<section class="w etroit titre-page"><h1>Me désabonner</h1>
+<p data-stop>Vous ne recevrez plus nos courriels automatiques (rappels de panier, nouveaux jeux). Vos reçus et votre numéro de suivi continuent d’arriver.</p>
+<p><button class="btn" type="button" data-stop-ok>Confirmer mon désabonnement</button></p>
+<p class="etat" role="status" data-stop-etat></p></section>"""
+    ecrire("desabonnement/index.html", page("/desabonnement/", "Me désabonner", "Se désabonner des courriels de Dany Game Collection.", corps, index=False, scripts=("desabonnement.js",)))
 
 
 def suivi_commande():
@@ -677,5 +707,5 @@ def plan_du_site():
 
 if __name__ == "__main__":
     accueil(); boutique(); [produit(p) for p in C.PRODUITS]; [jouer(p) for p in C.PRODUITS if p['slug'] in C.PUBS and p['stock']]; [videos(k, v) for k, v in C.VIDEOS.items()]
-    faq(); contact(); magasins(); legal(); panier_et_merci(); suivi_commande(); avis(); erreur404(); catalogue_js(); plan_du_site()
+    faq(); contact(); magasins(); legal(); panier_et_merci(); desabonnement(); suivi_commande(); avis(); erreur404(); catalogue_js(); plan_du_site()
     print("ok")

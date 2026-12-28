@@ -222,6 +222,9 @@
     },
     "api/contact.js": {
       "maxDuration": 15
+    },
+    "api/registre.js": {
+      "maxDuration": 60
     }
   },
   "crons": [
@@ -232,6 +235,10 @@
     {
       "path": "/api/registre?action=avis",
       "schedule": "30 15 * * *"
+    },
+    {
+      "path": "/api/registre?action=rappels",
+      "schedule": "0 13-23 * * *"
     }
   ]
 }
