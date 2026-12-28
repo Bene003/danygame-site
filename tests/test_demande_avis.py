@@ -45,10 +45,26 @@ class DemandeAvis(unittest.TestCase):
         r = json.loads(lire("vercel.json"))["rewrites"]
         self.assertIn({"source": "/api/avis", "destination": "https://magivie-studio.onrender.com/enfant/api/avis"}, r)
 
+    def test_allume_mais_pas_avant_le_4_janvier(self):
+        # 28/12 (l'utilisateur) : allumé, mais les livraisons de décembre n'ont leur demande qu'à partir du 4/01/2027
+        c = lire("api/_config.js")
+        self.assertIn("AVIS_ACTIF: true,", c)
+        self.assertIn("AVIS_DES: 1799038800,", c)                                # 4/01/2027 à 0 h, heure de Montréal
+
     def test_eteint(self):
-        self.assertIn("AVIS_ACTIF: false,", lire("api/_config.js"))
         r = robot(allume=False)
         self.assertEqual((r["bilan"], r["appels"]), ({"etat": "éteint"}, 0))
+
+    def test_rien_avant_le_4_janvier(self):
+        for t in (1799038799, 1798934400):                                       # 3/01 à 23 h 59 ; 29/12 (UTC)
+            r = robot(maintenant=t)
+            self.assertEqual((r["bilan"], r["appels"], r["envois"]), ({"etat": "attente", "des": "2027-01-04"}, 0, []))
+
+    def test_le_4_janvier_ca_part(self):
+        r = robot(maintenant=1799038800)
+        self.assertIsNone(r["e"])
+        self.assertGreater(r["appels"], 0)
+        self.assertNotIn("etat", r["bilan"])
 
 
 T, J = 1800000000, 86400
@@ -69,7 +85,7 @@ VENTES = [vente("a", 6, "dragonsdeal-1.runner-100-2", "A@x.ca", "E1"), vente("a2
 ENVOIS = [{"id": "E1", "status": "delivered"}, {"id": "E2", "status": "in_transit"}, {"id": "E3", "status": "delivered", "order_id": "WC-4180", "to_email": "WC@x.ca"}, {"id": "E4", "status": "ready", "order_id": "WC-4181", "to_email": "wc2@x.ca"}]
 
 
-def robot(allume=True, panne=False):
+def robot(allume=True, panne=False, maintenant=T):
     faux = """function (url, o) { o = o || {}; url = String(url); var d = {}, st = 200; N++;
       if (/api\\.stripe/.test(url) && o.method === "POST") MARQUES.push(/payment_intents\\/(\\w+)/.exec(url)[1]);
       else if (/api\\.stripe/.test(url)) d = { data: %s, has_more: false };
@@ -80,9 +96,11 @@ def robot(allume=True, panne=False):
       else st = 404;
       return Promise.resolve({ ok: st < 300, status: st, headers: { get: function () { return null; } }, json: function () { return Promise.resolve(d); }, text: function () { return Promise.resolve(JSON.stringify(d)); } }); }""" % (
         json.dumps(VENTES), json.dumps(ENVOIS), json.dumps(panne))
-    cfg = lire("api/_config.js").replace("AVIS_ACTIF: false", "AVIS_ACTIF: true") if allume else lire("api/_config.js")
+    cfg = lire("api/_config.js").replace("AVIS_ACTIF: false", "AVIS_ACTIF: true")
+    if not allume:
+        cfg = cfg.replace("AVIS_ACTIF: true", "AVIS_ACTIF: false")
     return js("""var N = 0, LUS = 0, MARQUES = [], ENVOIS = []; var r = attendre(require("./_demande_avis.js").demandesAvis(%d));
-print(JSON.stringify({ bilan: r.v, e: r.e || null, appels: N, lus: LUS, marques: MARQUES, envois: ENVOIS.map(function (m) { return { a: m.to[0].email, t: m.textContent, s: m.subject, tags: m.tags }; }) }))""" % T,
+print(JSON.stringify({ bilan: r.v, e: r.e || null, appels: N, lus: LUS, marques: MARQUES, envois: ENVOIS.map(function (m) { return { a: m.to[0].email, t: m.textContent, s: m.subject, tags: m.tags }; }) }))""" % maintenant,
               dict(ENV, STRIPE_SECRET_KEY="sk_x", BREVO_EXPEDITEUR="info@x.ca"), fetch=faux, remplacer={"_reessai.js": REESSAI, "_config.js": cfg})
 
 

@@ -1,5 +1,5 @@
 // 15/12 (l'utilisateur) : la demande d'avis pour les JEUX Dany Game, envoyée chaque jour par le cron (registre?action=avis).
-// ÉTEINTE tant que AVIS_ACTIF vaut false dans _config.js : rien n'est lu, rien ne part.
+// ÉTEINTE tant que AVIS_ACTIF vaut false dans _config.js, et avant AVIS_DES (4/01/2027) : rien n'est lu, rien ne part.
 //   - commandes payées il y a 5 à 45 jours, dès que le colis est livré (Chit Chats) ; jamais confirmé livré : 30 jours
 //     après l'achat, avec un texte qui ne dit pas « livré » ;
 //   - une commande avec une peluche est laissée au robot de Pop’nDance (il lit aussi les ventes d'ici) ;
@@ -62,6 +62,7 @@ async function ventes(maintenant) {
 
 async function demandesAvis(maintenant = Math.floor(Date.now() / 1000)) {
   if (CONFIG.AVIS_ACTIF !== true) return { etat: "éteint" };
+  if (!(maintenant >= CONFIG.AVIS_DES)) return { etat: "attente", des: new Date((CONFIG.AVIS_DES - 5 * 3600) * 1000).toISOString().slice(0, 10) };
   const bilan = { envoyees: 0, deja: 0, stop: 0, pas_livrees: 0, erreurs: 0 }, vus = new Set(), aFaire = [];
   const envois = await chitchats.listerEnvois(new Date((maintenant - 50 * JOUR) * 1000).toISOString().slice(0, 10));
   const livre = (e) => !!e && e.status === "delivered";

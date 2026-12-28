@@ -45,7 +45,10 @@ module.exports = {
 
   // 15/12 : les demandes d'avis pour les jeux (api/_demande_avis.js). false = RIEN ne part. À allumer seulement après le
   // oui de l'utilisateur sur le courriel, et quand Magivie accepte les avis des 4 jeux.
-  AVIS_ACTIF: false,
+  // 28/12 (l'utilisateur) : ALLUMÉ, mais rien n'est lu ni envoyé avant AVIS_DES : le 4/01/2027 à 0 h, heure de Montréal
+  // (les commandes livrées en décembre ont leur demande à partir du 4 janvier).
+  AVIS_ACTIF: true,
+  AVIS_DES: 1799038800,
 
   MAX_PAR_JEU: 10,
 };

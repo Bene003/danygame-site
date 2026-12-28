@@ -24,6 +24,20 @@
     var pel = Object.keys(art).reduce(function (s, k) { return s + (estPeluche(k) ? prixDe(k) * art[k] : 0); }, 0);
     return pel + (LJ ? LJ.total(nbJeux(art)) : Object.keys(art).reduce(function (s, k) { return s + (estPeluche(k) ? 0 : prixDe(k) * art[k]); }, 0));
   }
+  // 28/12 (Edith, QG 2048 ; l'utilisateur : oui) : le prix de CHAQUE LIGNE, avec le lot réparti comme sur Stripe
+  // (DGLotsJeux.lignes, même ordre que le serveur) : 2 jeux = 39,95 $ sur la ligne, pas 49,90 $.
+  // PRIX-LIGNES-DEBUT
+  function prixLignes(art, LJ, estPeluche, prixDe) {
+    var p = {}, unites = [];
+    Object.keys(art).forEach(function (k) {
+      if (estPeluche(k)) p[k] = prixDe(k) * art[k];
+      else for (var i = 0; i < art[k]; i++) unites.push(k);
+    });
+    if (LJ) LJ.lignes(unites).forEach(function (l) { p[l.id] = (p[l.id] || 0) + l.prix * l.qte; });
+    else unites.forEach(function (k) { p[k] = (p[k] || 0) + prixDe(k); });
+    return p;
+  }
+  // PRIX-LIGNES-FIN
   function lotsJeux(n) {
     if (!LJ) return "";
     var vus = {};
@@ -82,12 +96,12 @@
       pied.innerHTML = '<button type="button" class="pn-go" disabled>Continuer vers le paiement</button>';
       return;
     }
-    var total = sousTotal(art), nj = nbJeux(art);
+    var total = sousTotal(art), nj = nbJeux(art), PL = prixLignes(art, LJ, estPeluche, prixDe);
     var h = cles.map(function (k) {
-      var c = CAT[k], s = prixDe(k) * art[k];
+      var c = CAT[k], s = PL[k], enLot = s !== prixDe(k) * art[k];
       // 06/12 : une peluche dans le panier montre la 2e photo de sa fiche Pop’nDance (avec un enfant)
       return '<div class="pn-art" data-k="' + esc(k) + '"><div class="im' + (c.photo ? " ph" : "") + '"><img src="' + esc(c.photo || c.image) + '" alt=""></div>' +
-        "<div><h3>" + esc(c.nom) + "</h3><small>" + (estPeluche(k) ? "Peluche Pop’nDance" : "Jeu de société") + " · " + argent(prixDe(k)) + "</small>" +
+        "<div><h3>" + esc(c.nom) + "</h3><small>" + (estPeluche(k) ? "Peluche Pop’nDance" : "Jeu de société") + " · " + (enLot ? "prix du lot" : argent(prixDe(k))) + "</small>" +
         '<div class="pn-qte"><button type="button" data-a="-" aria-label="Moins">−</button><span>' + art[k] + '</span><button type="button" data-a="+" aria-label="Plus">+</button></div></div>' +
         '<div><div class="prix">' + argent(s) + '</div><button type="button" class="pn-suppr" data-a="x">Retirer</button></div></div>';
     }).join("") + (window.DGReco ? window.DGReco.pel5(CAT, PEL, art, '<p class="pel5-t">Ajoute une peluche Pop’nDance</p>') : "");
@@ -102,7 +116,7 @@
     corps.innerHTML = avis + promo + h;
     var bientot = ouverte === false;
     pied.innerHTML = '<div class="pn-tot"><span>Sous-total</span><span>' + argent(total) + "</span><span>Livraison</span><span>" + (port ? argent(port) : "Gratuite") +
-      '</span><span class="g">Total</span><span class="g">' + argent(total + port) + '</span><span class="note">Taxes (TPS et TVQ) calculées à l’étape suivante.</span></div>' +
+      '</span><span class="g">Total</span><span class="g">' + argent(total + port) + '</span><span class="note">Taxes de votre province calculées à l’étape suivante.</span></div>' +
       '<button type="button" class="pn-go"' + (bientot ? " disabled" : "") + ">" + (bientot ? "Paiement en ligne bientôt disponible" : "Continuer vers le paiement →") + "</button>" +
       (bientot ? "" : CONF) +
       (bientot ? '<p class="pn-preco">La boutique en ligne ouvre très bientôt. En attendant, nos jeux sont en vente dans nos points de vente.</p>' : "");

@@ -217,7 +217,7 @@ FAQ = [
     ("Où livrez-vous ?",
      ["Nous livrons partout au Canada, avec Postes Canada."] +
      [f"<b>Frais de livraison :</b> 5,99 $ par commande, et la livraison est <b>gratuite dès {SEUIL} d’achat</b> (avant taxes). "
-      "Les taxes (TPS et TVQ) sont ajoutées lors de la validation finale de votre panier."]),
+      "Les taxes de votre province sont ajoutées lors de la validation finale de votre panier."]),
     ("Puis-je annuler ma commande une fois qu’elle a été passée ?",
      ["Vous pouvez demander l’annulation de votre commande tant que celle-ci n’a pas encore été remise au transporteur (statut « En cours de traitement »). Une fois le colis expédié, l’annulation n’est plus possible et vous devrez suivre notre procédure de retour.",
       "<b>Remboursement :</b> En cas d’annulation approuvée, le remboursement sera automatiquement effectué sur la méthode de paiement originale utilisée lors de l’achat.",
