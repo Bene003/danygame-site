@@ -12,6 +12,7 @@
       intro: "Ton compagnon se prépare pour le voyage. Voici ton reçu.",
       commande: "Commande", date: "Date", paye: "Payé par carte",
       article: "Ton compagnon", qte: "Qté", sous: "Sous-total", livraison: "Livraison", gratuite: "Gratuite",
+      promo: " (code promo)",                                   // 29/12 : livraison offerte par un code promo Dany Game
       taxes: "Taxes", total: "Total payé", adresse: "Livré à",
       suite: "Et maintenant ?",
       etapes: ["Livraison en 3 à 7 jours ouvrables.",
@@ -98,7 +99,7 @@
       <tr><td style="padding:5px 0;color:${fort ? "#0A0F3C" : "#4A5080"};font-size:${fort ? 18 : 15}px;font-weight:${fort ? 800 : 500}">${esc(lib)}</td>
       <td style="padding:5px 0;text-align:right;color:#0A0F3C;font-size:${fort ? 20 : 15}px;font-weight:${fort ? 800 : 600};white-space:nowrap">${val}</td></tr>`;
     const totaux = [ligneTotal(t.sous, argent(c.sous_total, lang)),
-      ligneTotal(t.livraison, c.livraison ? argent(c.livraison, lang) : esc(t.gratuite))]
+      ligneTotal(t.livraison, c.livraison ? argent(c.livraison, lang) : esc(t.gratuite + (c.code_promo ? t.promo || "" : "")))]
       .concat((c.taxes && c.taxes.length ? c.taxes : []).map((x) => ligneTotal(x.nom || t.taxes, argent(x.montant, lang))))
       .join("") + `<tr><td colspan="2" style="padding:6px 0"><div style="height:2px;background:#0010FF;border-radius:2px"></div></td></tr>` +
       ligneTotal(t.total, argent(c.total, lang), true);
@@ -149,7 +150,7 @@
       `${t.commande} ${c.numero} · ${jour(c.date, lang)}`, "",
       ...c.articles.map((a) => `${a.qte} × ${a.nom} — ${argent(a.total, lang)}`), "",
       `${t.sous} : ${argent(c.sous_total, lang)}`,
-      `${t.livraison} : ${c.livraison ? argent(c.livraison, lang) : t.gratuite}`,
+      `${t.livraison} : ${c.livraison ? argent(c.livraison, lang) : t.gratuite}${!c.livraison && c.code_promo ? t.promo || "" : ""}`,
       ...(c.taxes || []).map((x) => `${x.nom || t.taxes} : ${argent(x.montant, lang)}`),
       `${t.total} : ${argent(c.total, lang)}`, "",
       ...(c.adresse && c.adresse.length ? [t.adresse + " :", ...c.adresse, ""] : []),

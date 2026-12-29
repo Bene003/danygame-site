@@ -116,7 +116,17 @@ function commande(s) {
     taxes,
     total: s.amount_total || 0,
     adresse,
+    // 29/12 : le code promo « livraison gratuite » de la session (api/paiement.js), seulement s'il y en a un
+    ...(s.metadata && /^[A-Z0-9_-]{3,40}$/.test(String(s.metadata.code || "")) ? { code_promo: String(s.metadata.code) } : {}),
   };
+}
+
+// 29/12 : le ticket boutique (api/_ticket.js, fichier PARTAGÉ avec popndance, donc pas touché) dit « Livraison gratuite » ;
+// avec un code promo, on y ajoute le code, pour la boutique seulement (le client ne le voit pas dans son reçu).
+function avecCodePromo(b, c) {
+  if (!c || !c.code_promo) return b;
+  const t = "Livraison gratuite (code promo " + c.code_promo + ")";       // code : lettres, chiffres, - et _ seulement
+  return Object.assign({}, b, { texte: b.texte.split("Livraison gratuite").join(t), html: b.html.split("Livraison gratuite").join(t) });
 }
 
 async function brevo(message) {
@@ -248,9 +258,9 @@ async function traiter(sessionId, options) {
           const avecEtiquette = part === porteur;                  // l'étiquette du colis va avec le bon qui porte le colis
           const genre = (x) => ({ qte: x.qte, nom: x.nom, genre: /^peluche-/.test(String(x.id || "")) ? "peluche" : "jeu" });
           const tout = part.autre ? c.articles : part.commande.articles;   // le porteur liste tout le colis
-          const b = T.ticket({ boutique: pop ? "popndance" : "danygame", commande: part.commande, colis: tout.map(genre),
+          const b = avecCodePromo(T.ticket({ boutique: pop ? "popndance" : "danygame", commande: part.commande, colis: tout.map(genre),
             telephone: c.telephone, paiement: pi && pi.id,
-            etiquette });
+            etiquette }), part.commande);
           const message = { sender: { name: nom + " · commandes", email: expediteur }, to: [{ email: T.INTERNE }],
             subject: b.sujet, htmlContent: b.html, textContent: b.texte, tags: [pop ? "dg-ticket-nb" : "dg-ticket"] };
           if (avecEtiquette && pieceJointe) {

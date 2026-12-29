@@ -6,6 +6,9 @@
 // 05/12 : les peluches Pop’nDance s'achètent aussi ici, avec les jeux (même session, même colis). Leur prix suit la promo
 // réelle de Pop’nDance (api/_peluches.js) ; metadata.peluches = nombre de peluches (pour le compteur de la promo).
 // Variables Vercel : STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_TAXES=1 (Stripe Tax, même réglage que Pop’nDance).
+// 29/12 : DG_CODES_LIVRAISON = les codes « livraison gratuite » (séparés par des virgules). Voir codesLivraison plus bas.
+//  POST /api/paiement { action: "code", code } → { ok, message } : le code est-il bon ? (rien n'est créé)
+//  POST /api/paiement { articles, code }       → la session au port 0 $ si le code est (encore) bon, sinon au prix normal
 const crypto = require("crypto");
 const { fetchReessai } = require("./_reessai.js");
 const { CATALOGUE } = require("./_catalogue.js");
@@ -14,13 +17,13 @@ const { frais, LIVRAISON } = require("./_livraison.js");
 const PELUCHES = require("./_peluches.js");
 const LOTS = require("./_lots_jeux.js");
 
-async function stripe(chemin, params, methode = "POST") {
+async function stripe(chemin, params, methode = "POST", reessai = { essais: 6, limite: 20000 }) {
   const corps = params ? new URLSearchParams(params).toString() : undefined;
   const entetes = { Authorization: "Bearer " + process.env.STRIPE_SECRET_KEY, "Content-Type": "application/x-www-form-urlencoded" };
   if (methode === "POST") entetes["Idempotency-Key"] = crypto.randomUUID();
   const r = await fetchReessai("https://api.stripe.com/v1/" + chemin + (methode === "GET" && corps ? "?" + corps : ""), {
     method: methode, headers: entetes, body: methode === "POST" ? corps : undefined,
-  }, { essais: 6, limite: 20000 });
+  }, reessai);
   const d = await r.json();
   if (!r.ok) throw new Error((d.error && d.error.message) || "Stripe " + r.status);
   return d;
@@ -44,6 +47,91 @@ function nettoyer(brut) {
 }
 
 const estPeluche = (id) => CATALOGUE[id] && CATALOGUE[id].type === "peluche";
+
+// ---- 29/12 (Sam) : les codes promo « livraison gratuite ».
+// Les codes sont dans la variable Vercel DG_CODES_LIVRAISON, séparés par des virgules ; majuscules/minuscules et espaces
+// ne comptent pas. Sans variable : pas de case dans le panier. Le navigateur ne voit JAMAIS la liste : il envoie ce que
+// le client a tapé, le serveur répond oui ou non, et refait la vérification au moment de créer la session.
+// Un code ne sert qu'UNE fois : refusé si un paiement RÉUSSI le porte déjà (recherche Stripe des PaymentIntents).
+const FORME_CODE = /^[A-Z0-9_-]{3,40}$/;           // lettres, chiffres, - et _ : rien qui casse la recherche Stripe
+const normaliser = (v) => (typeof v === "string" ? v : "").replace(/\s+/g, "").toUpperCase();
+function codesLivraison() {
+  return String(process.env.DG_CODES_LIVRAISON || "").split(",").map(normaliser).filter((c) => FORME_CODE.test(c));
+}
+// Comparaison à temps constant : on compare les EMPREINTES (même longueur), octet par octet, sans s'arrêter au 1er écart.
+const empreinte = (t) => crypto.createHash("sha256").update(String(t)).digest("hex");
+function pareil(a, b) {
+  const x = empreinte(a), y = empreinte(b);
+  let d = x.length ^ y.length;
+  for (let i = 0; i < x.length; i++) d |= x.charCodeAt(i) ^ y.charCodeAt(i % y.length);
+  return d === 0;
+}
+function codeConnu(saisi) {
+  const s = normaliser(saisi);
+  let trouve = null;
+  for (const c of codesLivraison()) if (pareil(s, c) && FORME_CODE.test(s)) trouve = c;   // on passe toute la liste
+  return trouve;
+}
+// Le frein contre les essais au hasard : 5 essais ratés par 10 minutes par adresse IP (en mémoire de la fonction).
+const ESSAIS_MAX = 5, FENETRE_MS = 10 * 60 * 1000, rates = new Map();
+const ipDe = (req) => String(((req && req.headers) || {})["x-forwarded-for"] || "").split(",")[0].trim() || "?";
+function recents(ip) {
+  const t = Date.now(), l = (rates.get(ip) || []).filter((x) => t - x < FENETRE_MS);
+  if (l.length) rates.set(ip, l); else rates.delete(ip);
+  if (rates.size > 5000) rates.clear();              // garde-fou mémoire
+  return l;
+}
+// Deux paiements en même temps avec le même code : on regarde aussi les sessions Checkout des 2 dernières heures
+// (une session expire après 1 h) : OUVERTES (quelqu'un est en train de payer avec ce code) et PAYÉES (la recherche
+// Stripe des paiements peut avoir jusqu'à une minute de retard). Le filtre sur metadata.code se fait ici.
+// remplace : la session que CE client a ouverte avant (← Panier puis repayer) ; elle seule peut être ignorée, et
+// seulement si on arrive à la fermer (expirer). Renvoie { bloque, aFermer } ; lève une erreur si Stripe ne répond pas.
+const RE_SESSION = /^cs_(live|test)_[A-Za-z0-9]{10,200}$/;
+async function sessionsAvecCode(code, remplace) {
+  const depuis = String(Math.floor(Date.now() / 1000) - 2 * 3600);
+  let bloque = false, aFermer = null;
+  for (const statut of ["open", "complete"]) {
+    let apres = null, pages = 0;
+    for (;;) {
+      const l = await stripe("checkout/sessions", { status: statut, "created[gte]": depuis, limit: "100", ...(apres ? { starting_after: apres } : {}) },
+        "GET", { essais: 2, limite: 4000 });
+      const data = (l && Array.isArray(l.data)) ? l.data : null;
+      if (!data) throw new Error("liste des sessions illisible");
+      for (const x of data) {
+        if (!x || !x.metadata || x.metadata.code !== code) continue;
+        if (statut === "open" && remplace && x.id === remplace) aFermer = x.id; else bloque = true;
+      }
+      if (!l.has_more || !data.length) break;
+      if (++pages >= 5) throw new Error("trop de sessions à relire");   // > 500 sessions en 2 h : prudence, code refusé
+      apres = data[data.length - 1].id;
+    }
+  }
+  return { bloque, aFermer };
+}
+
+// Le code est-il bon ET pas encore utilisé ? → le code (forme propre) ou null. Si Stripe ne répond pas : null (on ne
+// donne pas un code peut-être déjà pris) ; le paiement reste possible au prix normal.
+// fermer = true seulement au moment de créer la session : on ferme alors l'ancienne session de ce client (remplace).
+async function codeValable(saisi, req, remplace = null, fermer = false) {
+  if (!codesLivraison().length) return null;
+  const ip = ipDe(req);
+  if (recents(ip).length >= ESSAIS_MAX) return null;  // trop d'essais ratés : refusé sans rien regarder
+  const code = codeConnu(saisi);
+  if (!code) { rates.set(ip, recents(ip).concat([Date.now()])); return null; }
+  try {
+    const r = await stripe("payment_intents/search", { query: `metadata['code']:'${code}' AND status:'succeeded'`, limit: "1" },
+      "GET", { essais: 2, limite: 4000 });
+    if (!r || !Array.isArray(r.data)) return null;
+    if (r.data.length) { rates.set(ip, recents(ip).concat([Date.now()])); return null; }   // déjà utilisé
+    const v = await sessionsAvecCode(code, typeof remplace === "string" && RE_SESSION.test(remplace) ? remplace : null);
+    if (v.bloque) return null;                         // une autre session (ouverte ou payée) porte déjà ce code
+    if (v.aFermer && fermer) await stripe("checkout/sessions/" + encodeURIComponent(v.aFermer) + "/expire", {}, "POST", { essais: 2, limite: 4000 });
+    return code;
+  } catch (e) {
+    console.error("paiement: code promo non vérifié (Stripe)", e.message);
+    return null;
+  }
+}
 
 // Les paramètres de la session Stripe (fonction pure, testée). promo : la promo Pop’nDance est-elle active (peluches).
 // 22/12 (QG 1729, campagne des jeux) : la pub d'où vient l'acheteur, jointe à la commande (metadata Stripe), pour le
@@ -69,7 +157,7 @@ function provenance(pub, req) {
   return m;
 }
 
-function parametres(articles, hote, taxes, promo = false, pub = null, req = null) {
+function parametres(articles, hote, taxes, promo = false, pub = null, req = null, code = null) {
   const L = CONFIG.LIVRAISON;
   const prix = (id) => PELUCHES.prixDe(CATALOGUE[id], promo);
   // 22/12 : les jeux en lots automatiques (api/_lots_jeux.js) : une ligne par jeu, au prix réparti du lot ; puis les peluches
@@ -77,7 +165,8 @@ function parametres(articles, hote, taxes, promo = false, pub = null, req = null
   articles.filter((a) => !estPeluche(a.id)).forEach((a) => { for (let k = 0; k < a.qte; k++) unites.push(a.id); });
   const ventes = LOTS.lignes(unites).concat(articles.filter((a) => estPeluche(a.id)).map((a) => ({ id: a.id, qte: a.qte, prix: prix(a.id), lot: 0 })));
   const sousTotal = ventes.reduce((s, v) => s + v.prix * v.qte, 0);   // jeux + peluches, avant taxes
-  const port = frais(sousTotal);                       // 5,99 $ sous le seuil (35 $ depuis le 22/12), 0 $ à partir du seuil (avant taxes)
+  // 5,99 $ sous le seuil (35 $ depuis le 22/12), 0 $ à partir du seuil (avant taxes) ; 0 $ avec un code promo valable (29/12)
+  const port = code ? 0 : frais(sousTotal);
   const p = {
     mode: "payment",
     ui_mode: "embedded_page",
@@ -89,7 +178,8 @@ function parametres(articles, hote, taxes, promo = false, pub = null, req = null
     "shipping_options[0][shipping_rate_data][type]": "fixed_amount",
     "shipping_options[0][shipping_rate_data][fixed_amount][amount]": String(port),
     "shipping_options[0][shipping_rate_data][fixed_amount][currency]": "cad",
-    "shipping_options[0][shipping_rate_data][display_name]": port ? `Livraison standard (gratuite dès ${LIVRAISON.gratuit_des / 100} $)` : "Livraison gratuite",
+    "shipping_options[0][shipping_rate_data][display_name]": code ? "Livraison gratuite (code promo)"
+      : port ? `Livraison standard (gratuite dès ${LIVRAISON.gratuit_des / 100} $)` : "Livraison gratuite",
     "phone_number_collection[enabled]": "true",
     "metadata[boutique]": CONFIG.BOUTIQUE,
     "metadata[panier]": articles.map((a) => `${a.id}-${a.qte}`).join("."),
@@ -99,6 +189,7 @@ function parametres(articles, hote, taxes, promo = false, pub = null, req = null
     "payment_intent_data[description]": "Dany Game Collection",
     expires_at: String(Math.floor(Date.now() / 1000) + 3600),
   };
+  if (code) { p["metadata[code]"] = code; p["payment_intent_data[metadata][code]"] = code; }   // usage unique
   L.pays.forEach((c, i) => { p[`shipping_address_collection[allowed_countries][${i}]`] = c; });
   if (taxes) {
     p["automatic_tax[enabled]"] = "true";
@@ -161,17 +252,23 @@ module.exports = async (req, res) => {
       const exemple = Object.values(CATALOGUE).find((c) => c.type === "peluche");
       return res.json({ ouvert, cle: ouvert ? process.env.STRIPE_PUBLISHABLE_KEY : null,
         peluche: exemple ? { prix: PELUCHES.prixDe(exemple, promo) } : null,
-        etat: etatReglages() });
+        etat: etatReglages(), ...(ouvert && codesLivraison().length ? { code_promo: true } : {}) });
     }
     if (req.method !== "POST") return res.status(405).json({ erreur: "méthode" });
     if (!ouvert) return res.status(503).json({ erreur: "bientot" });
 
     const corps = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+    if (corps.action === "code") {                         // 29/12 : la case « Code promo » du panier
+      const ok = !!(await codeValable(corps.code, req, corps.remplace, false));
+      return res.json({ ok, message: ok ? "Code appliqué : livraison gratuite" : "Code non valide" });
+    }
     const n = nettoyer(corps.articles);
     if (n.erreur) return res.status(400).json({ erreur: n.erreur, message: n.message, id: n.id });
     const hote = "https://" + (req.headers["x-forwarded-host"] || req.headers.host);
     const promo = n.articles.some((a) => estPeluche(a.id)) ? await PELUCHES.promoActive() : false;
-    const p = parametres(n.articles, hote, ["1", "true"].includes(String(process.env.STRIPE_TAXES || "").trim().toLowerCase()), promo, corps.pub, req);
+    // 29/12 : le code est revérifié ICI (jamais la parole du navigateur) ; refusé → prix normal, le paiement continue
+    const code = corps.code ? await codeValable(corps.code, req, corps.remplace, true) : null;
+    const p = parametres(n.articles, hote, ["1", "true"].includes(String(process.env.STRIPE_TAXES || "").trim().toLowerCase()), promo, corps.pub, req, code);
     let s;
     try {
       s = await stripe("checkout/sessions", p);
@@ -179,7 +276,7 @@ module.exports = async (req, res) => {
       if (!/ui_mode/i.test(e.message)) throw e;            // version d'API plus ancienne : « embedded »
       s = await stripe("checkout/sessions", { ...p, ui_mode: "embedded" });
     }
-    return res.json({ clientSecret: s.client_secret, cle: process.env.STRIPE_PUBLISHABLE_KEY });
+    return res.json({ clientSecret: s.client_secret, cle: process.env.STRIPE_PUBLISHABLE_KEY, ...(corps.code ? { code: !!code } : {}) });
   } catch (e) {
     console.error("paiement:", e.message);
     return res.status(500).json({ erreur: "Le paiement n'a pas pu démarrer." });
@@ -189,3 +286,4 @@ module.exports.nettoyer = nettoyer;
 module.exports.provenance = provenance;
 module.exports.parametres = parametres;
 module.exports.etatReglages = etatReglages;
+module.exports.codesLivraison = codesLivraison;

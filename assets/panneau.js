@@ -106,6 +106,7 @@
         '<div><div class="prix">' + argent(s) + '</div><button type="button" class="pn-suppr" data-a="x">Retirer</button></div></div>';
     }).join("") + (window.DGReco ? window.DGReco.pel5(CAT, PEL, art, '<p class="pel5-t">Ajoute une peluche Pop’nDance</p>') : "");
     var port = total >= LIV.gratuit_des ? 0 : LIV.prix, manque = LIV.gratuit_des - total;
+    if (codeOk) port = 0;                                           // 29/12 : code promo accepté = livraison gratuite
     // 22/12 (l'utilisateur, QG 1801) : comme sur popndance, la barre de livraison gratuite et les lots TOUT EN HAUT du
     // panier, au-dessus des articles : on voit tout de suite ce qu'il manque.
     var promo = '<div class="pn-livr">' + (port ? "Plus que <b>" + argent(manque) + "</b> d’achat et la livraison est <b>gratuite</b>." : "🎉 La livraison est <b>gratuite</b>.") +
@@ -117,16 +118,44 @@
     corps.insertAdjacentHTML("afterbegin", gardeForm());   // 28/12 : le formulaire « garder » s'ouvre en haut, sans défiler
     var bientot = ouverte === false;
     pied.innerHTML = '<div class="pn-tot"><span>Sous-total</span><span>' + argent(total) + "</span><span>Livraison</span><span>" + (port ? argent(port) : "Gratuite") +
-      '</span><span class="g">Total</span><span class="g">' + argent(total + port) + '</span><span class="note">Taxes de votre province calculées à l’étape suivante.</span></div>' +
+      '</span><span class="g">Total</span><span class="g">' + argent(total + port) + '</span><span class="note">Taxes de votre province calculées à l’étape suivante.</span></div>' + codeCase() +
       '<button type="button" class="pn-go"' + (bientot ? " disabled" : "") + ">" + (bientot ? "Paiement en ligne bientôt disponible" : "Continuer vers le paiement →") + "</button>" + garde() +
       (bientot ? "" : CONF) +
       (bientot ? '<p class="pn-preco">La boutique en ligne ouvre très bientôt. En attendant, nos jeux sont en vente dans nos points de vente.</p>' : "");
   }
 
 
+  // ---- 29/12 : la case « Code promo », juste au-dessus de « Continuer vers le paiement »
+  function codeCase() {
+    if (!infosCode || ouverte === false || etape !== 1) return "";
+    return '<div class="pn-code"><label for="pnCode">Code promo</label><div class="pn-code-r">' +
+      '<input id="pnCode" type="text" placeholder="Code promo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" value="' + esc(codeSaisi) + '">' +
+      '<button type="button" class="pn-code-go"' + (codeAttente ? " disabled" : "") + ">Appliquer</button></div>" +
+      '<p class="pn-code-msg' + (codeOk ? " ok" : "") + '" role="status">' + esc(codeMsg) + "</p></div>";
+  }
+  function appliquerCode() {
+    var code = String(codeSaisi || "").trim();
+    if (codeAttente) return;
+    if (!code) { codeOk = null; codeMsg = ""; return rendre(); }
+    codeAttente = true; rendre();
+    fetch("/api/paiement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "code", code: code }) })
+      .then(function (r) { return r.json(); }).then(function (d) {
+        codeOk = d && d.ok ? code : null; codeMsg = (d && d.message) || "Code non valide";
+      }).catch(function () { codeOk = null; codeMsg = "Vérification impossible. Réessayez dans un instant."; })
+      .then(function () {
+        codeAttente = false;
+        if (etape === 1) { rendre(); var i = pied.querySelector("#pnCode"); if (i) i.focus({ preventScroll: true }); }
+      });
+  }
+  pn.addEventListener("input", function (e) { if (e.target && e.target.id === "pnCode") codeSaisi = e.target.value; });
+  pn.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target && e.target.id === "pnCode") { e.preventDefault(); codeSaisi = e.target.value; appliquerCode(); }
+  });
+
   // ---- clics dans le panneau
   pn.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
+    if (b.classList.contains("pn-code-go") && !b.disabled) return appliquerCode();
     if (b.classList.contains("pn-x")) return fermer();
     if (b === retour) { etape = 1; demonter(); if (window.PanierCommun) window.PanierCommun.reprendre(); return rendre(); }
     if (b.classList.contains("pn-go") && !b.disabled) return payer();
@@ -166,7 +195,7 @@
   // la vente est-elle ouverte, et à quel prix sont les peluches ? (GET léger, sans créer de session)
   function lireInfos() {
     if (!infos) infos = fetch("/api/paiement").then(function (r) { return r.json(); }).then(function (d) {
-      ouverte = !!d.ouvert; if (d.peluche && d.peluche.prix) PEL = d.peluche; return d;
+      ouverte = !!d.ouvert; if (d.peluche && d.peluche.prix) PEL = d.peluche; infosCode = !!d.code_promo; return d;
     }).catch(function () { infos = null; return {}; });
     return infos;
   }
@@ -202,6 +231,12 @@
   // on demande donc d'abord la commande au serveur, puis on ouvre Stripe. Chaque ouverture a son numéro (tour) : revenir,
   // fermer ou échouer le périme, et ce qui arrive en retard est fermé sans s'afficher. Rien n'attend plus de 15 s.
   var ATTENTE_MS = 15000, tour = 0, enOuverture = false, chargeStripe = null;
+  // 29/12 : la case « Code promo » (livraison gratuite). Le navigateur ne connaît AUCUN code : il envoie ce qui est tapé,
+  // le serveur répond oui/non (POST /api/paiement { action: "code" }) et revérifie tout en créant la session.
+  // infosCode : le serveur a des codes (sinon pas de case) ; codeOk : le code accepté (ou null).
+  var infosCode = false, codeSaisi = "", codeOk = null, codeMsg = "", codeAttente = false;
+  // codeSession : la session Stripe déjà ouverte avec ce code (← Panier puis repayer) : le serveur la ferme et en refait une
+  var codeSession = null;
   function demonter() { tour++; enOuverture = false; if (checkout) { try { checkout.destroy(); } catch (e) {} checkout = null; } }
   function pause(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
   function limite(p) { return new Promise(function (ok, ko) { setTimeout(function () { ko("delai"); }, ATTENTE_MS); p.then(ok, ko); }); }
@@ -217,7 +252,12 @@
     function essai(n) {
       if (!actuel()) return Promise.reject("annule");
       return limite(fetch("/api/paiement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(demande) })
-        .then(function (r) { return r.json(); })).then(function (d) { if (!d.clientSecret) throw d; return d.clientSecret; })
+        .then(function (r) { return r.json(); })).then(function (d) {
+          if (!d.clientSecret) throw d;
+          if (d.code === false) codeRefuse();                       // 29/12 : le serveur n'a pas pris le code : prix normal
+          if (d.code === true) codeSession = String(d.clientSecret).split("_secret_")[0];
+          return d.clientSecret;
+        })
         .catch(function (e) {
           if (n >= 2 || e === "delai" || (e && (e.erreur === "bientot" || e.erreur === "rupture"))) throw e;
           return pause(n ? 5000 : 2000).then(function () { return essai(n + 1); });
@@ -251,6 +291,7 @@
     var art = propre().art, articles = Object.keys(art).map(function (k) { return { id: k, qte: art[k] }; });
     var total = sousTotal(art), nb = articles.reduce(function (s, a) { return s + a.qte; }, 0);
     var port = total >= LIV.gratuit_des ? 0 : LIV.prix, secret = null;
+    if (codeOk) port = 0;
     etape = 2; rendre();
     corps.innerHTML = '<p class="pn-recap">' + nb + " article" + (nb > 1 ? "s" : "") + " · " + argent(total + port) + " avant taxes</p>" +
       '<div class="pn-pay" id="pnPay"><div class="pn-charge"></div></div>';
@@ -259,7 +300,7 @@
     limite(lireInfos()).catch(function (e) { infos = null; throw e; }).then(function (c) {
       if (c.ouvert === undefined) throw "reseau";
       if (!c.ouvert || !c.cle) throw "fermee";
-      return stripeJs().then(function () { return secretDe({ articles: articles, pub: window.dgProvenance ? window.dgProvenance() : {} }, actuel); }).then(function (s) {
+      return stripeJs().then(function () { return secretDe({ articles: articles, pub: window.dgProvenance ? window.dgProvenance() : {}, code: codeOk || undefined, remplace: codeOk && codeSession || undefined }, actuel); }).then(function (s) {
         secret = s;
         return formulaire(c.cle, { fetchClientSecret: function () { return Promise.resolve(s); },
           onComplete: function () { fini(secret); } }, actuel);      // payé : merci dans le panneau, sans changer de page
@@ -276,6 +317,14 @@
         : "Le paiement n’a pas pu s’ouvrir. Réessayez dans un instant.") + "</div>";
       if (!bientot && !(e && e.erreur === "rupture")) pied.innerHTML = '<button type="button" class="pn-go">Réessayer</button>';
     });
+  }
+
+  // 29/12 : code refusé au moment de payer (déjà utilisé entre-temps…) : on le dit, le total revient au prix normal
+  function codeRefuse() {
+    codeOk = null; codeMsg = "Code non valide";
+    var art = propre().art, total = sousTotal(art), nb = Object.keys(art).reduce(function (s, k) { return s + art[k]; }, 0);
+    var port = total >= LIV.gratuit_des ? 0 : LIV.prix, r = corps.querySelector && corps.querySelector(".pn-recap");
+    if (r) r.textContent = nb + " article" + (nb > 1 ? "s" : "") + " · " + argent(total + port) + " avant taxes · Code non valide : livraison au prix normal";
   }
 
   // ---- fin : merci et panier vidé, dans le panneau

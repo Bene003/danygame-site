@@ -873,6 +873,18 @@ body.lp-bas-on .temoins { bottom: calc(82px + env(safe-area-inset-bottom)); }
 .pn-garde-lien { display: block; width: 100%; margin: 10px 0 2px; padding: 10px; border: 2px solid var(--or); border-radius: 999px; background: transparent;
   color: var(--or2); font: 800 15px "Sen", sans-serif; cursor: pointer; }
 .pn-garde-lien:hover { background: rgba(238,168,31,.12); }
+/* 29/12 : la case « Code promo » du panier (au-dessus de « Continuer vers le paiement ») */
+.pn-code { margin: 0 0 12px; }
+.pn-code label { display: block; font-weight: 700; color: var(--creme); font-size: 14px; margin: 0 0 6px; }
+.pn-code-r { display: flex; gap: 8px; }
+.pn-code-r input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--ligne); border-radius: 10px;
+  background: var(--fond); color: var(--texte); font: 16px "Sen", sans-serif; text-transform: uppercase; }
+.pn-code-go { flex: none; padding: 0 16px; border: 2px solid var(--or); border-radius: 10px; background: transparent; color: var(--or2);
+  font: 800 15px "Sen", sans-serif; cursor: pointer; }
+.pn-code-go:disabled { opacity: .6; cursor: wait; }
+.pn-code-msg { margin: 6px 0 0; font-size: 14px; color: var(--doux); min-height: 0; }
+.pn-code-msg:empty { display: none; }
+.pn-code-msg.ok { color: var(--or2); font-weight: 700; }
 .pn-garde-fait, .dg-nj-fait { margin: 10px 0 2px; text-align: center; font-weight: 700; color: var(--or2); }
 .pn-garde { position: relative; margin: 0 0 14px; padding: 16px 16px 12px; border: 1px solid var(--ligne); border-radius: var(--rayon); background: var(--fond3); }
 .pn-garde label[for] { display: block; font-weight: 700; color: var(--creme); margin: 0 0 6px; }
