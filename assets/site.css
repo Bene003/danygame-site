@@ -899,3 +899,10 @@ body.lp-bas-on .temoins { bottom: calc(82px + env(safe-area-inset-bottom)); }
 .dg-nj .btn { margin-top: 8px; }
 .pied-nj { padding-top: 6px; padding-bottom: 12px; }
 .pn-merci .dg-nj { margin-top: 16px; }
+/* MAQUETTE 28/12 (Edith, points 2, 3, 4) */
+.lots button .lot-lv { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 1px 7px; border-radius: 99px;
+  background: #1f8a4c; color: #fff; font-size: 10.5px; font-style: normal; font-weight: 700; letter-spacing: .01em; }
+.lots { margin-top: 6px; }
+.carte .px-lot { margin: 2px 0 0; font-size: 12.5px; font-weight: 700; color: #1f6f3f; }
+body.lp-bas-on .pied { padding-bottom: 90px; }
+@media (max-width: 700px) { .heros { min-height: 46vh; } .heros-t { padding-bottom: 28px; } .heros-t p { font-size: 16px; } }

@@ -113,6 +113,16 @@ class Navigateur(unittest.TestCase):
             h = lire(page)
             self.assertLess(h.index("/assets/lots-jeux.js"), h.index("/assets/panneau.js"), page)
 
+    def test_barre_du_bas_meme_prix_que_le_lot_coche(self):
+        """29/12 : la barre d'achat collée en bas montre le prix du choix coché d'avance (Lot de 2 = 39,95 $), sur la fiche
+        ET sur la page des pubs ; et jouer.js la remet au prix du haut dès le chargement."""
+        for f in ("produit/runner-100/index.html", "jouer/runner-100/index.html"):
+            h = lire(f)
+            grand = re.search(r"data-px-grand>([^<]*)<", h).group(1)
+            bas = re.search(r"data-px-bas>([^<]*)<", h).group(1)
+            self.assertEqual((grand, bas), ("39,95 $", "39,95 $"), f)
+        self.assertRegex(lire("assets/jouer.js"), r"\n  prix\(\);")
+
     def test_fiche(self):
         h = lire("produit/runner-100/index.html")
         self.assertIn('<div class="lots" role="group"', h)

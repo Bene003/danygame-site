@@ -17,7 +17,7 @@ ANNONCE = f"🚚 Livraison gratuite à partir de {SEUIL}"                 # la b
 #   « Offrez un jeu d'ici » sur l'accueil (jeux rangés par âge). NOEL = False : le site normal.
 #   Aperçu sans rien changer pour les visiteurs : ?noel=1 (ou ?noel=0) dans l'adresse ; le choix reste pour l'onglet.
 #   Après les fêtes : NOEL = False, puis outils/construire.py.
-NOEL = True
+NOEL = False   # MAQUETTE 28/12 (point 7) : fin des fêtes
 # (10/12 : l'utilisateur a retiré l'idée du bandeau de livraison : aucune phrase ni date de commande pour Noël.)
 COURRIEL = "danygamecollection@gmail.com"
 SOCIAUX = [

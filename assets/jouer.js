@@ -9,10 +9,11 @@
   var haut = form.querySelector("[type=submit]"), grand = document.querySelector("[data-px-grand]"),
       px = bas.querySelector("[data-px-bas]"), bouton = bas.querySelector(".btn");
   function prix() { if (grand && px) px.textContent = grand.textContent; }
+  prix();                                   // dès le chargement : le prix du choix coché d'avance
   if (grand && window.MutationObserver) new MutationObserver(prix).observe(grand, { childList: true, characterData: true, subtree: true });
   if (window.IntersectionObserver) {
     new IntersectionObserver(function (e) {
-      var cache = !e[0].isIntersecting && e[0].boundingClientRect.top < 0;
+      var cache = !e[0].isIntersecting;   // MAQUETTE 28/12 (point 4) : aussi quand le bouton est PLUS BAS (fiche /produit/)
       bas.hidden = !cache; document.body.classList.toggle("lp-bas-on", cache);
     }).observe(haut);
   }

@@ -236,7 +236,7 @@ def carte(p, accroche=False):
   <a href="/produit/{p['slug']}/" class="cim" tabindex="-1" aria-hidden="true">{img(p['img'], '', "(max-width: 700px) 46vw, 280px")}{etat}{ruban}</a>
   <h3><a href="/produit/{p['slug']}/">{E(p['nom'])}</a></h3>{acc}
   <p class="age">Âge : de {E(p['age'])}</p>
-  <p class="px">{argent(p['prix'])}</p>
+  <p class="px">{argent(p['prix'])}</p>{f'<p class="px-lot">ou 2 pour {argent(total_jeux(2))} · livraison gratuite</p>' if p["stock"] else ""}
 </article>"""
 
 
@@ -309,8 +309,10 @@ def accueil():
     qui = "".join(f"<p>{E(x)}</p>" for x in a["qui"])
     corps = f"""<section class="heros">
   <video class="heros-v" muted loop playsinline preload="none" poster="/media/hero-poster.webp" data-src720="/media/hero-720.mp4" data-src1280="/media/hero-1280.mp4" aria-hidden="true"></video>
-  <div class="heros-t w"><h1>{E(a['titre'])}</h1><p>{E(a['texte'])}</p><a class="btn" href="/shop/">Voir plus</a></div>
+  <div class="heros-t w"><h1>{E(a['titre'])}</h1><p>{E(a['texte'])}</p><a class="btn" href="#t-jeux">Voir les jeux</a></div>
 </section>
+<section class="clair jeux-fond"><div class="w jeux" aria-labelledby="t-jeux"><h2 id="t-jeux"><span class="nl-non">Nos jeux</span><span class="nl-oui">Offrez un jeu d’ici</span></h2>
+  <div class="grille-sticker">{STICKER}<div class="grille">{jeux}</div></div></div></section>
 <section class="lcn" aria-labelledby="t-lcn"><div class="w lcn-w">
   <div class="lcn-t"><p class="lcn-sur">Reportage télé</p><h2 id="t-lcn">Vu à LCN</h2>
     <p>« Le Québec en cadeau » : nos jeux, disponibles dans des commerces de proximité.</p></div>
@@ -319,8 +321,6 @@ def accueil():
     <button type="button" class="lcn-son" data-lcn-son aria-pressed="false"><span aria-hidden="true">🔇</span> Activer le son</button>
     <figcaption>Extrait · LCN</figcaption></figure>
 </div></section>
-<section class="clair jeux-fond"><div class="w jeux" aria-labelledby="t-jeux"><h2 id="t-jeux"><span class="nl-non">Nos jeux</span><span class="nl-oui">Offrez un jeu d’ici</span></h2>
-  <div class="grille-sticker">{STICKER}<div class="grille">{jeux}</div></div></div></section>
 {banderole()}
 <section class="qui"><div class="w deux">
   <div><h2>Qui sommes-nous?</h2>{qui}</div>
@@ -414,7 +414,7 @@ def total_jeux(n):
     return t + n * LOTS_PRIX[1]
 
 
-LOT_DEPART = 2     # 22/12 (l'utilisateur, QG 1779) : « Lot de 2 » choisi d'avance ; rien n'est ajouté sans un toucher
+LOT_DEPART = 2     # 22/12 (l'utilisateur, QG 1779) : « Lot de 2 » choisi d'avance ; GARDÉ le 29/12 (décision de l'utilisateur, QG 2112) ; rien n'est ajouté sans un toucher
 
 
 def lots_fiche(p):
@@ -425,7 +425,8 @@ def lots_fiche(p):
     def bouton(n, nom):
         prix = total_jeux(n)
         par = f"{argent((2 * prix + n) // (2 * n))} / jeu" if n > 1 else ""
-        return (f'<button type="button" data-lot="{n}" aria-pressed="{"true" if n == LOT_DEPART else "false"}"><b>{nom}</b>'
+        lv = '<i class="lot-lv">Livraison gratuite</i>' if n > 1 and prix >= C.LIVRAISON["gratuit_des"] else ""
+        return (f'<button type="button" data-lot="{n}" aria-pressed="{"true" if n == LOT_DEPART else "false"}">{lv}<b>{nom}</b>'
                 f'<span class="px">{argent(prix)}</span><small>{par}</small></button>')
     # 22/12 (Superviseur 1704) : un jeu en rupture n'est JAMAIS proposé dans un lot ; rien n'est coché d'avance
     autres = "".join(f'<label><input type="checkbox" value="{x["slug"]}"><i><img src="/img/{x["img"]}-480.webp" alt="" loading="lazy"></i>{E(x["nom"])}</label>'
@@ -439,11 +440,11 @@ def produit(p):
     gal = "".join(f'<button type="button" class="vig{" on" if i == 0 else ""}" data-i="{i}" aria-label="Image {i + 1}">{img(n, "", "80px")}</button>' for i, n in enumerate(p["galerie"]))
     grandes = "".join(f'<div class="g{" on" if i == 0 else ""}">{img(n, p["nom"] + ("" if i == 0 else f" – image {i + 1}"), "(max-width: 900px) 92vw, 540px", charge="eager" if i == 0 else "lazy")}</div>' for i, n in enumerate(p["galerie"]))
     if p["stock"]:
-        achat = f"""<form class="achat-f" data-produit="{p['slug']}">
+        achat = f"""<form class="achat-f" id="lp-achat" data-produit="{p['slug']}">
   {lots_fiche(p)}
   <button class="btn" type="submit">Ajouter au panier</button>
   <button class="btn sombre acheter-vite" type="button" data-acheter>Acheter maintenant</button>
-</form>{PAIE}{CONF_LIGNE}<p class="ajoute" role="status" hidden>Ajouté au panier · <a href="/panier/">Voir le panier</a></p>"""   # 22/12 (l'utilisateur, QG 1772) : les peluches seulement DANS LE PANIER
+</form><p class="ajoute" role="status" hidden>Ajouté au panier · <button type="button" class="lien" data-ouvrir-panier>Voir le panier et payer →</button></p>{PAIE}{CONF_LIGNE}"""   # 22/12 (l'utilisateur, QG 1772) : les peluches seulement DANS LE PANIER
     else:
         achat = f"""<p class="rupture-f" role="status"><b>{E(rupture(p))}</b></p>
 <div class="achat-f grise"><button class="btn" type="button" disabled aria-disabled="true">Ajouter au panier</button></div>"""
@@ -475,11 +476,14 @@ def produit(p):
   {videos}
 </section></div>
 <section class="clair jeux-fond"><div class="w jeux"><h2>D’autres jeux</h2><div class="grille trois">{autres}</div></div></section>"""
+    if p["stock"]:   # MAQUETTE 28/12 (point 4) : la barre d'achat de /jouer/, visible tant que le bouton du haut n'est pas à l'écran
+        corps += f"""<div class="lp-bas" hidden><div class="w"><span><b>{E(p['nom'])}</b><span class="px" data-px-bas>{argent(total_jeux(LOT_DEPART))}</span></span>
+  <button class="btn" type="submit" form="lp-achat">Ajouter au panier</button></div></div>"""
     ld = {"@context": "https://schema.org", "@type": "Product", "name": p["nom"], "description": p["accroche"],
           "image": [f"{C.SITE}/img/{n}-960.webp" for n in p["galerie"]], "brand": {"@type": "Brand", "name": "Dany Game Collection"},
           "offers": {"@type": "Offer", "price": f"{p['prix'] / 100:.2f}", "priceCurrency": "CAD", "url": f"{C.SITE}/produit/{p['slug']}/",
                      "availability": "https://schema.org/" + ("InStock" if p["stock"] else "OutOfStock")}}
-    ecrire(f"produit/{p['slug']}/index.html", page(f"/produit/{p['slug']}/", p["nom"], p["accroche"], corps, actif="/shop/", jsonld=ld))
+    ecrire(f"produit/{p['slug']}/index.html", page(f"/produit/{p['slug']}/", p["nom"], p["accroche"], corps, actif="/shop/", jsonld=ld, scripts=("jouer.js",) if p["stock"] else ()))
 
 
 def jouer(p):
@@ -530,7 +534,7 @@ def jouer(p):
   <li><b>Paiement par Stripe</b>Apple Pay, Visa, Mastercard, American Express</li>
 </ul></div></section>
 </div>
-<div class="lp-bas" hidden><div class="w"><span><b>{E(p['nom'])}</b><span class="px" data-px-bas>{argent(p['prix'])}</span></span>
+<div class="lp-bas" hidden><div class="w"><span><b>{E(p['nom'])}</b><span class="px" data-px-bas>{argent(total_jeux(LOT_DEPART) if p["stock"] else p['prix'])}</span></span>
   <button class="btn" type="submit" form="lp-achat">Ajouter au panier</button></div></div>"""
     ecrire(f"jouer/{p['slug']}/index.html", page(f"/jouer/{p['slug']}/", p["nom"], p["accroche"], corps, index=False, court=True, scripts=("jouer.js",)))
 
