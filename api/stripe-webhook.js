@@ -311,6 +311,13 @@ async function traiter(sessionId, options) {
       if (!/^meta: (non branché|témoins refusés|autre boutique)$/.test(r)) etapes.push(r);   // rien à dire s'il n'y avait rien à envoyer
       if (r === "meta: ok") await noter("pub_meta", Math.floor(Date.now() / 1000));
     }
+    // 29/12 : l'achat à TikTok (Events API), une seule fois ; éteint sans TIKTOK_PIXEL_ID + TIKTOK_EVENTS_TOKEN.
+    // Ne lève jamais d'erreur : une panne de TikTok n'empêche ni le reçu, ni le ticket, ni Meta.
+    if (!fait.pub_tiktok) {
+      const t = await pub.envoyerTiktok(s, CONFIG.BOUTIQUE);
+      if (!/^tiktok: (non branché|témoins refusés|autre boutique)$/.test(t)) etapes.push(t);
+      if (t === "tiktok: ok") await noter("pub_tiktok", Math.floor(Date.now() / 1000));
+    }
     return { numero: c.numero, etapes, erreurCC, erreurTicket };
   }
 }

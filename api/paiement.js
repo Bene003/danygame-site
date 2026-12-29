@@ -147,6 +147,8 @@ function provenance(pub, req) {
     const ip = String(h["x-forwarded-for"] || "").split(",")[0].trim(), ua = String(h["user-agent"] || "").slice(0, 400);
     if (/^[\d.:a-fA-F]{3,45}$/.test(ip)) m["metadata[ip]"] = ip;
     if (ua) m["metadata[ua]"] = ua;
+    // 29/12 : accord donné au bandeau qui nommait aussi TikTok → l'achat pourra aussi aller à TikTok (api/_pub.js)
+    if (pub.tiktok === "oui") m["metadata[pub_tt]"] = "oui";
   }
   for (const k of ["utm_source", "utm_campaign", "utm_content"]) {
     // un nom de pub Meta peut avoir des espaces ou des accents (« Runner Noël 1 ») : ramené à « Runner-Noel-1 »
@@ -155,6 +157,12 @@ function provenance(pub, req) {
     if (v) m[`metadata[${k}]`] = v;
   }
   return m;
+}
+
+// 29/12 : l'identifiant du pixel TikTok (variable Vercel TIKTOK_PIXEL_ID) ; vide ou douteux = TikTok éteint (null).
+function tiktokId() {
+  const id = String(process.env.TIKTOK_PIXEL_ID || "").trim();
+  return /^[A-Za-z0-9]{8,40}$/.test(id) ? id : null;
 }
 
 function parametres(articles, hote, taxes, promo = false, pub = null, req = null, code = null) {
@@ -247,12 +255,18 @@ module.exports = async (req, res) => {
       const nb = String(s.metadata.panier || "").split(".").reduce((t, x) => t + (parseInt(x.split("-").pop(), 10) || 0), 0);
       return res.json({ statut: s.status, numero: "DG-" + s.id.slice(-8).toUpperCase(), nb, valeur: (s.amount_subtotal || 0) / 100 });
     }
+    // 29/12 : la question courte de assets/pixel.js : TikTok est-il branché ? Rien d'autre, aucun appel extérieur.
+    if (req.method === "GET" && req.query && req.query.pub) {
+      res.setHeader("Cache-Control", "public, max-age=300");
+      return res.json({ tiktok: tiktokId() });
+    }
     if (req.method === "GET") {
       const promo = await PELUCHES.promoActive();     // le prix des peluches à afficher dans le panier
       const exemple = Object.values(CATALOGUE).find((c) => c.type === "peluche");
       return res.json({ ouvert, cle: ouvert ? process.env.STRIPE_PUBLISHABLE_KEY : null,
         peluche: exemple ? { prix: PELUCHES.prixDe(exemple, promo) } : null,
-        etat: etatReglages(), ...(ouvert && codesLivraison().length ? { code_promo: true } : {}) });
+        etat: etatReglages(), ...(tiktokId() ? { tiktok: tiktokId() } : {}),   // 29/12 : absent = TikTok éteint (réponse d'avant)
+        ...(ouvert && codesLivraison().length ? { code_promo: true } : {}) });
     }
     if (req.method !== "POST") return res.status(405).json({ erreur: "méthode" });
     if (!ouvert) return res.status(503).json({ erreur: "bientot" });

@@ -8,11 +8,18 @@
    la valeur en CAD (lots de jeux compris : 39,95 / 74,95 $), content_ids et la catégorie « jeu » ou « peluche ».
    Ils viennent de window.dgSuivi (assets/suivi.js) : les mêmes moments que nos propres statistiques.
    Jamais : en aperçu, avec ?test=1, sur un autre domaine ; aucune donnée personnelle (ni nom, ni courriel, ni adresse).
-   Purchase porte un eventID (« achat-… ») ; l'envoi serveur (api/_pub.js) utilise le même : compté une seule fois. */
+   Purchase porte un eventID (« achat-… ») ; l'envoi serveur (api/_pub.js) utilise le même : compté une seule fois.
+   29/12 (Sam) : TikTok, comme Pop’nDance, ÉTEINT tant que la variable Vercel TIKTOK_PIXEL_ID est vide. Son identifiant
+   n'est jamais écrit ici : il vient de GET /api/paiement?pub=1. Branché, le bandeau nomme Meta ET TikTok ; un accord
+   donné avant (Meta seul) ne vaut pas pour TikTok : le bandeau revient (clé « dg-temoins-tiktok »). TikTok se charge
+   seulement après ce nouvel « Accepter », avec les mêmes garde-fous et les mêmes moments que Meta (CompletePayment
+   pour l'achat, même event_id « achat-… » que Meta et le serveur). Aucune donnée personnelle (jamais d’identification du visiteur). */
 (function (racine) {
   "use strict";
   var PIXEL_ID = "1110249528698616";                   // ← le seul réglage ; vide = éteint
   var CLE = "dg-temoins";                              // « oui » ou « non », gardé dans le navigateur
+  var CLE_TT = "dg-temoins-tiktok";                    // « oui » : l'accord a été donné à un bandeau qui nommait TikTok
+  var NOMS_TT = { ViewContent: "ViewContent", AddToCart: "AddToCart", InitiateCheckout: "InitiateCheckout", Purchase: "CompletePayment" };
 
   // Événement du site → événement Meta. Pur (sans effet), pour les essais.
   function pourMeta(e, x, cat, lots) {
@@ -38,8 +45,23 @@
     }
     return null;
   }
+  // Le même événement pour TikTok (mêmes valeurs, lots compris). Pur, pour les essais.
+  function pourTiktok(e, x, cat, lots) {
+    var m = pourMeta(e, x, cat, lots); if (!m) return null;
+    var d = m[1], p = { value: d.value, currency: d.currency, content_type: "product" };
+    if (d.content_ids) {
+      p.content_id = d.content_ids[0];
+      p.contents = d.content_ids.map(function (i) { return { content_id: i, quantity: d.num_items || 1 }; });
+    }
+    return [NOMS_TT[m[0]] || m[0], p, m[2] ? { event_id: m[2].eventID } : undefined];
+  }
+  // Le texte du bandeau : TikTok n'y est nommé que s'il est branché.
+  function texte(tiktok) {
+    return "Témoins Meta" + (tiktok ? " et TikTok" : "") + " pour mesurer nos publicités (données traitées hors Québec), seulement si vous acceptez. ";
+  }
   function choix() { try { return localStorage.getItem(CLE); } catch (_) { return null; } }
-  racine.DGPixel = { pourMeta: pourMeta, actif: false, choix: choix };
+  function choixTT() { try { return localStorage.getItem(CLE_TT); } catch (_) { return null; } }
+  racine.DGPixel = { pourMeta: pourMeta, pourTiktok: pourTiktok, texte: texte, actif: false, choix: choix };
   if (typeof document === "undefined") return;
 
   var h = location.hostname, q = location.search, test = false;
@@ -48,7 +70,7 @@
   var permis = /^\d{10,20}$/.test(PIXEL_ID) && !test && (h === "danygamecollection.com" || h === "www.danygamecollection.com");
   if (!permis) return;
 
-  var charge = false;
+  var charge = false, chargeTT = false, TT = null;      // TT : l'identifiant TikTok donné par le serveur (null = éteint)
   function charger() {
     if (charge || choix() !== "oui" || PRIVE.test(q)) return;
     charge = true; racine.DGPixel.actif = true;
@@ -61,14 +83,38 @@
     racine.fbq("set", "autoConfig", false, PIXEL_ID);   // seulement nos événements : ni les clics, ni les formulaires
     racine.fbq("init", PIXEL_ID);
     racine.fbq("track", "PageView");
-    var m = location.pathname.match(/^\/(?:produit|jouer)\/([a-z0-9-]+)\/?$/);   // fiche d'un jeu ou page d'arrivée des pubs
-    if (m) envoyer("produit", { id: m[1] });
+    chargerTiktok();
+    pageProduit(false);
   }
-  function envoyer(e, x) {
+  // TikTok : seulement si branché ET accepté au bandeau qui le nomme (en plus de toutes les conditions de Meta)
+  function chargerTiktok() {
+    if (chargeTT || !TT || !charge || choix() !== "oui" || choixTT() !== "oui" || PRIVE.test(q)) return false;
+    chargeTT = true;
+    // le chargeur officiel de TikTok, réécrit lisiblement (comme Pop’nDance) ; les appels d'avant sont mis en file
+    var t = racine.ttq = racine.ttq || [];
+    t.methods = ["page", "track", "identify", "instances", "debug", "on", "off", "once", "ready", "alias", "group", "enableCookie", "disableCookie", "holdConsent", "revokeConsent", "grantConsent"];
+    t.setAndDefer = function (o, n) { o[n] = function () { o.push([n].concat(Array.prototype.slice.call(arguments, 0))); }; };
+    for (var i = 0; i < t.methods.length; i++) t.setAndDefer(t, t.methods[i]);
+    t.instance = function (n) { var e = t._i[n] || []; for (var k = 0; k < t.methods.length; k++) t.setAndDefer(e, t.methods[k]); return e; };
+    t.load = function (n, o) {
+      var u = "https://analytics.tiktok.com/i18n/pixel/events.js";
+      t._i = t._i || {}; t._i[n] = []; t._i[n]._u = u; t._t = t._t || {}; t._t[n] = +new Date(); t._o = t._o || {}; t._o[n] = o || {};
+      var s = document.createElement("script"); s.async = true; s.src = u + "?sdkid=" + n + "&lib=ttq"; document.head.appendChild(s);
+    };
+    t.load(TT); t.page();
+    return true;
+  }
+  function pageProduit(seulTT) {
+    var m = location.pathname.match(/^\/(?:produit|jouer)\/([a-z0-9-]+)\/?$/);   // fiche d'un jeu ou page d'arrivée des pubs
+    if (m) envoyer("produit", { id: m[1] }, seulTT);
+  }
+  function envoyer(e, x, seulTT) {
     if (!charge) return;
     try {
-      var m = pourMeta(e, x, racine.DG_CATALOGUE, racine.DGLotsJeux);
+      var m = !seulTT && pourMeta(e, x, racine.DG_CATALOGUE, racine.DGLotsJeux);
       if (m) racine.fbq("track", m[0], m[1], m[2]);
+      var t = chargeTT && pourTiktok(e, x, racine.DG_CATALOGUE, racine.DGLotsJeux);
+      if (t) racine.ttq.track(t[0], t[1], t[2]);
     } catch (_) {}
   }
   var avant = racine.dgSuivi;
@@ -78,14 +124,18 @@
   function bandeau() {
     if (document.querySelector(".temoins")) return;
     var b = document.createElement("div"); b.className = "temoins"; b.setAttribute("role", "region"); b.setAttribute("aria-label", "Témoins");
-    b.innerHTML = "<p>Témoins Meta pour mesurer nos publicités (données traitées hors Québec), seulement si vous acceptez. " +
+    b.innerHTML = "<p>" + texte(!!TT) +
       '<a href="/politique-de-confidentialite/">En savoir plus</a></p>' +
       '<div><button type="button" class="btn petit" data-t="oui">Accepter</button><button type="button" class="btn petit sombre" data-t="non">Refuser</button></div>';
     b.addEventListener("click", function (e) {
       var t = e.target.closest && e.target.closest("[data-t]"); if (!t) return;
-      try { localStorage.setItem(CLE, t.dataset.t); } catch (_) {}
+      try {
+        localStorage.setItem(CLE, t.dataset.t);
+        if (t.dataset.t === "oui" && TT) localStorage.setItem(CLE_TT, "oui");   // ce bandeau nommait TikTok
+        else localStorage.removeItem(CLE_TT);
+      } catch (_) {}
       b.remove();
-      if (t.dataset.t === "oui") charger();
+      if (t.dataset.t === "oui") { if (charge) { if (chargerTiktok()) pageProduit(true); } else charger(); }
       else if (charge) location.reload();            // il refuse après avoir accepté : la page se recharge sans pixel
     });
     document.body.appendChild(b);
@@ -96,8 +146,24 @@
   });
   function demarrer() {
     if (choix() === null) bandeau();
-    else if (document.readyState === "complete") setTimeout(charger, 300);
-    else addEventListener("load", function () { setTimeout(charger, 300); });
+    else if (choix() === "oui" && TT && choixTT() !== "oui") bandeau();   // accord d'avant TikTok : redemander (Meta reste permis)
+    if (choix() === "oui") {
+      if (document.readyState === "complete") setTimeout(charger, 300);
+      else addEventListener("load", function () { setTimeout(charger, 300); });
+    }
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer); else demarrer();
+  // D'abord : TikTok est-il branché ? (la réponse ne contient que son identifiant ; en cas de doute, il reste éteint)
+  function question() {
+    var fini = false, suite = function (id) {
+      if (fini) return; fini = true;
+      TT = typeof id === "string" && /^[A-Za-z0-9]{8,40}$/.test(id) ? id : null;
+      demarrer();
+    };
+    try {
+      fetch("/api/paiement?pub=1", { credentials: "same-origin" }).then(function (r) { return r.json(); })
+        .then(function (d) { suite(d && d.tiktok); }, function () { suite(null); });
+    } catch (_) { suite(null); }
+    setTimeout(function () { suite(null); }, 4000);   // pas de réponse en 4 s : comme avant (Meta seul), TikTok éteint
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", question); else question();
 })(typeof window !== "undefined" ? window : this);

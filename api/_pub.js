@@ -5,6 +5,10 @@
 // Données personnelles hachées en SHA-256 (jamais en clair), comme Pop’nDance. Même event_id que le pixel du navigateur
 // (« achat-» + 12 derniers caractères de la session, assets/merci.js et assets/panneau.js) : Meta ne compte l'achat qu'une fois.
 // Variables Vercel : META_CAPI_TOKEN ; META_TEST_CODE (facultatif : les « événements test » du gestionnaire).
+// 29/12 (Sam) : TikTok (Events API v1.3), comme Pop’nDance, ÉTEINT sans TIKTOK_PIXEL_ID + TIKTOK_EVENTS_TOKEN ;
+// TIKTOK_TEST_CODE facultatif. Seulement si le client a accepté le bandeau qui nommait TikTok (metadata.pub_tt === "oui").
+// Même event_id que Meta et le navigateur (CompletePayment). Courriel et téléphone hachés seulement (comme pour Meta).
+// Le ttclid n'est pas envoyé : le site ne le garde pas (assets/suivi.js ne note qu'un « tt: 1 ») ; aucune nouvelle collecte.
 const crypto = require("crypto");
 
 const PIXEL_ID = "1110249528698616";
@@ -48,6 +52,40 @@ function corpsMeta(x) {
   return corps;
 }
 
+function corpsTiktok(x) {
+  const corps = {
+    event_source: "web", event_source_id: env("TIKTOK_PIXEL_ID"),
+    data: [{
+      event: "CompletePayment", event_time: x.quand, event_id: x.id,
+      user: { email: hache(x.courriel), phone: x.tel ? hache("+" + x.tel) : undefined, ip: x.ip, user_agent: x.agent },
+      page: { url: "https://www.danygamecollection.com/" },
+      properties: { currency: x.devise, value: x.valeur, content_type: "product",
+        contents: x.articles.filter((a) => a.id).map((a) => ({ content_id: a.id, quantity: a.qte, price: a.prix })) },
+    }],
+  };
+  if (env("TIKTOK_TEST_CODE")) corps.test_event_code = env("TIKTOK_TEST_CODE");
+  return corps;
+}
+
+// L'achat à TikTok ; ne lève jamais d'erreur (ni le reçu, ni le ticket, ni Meta n'en dépendent).
+async function envoyerTiktok(s, boutique) {
+  try {
+    const m = (s && s.metadata) || {};
+    if (String(m.boutique || "").trim().toLowerCase() !== boutique) return "tiktok: autre boutique";
+    if (m.pub !== "oui" || m.pub_tt !== "oui") return "tiktok: témoins refusés";
+    if (!env("TIKTOK_PIXEL_ID") || !env("TIKTOK_EVENTS_TOKEN")) return "tiktok: non branché";
+    const r = await fetch("https://business-api.tiktok.com/open_api/v1.3/event/track/", { method: "POST",
+      headers: { "Content-Type": "application/json", "Access-Token": env("TIKTOK_EVENTS_TOKEN") }, body: JSON.stringify(corpsTiktok(achat(s))) });
+    if (!r.ok) return "tiktok: " + r.status;
+    let d = {};
+    try { d = JSON.parse(await r.text()); } catch (_) { /* réponse illisible : on la prend comme reçue */ }
+    if (d && d.code && d.code !== 0) return "tiktok: " + d.code + " " + String(d.message || "").slice(0, 100);
+    return "tiktok: ok";
+  } catch (e) {
+    return "tiktok: " + String(e && e.message || e).slice(0, 120);
+  }
+}
+
 // Envoie l'achat ; ne lève jamais d'erreur (la pub ne doit pas bloquer un reçu ni un ticket).
 async function envoyerAchat(s, boutique) {
   try {
@@ -65,4 +103,4 @@ async function envoyerAchat(s, boutique) {
   }
 }
 
-module.exports = { envoyerAchat, achat, corpsMeta, idEvenement, PIXEL_ID };
+module.exports = { envoyerAchat, envoyerTiktok, achat, corpsMeta, corpsTiktok, idEvenement, PIXEL_ID };

@@ -74,6 +74,8 @@
   window.dgProvenance = function () {
     var o = {}; ["utm_source", "utm_campaign", "utm_content"].forEach(function (k) { if (src[k]) o[k] = src[k]; });
     if (lireL("dg-temoins") === "oui" && !test) o.temoins = "oui";          // choix du bandeau « Témoins » (assets/pixel.js)
+    // 29/12 : accord donné au bandeau qui nommait TikTok (sans « temoins », le serveur l'ignore)
+    if (o.temoins) { if (lireL("dg-temoins-tiktok") === "oui") o.tiktok = "oui"; }
     return o;
   };
   envoyer("vue");
