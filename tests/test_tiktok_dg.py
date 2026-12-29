@@ -42,7 +42,7 @@ drainMicrotasks();
 function liste(a) { return Array.prototype.slice.call(a); }
 var fb = window.fbq ? window.fbq.queue.map(liste) : [];
 var tt = window.ttq ? liste(window.ttq).filter(Array.isArray) : [];
-print(JSON.stringify({ scripts: J.scripts, bandeau: J.bandeau ? J.bandeau.innerHTML : null, fb: fb, tt: tt, stock: ST,
+print(JSON.stringify({ objet: window.TiktokAnalyticsObject || null, scripts: J.scripts, bandeau: J.bandeau ? J.bandeau.innerHTML : null, fb: fb, tt: tt, stock: ST,
   recharge: J.recharge, demandes: J.demandes }));
 """
 
@@ -98,6 +98,11 @@ class Navigateur(unittest.TestCase):
         vue = [c for c in r["tt"] if c[0] == "track"]
         self.assertEqual(vue[0][1], "ViewContent")
         self.assertEqual((vue[0][2]["value"], vue[0][2]["currency"], vue[0][2]["content_id"]), (24.95, "CAD", "runner-100"))
+
+    def test_chargeur_nomme_ttq(self):
+        # 29/12 en ligne : sans window.TiktokAnalyticsObject, events.js plante (« setting '_env' ») et rien ne part.
+        self.assertEqual(page(actions=cliquer("oui"))["objet"], "ttq")
+        self.assertIsNone(page()["objet"])          # rien avant « Accepter »
 
     def test_refuser_rien_ne_se_charge(self):
         r = page(actions=cliquer("non"))

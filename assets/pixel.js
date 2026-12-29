@@ -91,6 +91,7 @@
     if (chargeTT || !TT || !charge || choix() !== "oui" || choixTT() !== "oui" || PRIVE.test(q)) return false;
     chargeTT = true;
     // le chargeur officiel de TikTok, réécrit lisiblement (comme Pop’nDance) ; les appels d'avant sont mis en file
+    racine.TiktokAnalyticsObject = "ttq";               // events.js cherche la file par ce nom (sinon : « setting _env »)
     var t = racine.ttq = racine.ttq || [];
     t.methods = ["page", "track", "identify", "instances", "debug", "on", "off", "once", "ready", "alias", "group", "enableCookie", "disableCookie", "holdConsent", "revokeConsent", "grantConsent"];
     t.setAndDefer = function (o, n) { o[n] = function () { o.push([n].concat(Array.prototype.slice.call(arguments, 0))); }; };
